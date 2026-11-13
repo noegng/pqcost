@@ -1,0 +1,28 @@
+{
+  "name": "Hybride Ed25519 + Falcon-512 (clé enregistrée), QC par preuve Aerie",
+  "request": {
+    "api_version": 1,
+    "tx": {
+      "signers": 1,
+      "signature": [{"scheme": "ed25519"}, {"scheme": "falcon-512", "pk": "registered"}]
+    },
+    "tps": 3000,
+    "retention_days": 2,
+    "validators": 30000,
+    "qc": {"family": "proof", "construction": "aerie-shared-salt"},
+    "hardware": {"profile": "reference", "cores": 24}
+  },
+  "expect": {
+    "/tx/total_bytes": 881,
+    "/tx/sig_bytes_per_signer": 730,
+    "/tx/legacy/fits": true,
+    "/cpu/verify_ns_per_tx": 50000,
+    "/qc/quorum": 20001,
+    "/qc/certificate_bytes": 67584,
+    "/qc/bitmap_bytes": 3750,
+    "/qc/total_bytes": 71334,
+    "/qc/basis": "upper_bound",
+    "/saturation/cpu/max_tps": 120000,
+    "/saturation/limiting": "disk"
+  }
+}

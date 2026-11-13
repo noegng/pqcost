@@ -1,0 +1,27 @@
+{
+  "name": "ML-DSA-44, deux signataires, QC Lemur",
+  "request": {
+    "api_version": 1,
+    "tx": {"signers": 2, "message_bytes": 182, "signature": [{"scheme": "ml-dsa-44"}]},
+    "tps": 1000,
+    "retention_days": 2,
+    "validators": 1000,
+    "qc": {"family": "sync_lattice_multisig", "construction": "lemur"},
+    "hardware": {"profile": "reference"}
+  },
+  "expect": {
+    "/tx/total_bytes": 7647,
+    "/tx/legacy/fits": false,
+    "/tx/v1/fits": false,
+    "/tx/v1/margin_bytes": -3551,
+    "/tx/auth_bytes": 7464,
+    "/cpu/verify_ns_per_tx": 64000,
+    "/cpu/core_ns_per_s": 64000000,
+    "/qc/total_bytes": 380000,
+    "/qc/bitmap_bytes": 0,
+    "/qc/basis": "upper_bound",
+    "/saturation/cpu/max_tps": 46875,
+    "/saturation/disk/max_tps": 756,
+    "/saturation/limiting": "disk"
+  }
+}

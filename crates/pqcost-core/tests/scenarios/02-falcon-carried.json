@@ -1,0 +1,28 @@
+{
+  "name": "Falcon-512, clé publique portée, QC de signatures individuelles",
+  "request": {
+    "api_version": 1,
+    "tx": {"signers": 1, "signature": [{"scheme": "falcon-512", "pk": "carried"}]},
+    "tps": 3000,
+    "retention_days": 2,
+    "validators": 1000,
+    "qc": {"family": "individual", "scheme": "falcon-512"},
+    "hardware": {"profile": "reference"}
+  },
+  "expect": {
+    "/tx/total_bytes": 1714,
+    "/tx/legacy/fits": false,
+    "/tx/legacy/margin_bytes": -482,
+    "/tx/v1/fits": true,
+    "/bandwidth/tx_bytes_per_s": 10284000,
+    "/ledger/bytes": 888537600000,
+    "/cpu/verify_ns_per_tx": 10000,
+    "/qc/certificate_bytes": 444222,
+    "/qc/bitmap_bytes": 125,
+    "/qc/total_bytes": 444347,
+    "/saturation/network/max_tps": 18232,
+    "/saturation/disk/max_tps": 3376,
+    "/saturation/cpu/max_tps": 300000,
+    "/saturation/limiting": "disk"
+  }
+}
