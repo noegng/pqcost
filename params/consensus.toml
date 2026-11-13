@@ -1,0 +1,173 @@
+# Quorum rule, BLS encodings and published aggregation sizes.
+
+[quorum.numerator]
+value = 2
+unit = "count"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Seuil BFT classique q = floor(2n/3) + 1 (PRD §7). D'autres protocoles utilisent d'autres seuils (Alpenglow : 60 % / 80 %)."
+
+[quorum.denominator]
+value = 3
+unit = "count"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Voir quorum.numerator."
+
+# PRD §14.2 : le choix 96 o / 192 o n'est pas tranché. Les deux encodages
+# existent ; l'appelant doit choisir explicitement.
+[bls.sig_compressed_bytes]
+value = 96
+unit = "bytes"
+provenance = "spec"
+source = "https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-bls-signature-05"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Signature dans G2 compressée (variante « minimal-pubkey-size »). Section des tailles non relue."
+
+[bls.sig_uncompressed_bytes]
+value = 192
+unit = "bytes"
+provenance = "spec"
+source = "https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-bls-signature-05"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Signature dans G2 non compressée. Section des tailles non relue."
+
+# --- Famille 1 : multi-signatures lattice synchronisées ---------------------
+
+[aggregation.squirrel]
+family = "sync_lattice_multisig"
+label = "Squirrel (τ = 24, ρ = 4096)"
+
+[[aggregation.squirrel.points]]
+signers = 4096
+value = 771000
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2022/694"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : agrégat de 771 KB (1 KB = 1000 o supposé). Signature individuelle 52 KB."
+
+[aggregation.chipmunk]
+family = "sync_lattice_multisig"
+label = "Chipmunk (112 bits annoncés)"
+
+[[aggregation.chipmunk.points]]
+signers = 8192
+value = 136000
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2023/1820"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : ~136 KB pour 8192 signatures à 112 bits annoncés. Lemur (ePrint 2026/1161) réévalue la sécurité concrète de ce jeu de paramètres à ~30 bits."
+
+[aggregation.chipmunk-rectified]
+family = "sync_lattice_multisig"
+label = "Chipmunk (paramètres rectifiés par Lemur)"
+
+[[aggregation.chipmunk-rectified.points]]
+signers = 8192
+value = 728000
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/1161"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Graine du PRD (~728 Ko à 128 bits). Chiffre et nombre de signataires non retrouvés dans le résumé : à lire dans le corps du papier."
+
+[aggregation.lemur]
+family = "sync_lattice_multisig"
+label = "Lemur"
+
+[[aggregation.lemur.points]]
+signers = 1048576
+value = 380000
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/1161"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : 380 KB pour 2^20 signataires (1 KB = 1000 o supposé)."
+
+# --- Familles 2 et 3 : agrégation par preuve --------------------------------
+
+[aggregation.aerie]
+family = "proof"
+label = "Aerie (Falcon-512, sels conservés)"
+
+[[aggregation.aerie.points]]
+signers = 32768
+value = 1379533
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/2501"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : 42,1 o par signature, sels compris ; 32768 × 42,1 arrondi à l'octet supérieur."
+
+[aggregation.aerie.verify]
+signers = 32768
+value = 54000000
+unit = "ns"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/2501"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : vérification en 54 ms sur un cœur (Apple M4 Max) pour 32768 signatures Falcon-512."
+
+[aggregation.aerie-shared-salt]
+family = "proof"
+label = "Aerie (Falcon-512, sel partagé)"
+
+[[aggregation.aerie-shared-salt.points]]
+signers = 32768
+value = 67584
+unit = "bytes"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/2501"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : ~66 KiB au total si les signatures partagent un sel (modification du protocole de signature)."
+
+[aggregation.aerie-shared-salt.verify]
+signers = 32768
+value = 54000000
+unit = "ns"
+provenance = "paper"
+source = "https://eprint.iacr.org/2026/2501"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Résumé : 54 ms sur un cœur."
+
+[aggregation.leanvm-xmss]
+family = "proof"
+label = "XMSS agrégé par leanVM (régime prouvé)"
+
+[[aggregation.leanvm-xmss.points]]
+signers = 1550
+value = 346112
+unit = "bytes"
+provenance = "paper"
+source = "https://github.com/leanEthereum/leanVM"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Graine du PRD : 338 KiB. Non retrouvée : les tailles du README varient selon le commit et le taux WHIR (327 KiB relevés ailleurs). À figer sur un commit au palier 5."
+
+[aggregation.leanvm-xmss-conjectured]
+family = "proof"
+label = "XMSS agrégé par leanVM (régime conjecturé)"
+
+[[aggregation.leanvm-xmss-conjectured.points]]
+signers = 1550
+value = 180224
+unit = "bytes"
+provenance = "paper"
+source = "https://github.com/leanEthereum/leanVM"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Graine du PRD : 176 KiB. Non retrouvée (171 KiB relevés ailleurs). À figer sur un commit au palier 5."

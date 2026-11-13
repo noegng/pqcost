@@ -1,0 +1,195 @@
+# Signature schemes. Every number is a table with: value, unit, provenance,
+# source (or note for assumptions), retrieved, status.
+# Units: bytes | ns | permille | bps | count.
+
+[ed25519]
+label = "Ed25519"
+security = "classique, ~128 bits"
+post_quantum = false
+# A Solana address is the Ed25519 public key itself: it already travels in the
+# message's account list, so no extra public key is carried next to the signature.
+address_is_pubkey = true
+
+[ed25519.sig_bytes]
+value = 64
+unit = "bytes"
+provenance = "spec"
+source = "https://solana.com/docs/core/transactions"
+retrieved = "2026-11-13"
+status = "verified"
+note = "« Each signer provides one 64-byte Ed25519 signature »"
+
+[ed25519.pk_bytes]
+value = 32
+unit = "bytes"
+provenance = "spec"
+source = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Tableau comparatif du billet (32 B / 64 B) ; conforme à RFC 8032."
+
+[ed25519.verify_ns]
+value = 40000
+unit = "ns"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Ordre de grandeur d'une vérification Ed25519 isolée sur un cœur récent ; à remplacer par la mesure du palier 2."
+
+[falcon-512]
+label = "Falcon-512 (FN-DSA-512)"
+security = "NIST-1"
+post_quantum = true
+verify_ratio_base = "ed25519"
+
+[falcon-512.sig_bytes]
+value = 666
+unit = "bytes"
+provenance = "spec"
+source = "https://falcon-sign.info/"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Taille de la soumission Falcon (format « padded »). FIPS 206 (FN-DSA) n'est pas finalisé : la valeur peut changer."
+
+[falcon-512.pk_bytes]
+value = 897
+unit = "bytes"
+provenance = "spec"
+source = "https://falcon-sign.info/"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Soumission Falcon ; FIPS 206 non finalisé."
+
+[falcon-512.verify_ratio_permille]
+value = 250
+unit = "permille"
+provenance = "paper"
+source = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Colonne « Verify time ratio » : 0,25× Ed25519. Valeur conforme à la source ; méthode de mesure non décrite, à remesurer au palier 2."
+
+[falcon-1024]
+label = "Falcon-1024 (FN-DSA-1024)"
+security = "NIST-5"
+post_quantum = true
+
+[falcon-1024.sig_bytes]
+value = 1280
+unit = "bytes"
+provenance = "spec"
+source = "https://falcon-sign.info/"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Soumission Falcon ; FIPS 206 non finalisé."
+
+[falcon-1024.pk_bytes]
+value = 1793
+unit = "bytes"
+provenance = "spec"
+source = "https://falcon-sign.info/"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Soumission Falcon ; FIPS 206 non finalisé."
+
+[ml-dsa-44]
+label = "ML-DSA-44"
+security = "NIST-2"
+post_quantum = true
+verify_ratio_base = "ed25519"
+
+[ml-dsa-44.sig_bytes]
+value = 2420
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2. Le « 2560 » parfois cité est la taille de la clé privée de ML-DSA-44."
+
+[ml-dsa-44.pk_bytes]
+value = 1312
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2."
+
+[ml-dsa-44.verify_ratio_permille]
+value = 800
+unit = "permille"
+provenance = "paper"
+source = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana"
+retrieved = "2026-11-13"
+status = "verified"
+note = "Colonne « Verify time ratio » : 0,80× Ed25519. Valeur conforme à la source ; à remesurer au palier 2."
+
+[ml-dsa-65]
+label = "ML-DSA-65"
+security = "NIST-3"
+post_quantum = true
+
+[ml-dsa-65.sig_bytes]
+value = 3309
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2."
+
+[ml-dsa-65.pk_bytes]
+value = 1952
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2."
+
+[ml-dsa-87]
+label = "ML-DSA-87"
+security = "NIST-5"
+post_quantum = true
+
+[ml-dsa-87.sig_bytes]
+value = 4627
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2."
+
+[ml-dsa-87.pk_bytes]
+value = 2592
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 204, table 2."
+
+[slh-dsa-128s]
+label = "SLH-DSA-128s (SHA2 / SHAKE)"
+security = "NIST-1"
+post_quantum = true
+
+[slh-dsa-128s.sig_bytes]
+value = 7856
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 205, table 2."
+
+[slh-dsa-128s.pk_bytes]
+value = 32
+unit = "bytes"
+provenance = "spec"
+source = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf"
+retrieved = "2026-11-13"
+status = "verified"
+note = "FIPS 205, table 2 (pk = 2n = 32 o). Le « 64 o » parfois cité est la clé privée (4n)."

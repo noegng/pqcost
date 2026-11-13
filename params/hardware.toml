@@ -1,0 +1,45 @@
+# Validator hardware profiles for the saturation frontier (PRD §14.6).
+# Starting values only: Noé fixes the reference hardware.
+
+[reference]
+label = "Validateur de référence (provisoire)"
+
+[reference.cores]
+value = 12
+unit = "count"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Ordre de grandeur des exigences publiées pour un validateur Agave (12 cœurs / 24 threads) ; page non relue."
+
+[reference.cpu_share_permille]
+value = 250
+unit = "permille"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Part des cœurs consacrée à la vérification de signatures (25 %)."
+
+[reference.link_bps]
+value = 1000000000
+unit = "bps"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Lien symétrique de 1 Gbit/s ; page des exigences non relue."
+
+[reference.link_share_permille]
+value = 500
+unit = "permille"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Part du lien disponible pour les transactions entrantes (50 %)."
+
+[reference.ledger_disk_bytes]
+value = 1000000000000
+unit = "bytes"
+provenance = "assumption"
+retrieved = "2026-11-13"
+status = "to_verify"
+note = "Disque dédié au ledger de 1 To ; page des exigences non relue."
