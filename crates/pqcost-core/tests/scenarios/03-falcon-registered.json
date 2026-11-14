@@ -1,0 +1,24 @@
+{
+  "name": "Falcon-512, clé publique enregistrée une fois, sans certificat",
+  "request": {
+    "api_version": 1,
+    "tx": {"signers": 1, "signature": [{"scheme": "falcon-512", "pk": "registered"}]},
+    "tps": 3000,
+    "retention_days": 2,
+    "validators": 100,
+    "qc": {"family": "certificateless", "scheme": "falcon-512"},
+    "hardware": {"profile": "reference"}
+  },
+  "expect": {
+    "/tx/total_bytes": 817,
+    "/tx/legacy/fits": true,
+    "/tx/legacy/margin_bytes": 415,
+    "/ledger/bytes": 423532800000,
+    "/qc/total_bytes": 0,
+    "/qc/msgs/votes_per_node": 100,
+    "/qc/msgs/vote_bytes_per_node": 66600,
+    "/qc/msgs/votes_network": 10000,
+    "/saturation/disk/max_tps": 7083,
+    "/saturation/limiting": "disk"
+  }
+}

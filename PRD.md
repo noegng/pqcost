@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 (brouillon) |
-| **Date** | 2026-11-10 |
+| **Version** | 0.2 (brouillon) |
+| **Date** | 2026-11-14 (v0.1 : 2026-11-10) |
 | **Auteur** | Noé |
-| **Statut** | À valider avant le palier 0 |
+| **Statut** | Palier 0 livré ; recentrage sur les évolutions de protocole (voir §1, journal du 2026-11-14) |
 | **Documents liés** | `CLAUDE.md` (règles de travail) |
 
 ---
@@ -17,6 +17,8 @@
 1. un **modèle de coûts** (Rust, compilé en WASM) qui calcule, pour un schéma de signature donné, les tailles de transaction et de certificat de quorum, la bande passante, le stockage du ledger et la charge de vérification ;
 2. un **banc de mesures** (Rust) qui exécute de vrais schémas (Falcon, ML-DSA, SLH-DSA, XMSS, agrégation) et produit des mesures reproductibles ;
 3. un **dashboard interactif** (web) qui expose le modèle, compare les valeurs « papier » et « mesurées », et affiche des données réelles de Solana.
+
+**Cœur du rendu : les évolutions de protocole.** `pqcost` est un projet de recherche sur une migration en cours, pas un exercice théorique. Ce que les blockchains ont déjà mis en place (ou implémenté, ou proposé) est un résultat à mettre en avant, pas un détail de contexte. Le dashboard part donc de l'état réel et daté des protocoles, et le modèle chiffre chaque évolution : ce qu'elle permet, ce qu'elle ne règle pas, ce qu'il reste à faire. Quand le PRD et la réalité divergent, la réalité l'emporte et l'écart est consigné dans `docs/journal.md`.
 
 Il sert de support quantitatif à un projet de recherche annuel sur deux sujets : les certificats de quorum (QC) dans les blockchains PoS sans agrégation BLS, et l'impact de la taille des signatures PQ sur Solana.
 
@@ -33,7 +35,7 @@ Dans les blockchains PoS actuelles (BLS12-381), un certificat de quorum tient en
 
 ### 2.2 Sujet B — Solana : taille, MTU, stockage
 
-Solana limite une transaction à **1232 octets** (MTU IPv6 de 1280 moins 48 octets d'en-têtes). Un format v1 portant la limite à **4096 octets** est planifié (SIMD-0296 / SIMD-0385, activation visée avec Agave 4.2, calendrier provisoire). Les transactions passent par QUIC, mais la couche de propagation des shreds (Turbine) vise un paquet par shred, et Alpenglow conserve cette contrainte. Anza et Firedancer ont chacun testé Falcon ; un précompilé de vérification Falcon est proposé (SIMD-0461). Le choix Falcon (≈ 666 o de signature mais arithmétique flottante en signature) contre ML-DSA (2,4 à 4,6 Ko de signature) pèse sur la bande passante, la rétention du ledger et le risque de canaux auxiliaires.
+Solana limite une transaction à **1232 octets** (MTU IPv6 de 1280 moins 48 octets d'en-têtes). Un format v1 portant la limite à **4096 octets** (SIMD-0296 / SIMD-0385) est **actif sur mainnet depuis l'epoch 1035 (2026-09-15)** ; les deux formats coexistent (v0.1 du PRD : « planifié », dépassé). Les transactions passent par QUIC, mais la couche de propagation des shreds (Turbine) vise un paquet par shred, et Alpenglow conserve cette contrainte. Anza et Firedancer ont chacun testé Falcon ; un précompilé de vérification Falcon est proposé (SIMD-0461). Le choix Falcon (≈ 666 o de signature mais arithmétique flottante en signature) contre ML-DSA (2,4 à 4,6 Ko de signature) pèse sur la bande passante, la rétention du ledger et le risque de canaux auxiliaires.
 
 ### 2.3 Lacune adressée
 
@@ -48,6 +50,7 @@ Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement
 - **O3.** Des mesures réelles de taille, temps et mémoire pour les schémas de base, puis pour l'agrégation.
 - **O4.** Une confrontation modèle/mesure et modèle/données réelles Solana.
 - **O5.** La détermination d'une **frontière de saturation** : TPS maximal soutenable par schéma pour un matériel validateur donné.
+- **O6.** Un **état des lieux** sourcé et daté des mesures de sécurité post-quantique déjà en place, implémentées, proposées ou encore à l'état de recherche, sur Solana d'abord, puis sur les autres chaînes (`docs/etat-des-lieux.md`). **C'est l'axe principal du rendu** : chaque mesure est reliée aux chiffres du modèle qui en montrent la portée.
 
 ### Non-objectifs
 
@@ -71,6 +74,7 @@ Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement
 | RQ3 | Quels coûts réels (taille agrégée, temps d'agrégation et de vérification) pour les familles d'agrégation à n donné ? | pqbench (palier 5) |
 | RQ4 | Les valeurs des papiers sont-elles reproduites sur notre banc, et sinon pourquoi ? | page de validation |
 | RQ5 | Quel est l'effet d'un certificat sur la latence de finalité selon la famille ? | pqsim (palier 6) |
+| RQ6 | Quelles mesures post-quantiques sont déjà déployées, et lesquelles restent à mettre en place, pour chaque surface exposée (comptes, propagation, consensus, programmes) ? | état des lieux |
 
 ## 6. Architecture
 
@@ -133,6 +137,7 @@ Notations : `n` validateurs, `q = ⌊2n/3⌋ + 1` taille du quorum, `T` TPS, `s_
   - preuve (SNARK/zkVM/LaBRADOR) : `p_famille(n) + ⌈n/8⌉`, où `p` vient de mesures ou de papiers ;
   - sans certificat : 0 octet de certificat, mais coût de messages reporté dans `msgs` (complexité de communication).
 - **Frontière de saturation** : `T*(schéma) = max{ T : bw ≤ part_lien, L ≤ capacité_disque, cpu ≤ capacité_cpu }`, avec les trois contraintes affichées séparément pour identifier le facteur limitant.
+- **Coût de migration des comptes** (ajout v0.2) : migrer `A` comptes, chacun par une preuve de taille `μ`, une vérification `t_μ` et `k` transactions de migration. Sorties : `k = ⌈(μ + liaison PQ) / capacité utile d'une tx⌉` par compte (l'encodage multi-transactions est une hypothèse paramétrée), octets totaux `A × k × tx`, ledger, CPU de vérification `A × t_μ`, et durée minimale de migration si l'on réserve une part `r` du débit du réseau. Contrôle : la preuve tient-elle dans 1232 o, 4096 o ?
 
 Toutes les constantes de cette section sont des paramètres de `params/` avec provenance.
 
@@ -147,7 +152,7 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 | ML-DSA-87 : clé / signature | 2592 o / 4627 o | spec (FIPS 204) | **to_verify** |
 | SLH-DSA-128s : signature | 7856 o (clé : 32 o ou 64 o selon source) | spec (FIPS 205) | **to_verify** |
 | BLS12-381 : signature agrégée | 96 o ou 192 o | paper / blogs Anza | **to_verify** (à trancher) |
-| Limite de transaction Solana | 1232 o (legacy/v0), 4096 o (v1) | Solana docs | verified, activation provisoire |
+| Limite de transaction Solana | 1232 o (legacy/v0), 4096 o (v1) | Solana docs | verified ; v1 active depuis l'epoch 1035 (2026-09-15) |
 | Vérification relative à Ed25519 | Falcon-512 ≈ 0,25× ; ML-DSA-44 ≈ 0,80× | paper/blog (Jump Crypto) | **to_verify** (à remesurer) |
 | Squirrel (ρ = 4096) | sig 52 Ko ; agrégat 771 Ko | paper (CCS 2022) | verified |
 | Chipmunk | < 200 Ko pour 8192 sig (112 bits) ; réévalué à ~728 Ko à 128 bits par Lemur | paper | **to_verify** (sécurité concrète contestée) |
@@ -166,6 +171,7 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 - **FR-04** Calculer la frontière de saturation et le facteur limitant.
 - **FR-05** Charger `params/` avec provenance ; refuser un paramètre sans provenance.
 - **FR-06** Compiler en WASM et exposer une API stable (JSON in/out).
+- **FR-07** (ajout v0.2, livré au palier 1) Calculer le coût de migration des comptes de la §7 ; paramètres de la preuve (taille, temps de vérification) avec provenance, nombre de comptes et part de débit réservée en entrée.
 
 *Acceptation* : tests de valeurs connues, tests de propriétés (monotonie en TPS, en `n`, en taille de signature), compilation `wasm32`.
 
@@ -175,8 +181,12 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 - **FR-12** Badges de provenance et `to_verify` sur chaque valeur ; sources cliquables.
 - **FR-13** Contrôle de transaction : indicateur visuel « tient / ne tient pas » dans 1232 et 4096 octets.
 - **FR-14** Build statique déployable.
+- **FR-15** **Vue « évolutions du protocole » en page d'accueil** : pour chaque surface exposée (comptes, propagation, consensus, programmes) et chaque chaîne, les mesures classées par niveau (en production, implémenté non activé, proposé, recherche), datées, sourcées, avec statut `lu` / `à vérifier`.
+- **FR-16** Chaque mesure de la vue FR-15 renvoie au calcul du modèle qui la chiffre (ex. transactions v1 de 4096 o → une transaction Falcon-512 à clé portée tient : 1714 o ; migration des comptes → une preuve d'environ 400 kB ne tient pas dans 4096 o). Le calcul est fait par `pqcost-core`, jamais en dur dans l'UI.
+- **FR-17** Les scénarios montrent l'avant/après d'une évolution (ex. limite 1232 o contre 4096 o) plutôt qu'un état figé.
+- **FR-18** L'état des lieux alimentant FR-15 est lu depuis un fichier structuré versionné (format à fixer au plan du palier 1), dérivé de `docs/etat-des-lieux.md` et soumis à la même discipline de provenance que `params/`.
 
-*Acceptation* : les valeurs affichées égalent celles du test du cœur pour 5 scénarios de référence.
+*Acceptation* : les valeurs affichées égalent celles du test du cœur pour 5 scénarios de référence ; la vue FR-15 couvre toutes les mesures « en production » et « implémenté » de l'état des lieux, chacune avec source, date et au moins un chiffre du modèle quand il en existe un.
 
 ### 9.3 `pqbench` — base (palier 2)
 - **FR-20** Mesurer Ed25519, BLS (signature/agrégation de base), Falcon-512/1024, ML-DSA-44/65/87, SLH-DSA.
@@ -203,7 +213,13 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 - **FR-61** Le « modèle de certificat » (taille, latence d'agrégation, coût de vérification) est un paramètre venant de `pqcost-core`.
 - **FR-62** Sortie : latence de finalité et bande passante en fonction de `n` et des conditions réseau (latence, perte).
 
-### 9.8 Extensions (hors chemin critique)
+### 9.8 État des lieux (transversal)
+- **FR-70** `docs/etat-des-lieux.md` recense les mesures par niveau (en production, implémenté non activé, proposé, recherche) et par surface exposée.
+- **FR-71** Chaque affirmation porte une source et un statut (`lu` dans la source primaire, ou `à vérifier`), selon la même discipline que `params/`.
+- **FR-72** Le dashboard affiche cet état des lieux dans un onglet dédié, avec sources cliquables et indicateur `à vérifier` (**intégré au palier 1** via FR-15 à FR-18).
+- **FR-73** Le document est daté et relu à chaque fin de palier.
+
+### 9.9 Extensions (hors chemin critique)
 - **EXT-1** Sérialiseur de transaction PQ jouet testant l'idée « clé publique enregistrée une fois puis référencée ».
 - **EXT-2** Prototype de traçabilité des signataires sous agrégation par preuve (bitfield + preuve).
 - **EXT-3** Mesure statistique de temps constant sur la signature Falcon (crate séparée, voir `CLAUDE.md` §5).
@@ -222,7 +238,7 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 | Palier | Contenu | Livrable | Effort* | Dépend de |
 |---|---|---|---|---|
 | 0 | Cœur du modèle + `params/` + tests | `pqcost-core` vert, graines vérifiées | 3-4 j | — |
-| 1 | Dashboard MVP | site statique, 5 scénarios de référence | 3-4 j | 0 |
+| 1 | Dashboard MVP centré sur les évolutions de protocole | site statique, vue FR-15, 5 scénarios de référence | 4-6 j | 0 |
 | 2 | Bench de base | JSON mesurés, tailles = specs | 3-5 j | 0 |
 | 3 | Lien et calibration | bascule papier/mesuré, page validation | 2-3 j | 1, 2 |
 | 4 | Rejeu Solana | onglet « données réelles » | 3-4 j | 0 (1 pour l'affichage) |

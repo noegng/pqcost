@@ -1,0 +1,28 @@
+{
+  "name": "Ed25519 aujourd'hui : transfert simple, QC BLS",
+  "request": {
+    "api_version": 1,
+    "tx": {"signers": 1, "signature": [{"scheme": "ed25519"}]},
+    "tps": 3000,
+    "retention_days": 2,
+    "validators": 1000,
+    "qc": {"family": "bls", "encoding": "compressed"},
+    "hardware": {"profile": "reference"}
+  },
+  "expect": {
+    "/tx/total_bytes": 215,
+    "/tx/legacy/fits": true,
+    "/tx/v1/fits": true,
+    "/bandwidth/auth_bytes_per_s": 384000,
+    "/bandwidth/tx_bits_per_s": 10320000,
+    "/ledger/bytes": 111456000000,
+    "/cpu/core_ns_per_s": 120000000,
+    "/qc/quorum": 667,
+    "/qc/total_bytes": 221,
+    "/saturation/network/max_tps": 145348,
+    "/saturation/disk/max_tps": 26916,
+    "/saturation/cpu/max_tps": 75000,
+    "/saturation/max_tps": 26916,
+    "/saturation/limiting": "disk"
+  }
+}
