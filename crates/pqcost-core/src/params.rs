@@ -49,6 +49,26 @@ pub struct Solana {
     pub fanout_factor_permille: Param,
     pub coding_overhead_permille: Param,
     pub storage_factor_permille: Param,
+    pub migration: Migration,
+}
+
+/// A proof that migrates one account to a post-quantum key (PRD §7, FR-07).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MigrationProof {
+    pub id: String,
+    pub label: String,
+    pub proof_bytes: Param,
+    /// Time to produce the proof (user side), when published.
+    pub prove_ns: Option<Param>,
+    /// Time to verify the proof; `None` while no figure is published.
+    pub verify_ns: Option<Param>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Migration {
+    /// Fixed message bytes of one chunk transaction, outside the payload.
+    pub chunk_message_bytes: Param,
+    pub proofs: BTreeMap<String, MigrationProof>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,6 +158,24 @@ struct RawSolana {
     tx: RawTx,
     propagation: RawPropagation,
     storage: RawStorage,
+    migration: RawMigration,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawMigration {
+    chunk_message_bytes: RawParam,
+    #[serde(default)]
+    proof: BTreeMap<String, RawMigrationProof>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawMigrationProof {
+    label: String,
+    proof_bytes: RawParam,
+    prove_ns: Option<RawParam>,
+    verify_ns: Option<RawParam>,
 }
 
 #[derive(Deserialize)]
@@ -297,6 +335,14 @@ impl ParamSet {
             .ok_or_else(|| Error::UnknownConstruction(id.to_owned()))
     }
 
+    pub fn migration_proof(&self, id: &str) -> Result<&MigrationProof> {
+        self.solana
+            .migration
+            .proofs
+            .get(id)
+            .ok_or_else(|| Error::UnknownProof(id.to_owned()))
+    }
+
     pub fn profile(&self, id: &str) -> Result<&HardwareProfile> {
         self.hardware
             .get(id)
@@ -326,7 +372,13 @@ impl ParamSet {
             &so.fanout_factor_permille,
             &so.coding_overhead_permille,
             &so.storage_factor_permille,
+            &so.migration.chunk_message_bytes,
         ]);
+        for p in so.migration.proofs.values() {
+            out.push(&p.proof_bytes);
+            out.extend(p.prove_ns.iter());
+            out.extend(p.verify_ns.iter());
+        }
         let c = &self.consensus;
         out.extend([
             &c.quorum_numerator,
@@ -401,11 +453,37 @@ fn load_schemes(text: &str) -> Result<BTreeMap<String, Scheme>> {
     Ok(schemes)
 }
 
+fn load_migration(r: RawMigration) -> Result<Migration> {
+    let mut proofs = BTreeMap::new();
+    for (id, p) in r.proof {
+        let pid = |field: &str| format!("solana.migration.proof.{id}.{field}");
+        let optional_ns = |raw: Option<RawParam>, field: &str| -> Result<Option<Param>> {
+            raw.map(|v| v.validate(&pid(field), Unit::Nanoseconds))
+                .transpose()
+        };
+        let proof = MigrationProof {
+            label: p.label,
+            proof_bytes: p.proof_bytes.validate(&pid("proof_bytes"), Unit::Bytes)?,
+            prove_ns: optional_ns(p.prove_ns, "prove_ns")?,
+            verify_ns: optional_ns(p.verify_ns, "verify_ns")?,
+            id: id.clone(),
+        };
+        proofs.insert(id, proof);
+    }
+    Ok(Migration {
+        chunk_message_bytes: r
+            .chunk_message_bytes
+            .validate("solana.migration.chunk_message_bytes", Unit::Bytes)?,
+        proofs,
+    })
+}
+
 fn load_solana(text: &str) -> Result<Solana> {
     let r: RawSolana = parse("solana.toml", text)?;
     let b = Unit::Bytes;
     let m = Unit::Permille;
     Ok(Solana {
+        migration: load_migration(r.migration)?,
         legacy_tx_bytes: r
             .limits
             .legacy_tx_bytes

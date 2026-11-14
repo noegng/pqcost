@@ -25,9 +25,9 @@ Module `migration.rs`, appelé par un point d'entrée séparé `migration_json` 
 - **Entrées** : schéma PQ cible, nombre de comptes `A` (saisi par l'utilisateur ; aucun chiffre sourcé pour l'instant), part du débit réservée `r` (en pour-mille), TPS du réseau.
 - **Paramètres** (nouvelle section `[migration.*]` dans `params/solana.toml`) :
   - `anza-seed-proof.proof_bytes` ≈ 400 000 o : `paper`, `to_verify`, car le billet d'Anza dit « environ » ;
-  - `anza-seed-proof.prove_ms` ≈ 55 : `paper`, `to_verify` ; donnée à titre d'information, ce n'est **pas** un temps de vérification ;
+  - `anza-seed-proof.prove_ns` ≈ 55 ms : `paper`, `to_verify` ; donnée à titre d'information, ce n'est **pas** un temps de vérification ;
   - pas de temps de vérification publié : charge CPU `null` et résultat `incomplete`, comme pour les schémas sans mesure ;
-  - en-tête de chaque transaction de migration : **hypothèse** paramétrée (`assumption`), soit la charge utile = limite v1 − en-tête − signature.
+  - partie fixe du message de chaque transaction de morceau (`chunk_message_bytes` = 150 o) : **hypothèse** (`assumption`, `to_verify`) ; charge utile = limite − (préfixe + signature du payeur + partie fixe), calculée pour 1232 et 4096 o.
 - **Sorties** : la preuve tient-elle dans 1232 o / 4096 o (non) ; `k` transactions par compte ; octets totaux ; ledger ajouté ; durée minimale `A × k / (r × TPS)` ; trace de provenance.
 - **Tests d'abord** : 2 scénarios calculés à la main (Falcon-512, ML-DSA-44) ; propriétés : `k` croît avec la taille de la preuve et la durée décroît avec `r`.
 

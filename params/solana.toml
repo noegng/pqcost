@@ -86,3 +86,37 @@ provenance = "assumption"
 retrieved = "2026-11-13"
 status = "to_verify"
 note = "Octets stockés par octet de transaction (PRD §7, défaut 1,0)."
+
+# ---- Account migration (PRD §7, FR-07) -------------------------------------
+# A migration proof is too large for one transaction: it is split across
+# chunk transactions, each with a fixed part (signature section + message
+# header) and a payload part.
+
+[migration.chunk_message_bytes]
+value = 150
+unit = "bytes"
+provenance = "assumption"
+retrieved = "2026-11-14"
+status = "to_verify"
+note = "Partie fixe du message d'une transaction de migration (hors charge utile) : calquée sur le message de transfert simple (en-tête, 3 comptes, blockhash, une instruction). Hypothèse d'ordre de grandeur, à remplacer par l'encodage réel du programme de migration."
+
+[migration.proof.anza-seed-proof]
+label = "Anza : preuve PQ de connaissance de la graine Ed25519"
+
+[migration.proof.anza-seed-proof.proof_bytes]
+value = 400000
+unit = "bytes"
+provenance = "paper"
+source = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary"
+retrieved = "2026-11-14"
+status = "to_verify"
+note = "« environ 400 kB » (prototype anza-xyz/cryptography, PR 10, d'après Baldimtsi, Chalkias et Roy, 2025) ; kB converti à 1000 o. Valeur approximative."
+
+[migration.proof.anza-seed-proof.prove_ns]
+value = 55000000
+unit = "ns"
+provenance = "paper"
+source = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary"
+retrieved = "2026-11-14"
+status = "to_verify"
+note = "« environ 55 ms » pour PRODUIRE la preuve (côté utilisateur). Ce n'est pas un temps de vérification : aucun n'est publié, la charge CPU de vérification reste inconnue."

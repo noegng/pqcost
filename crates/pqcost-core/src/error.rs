@@ -20,6 +20,9 @@ pub enum Error {
     #[error("unknown aggregation construction `{0}`")]
     UnknownConstruction(String),
 
+    #[error("unknown migration proof `{0}`")]
+    UnknownProof(String),
+
     #[error("unknown hardware profile `{0}`")]
     UnknownProfile(String),
 

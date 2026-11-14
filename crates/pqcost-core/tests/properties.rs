@@ -271,3 +271,59 @@ proptest! {
         }
     }
 }
+
+// ---- account migration (FR-07) ---------------------------------------------
+
+mod migration_props {
+    use super::*;
+    use pqcost_core::migration::{MigrationInput, migration};
+
+    fn mig(target: &str, payer: &str, accounts: u64, share: u64) -> MigrationInput {
+        MigrationInput {
+            proof: "anza-seed-proof".into(),
+            target_scheme: target.into(),
+            chunk_signature: vec![SigComponent {
+                scheme: payer.into(),
+                pk: PkTransport::Carried,
+            }],
+            accounts,
+            tps: 3000,
+            reserved_share_permille: share,
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn txs_grow_with_proof_size(a in 1u64..2_000_000, b in 1u64..2_000_000) {
+            let (small, large) = (a.min(b), a.max(b));
+            let mut p = params();
+            let i = mig("falcon-512", "ed25519", 1000, 100);
+            let id = "anza-seed-proof";
+            p.solana.migration.proofs.get_mut(id).unwrap().proof_bytes.value = small;
+            let rs = migration(&p, &i).unwrap();
+            p.solana.migration.proofs.get_mut(id).unwrap().proof_bytes.value = large;
+            let rl = migration(&p, &i).unwrap();
+            for (s, l) in [(&rs.legacy, &rl.legacy), (&rs.v1, &rl.v1)] {
+                prop_assert!(s.txs_per_account <= l.txs_per_account);
+                prop_assert!(s.bytes_per_account <= l.bytes_per_account);
+            }
+            // The larger limit never needs more transactions.
+            prop_assert!(rl.v1.txs_per_account <= rl.legacy.txs_per_account);
+        }
+
+        #[test]
+        fn duration_shrinks_with_reserved_share(
+            a in 1u64..=1000,
+            b in 1u64..=1000,
+            accounts in 1u64..10_000_000,
+            target in prop::sample::select(&["falcon-512", "falcon-1024", "ml-dsa-44"][..]),
+        ) {
+            let (low, high) = (a.min(b), a.max(b));
+            let p = params();
+            let rl = migration(&p, &mig(target, "ed25519", accounts, low)).unwrap();
+            let rh = migration(&p, &mig(target, "ed25519", accounts, high)).unwrap();
+            prop_assert!(rh.v1.duration_s <= rl.v1.duration_s);
+            prop_assert_eq!(rh.v1.total_bytes, rl.v1.total_bytes);
+        }
+    }
+}
