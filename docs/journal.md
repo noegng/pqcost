@@ -197,3 +197,21 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - Modules purs testés : `fields.ts` (libellés et règles d'affichage par champ), `home-model.ts` (matrice, tri, liens). Tests ajoutés, dont le critère d'acceptation FR-15 : toute mesure « en production » ou « implémentée » figure sur la page. 35 tests web au total.
 - Navigateur (`agent-browser`) : aucune erreur, page complète en 1440 px, aucun débordement horizontal en 390 px (tableaux empilés en cartes), ancres internes, liens directs (`#fig-…`, `#/explorateur`) et navigation entre pages vérifiés. Corrigé : badges coupés sur deux lignes, étiquettes mobiles en majuscules qui changeaient l'unité « o » en « O ».
 - Texte d'analyse en tête de la section Solana repris du constat principal de `docs/etat-des-lieux.md` (aucun chiffre).
+
+### Étape 7 : explorateur et graphiques (FR-10 à FR-13)
+
+- Contrôles (FR-10) : schéma, hybride (second schéma et mode de clé), clé portée ou enregistrée, signataires, taille du message (vide : transfert simple sourcé), TPS, rétention, `n`, certificat (toutes les familles et constructions du catalogue), profil matériel et surcharges. Les 5 scénarios de référence du cœur servent de préréglages (lus depuis la crate, pas recopiés).
+- Contrôle de transaction (FR-13) : taille, barre à l'échelle avec les repères 1232 et 4096 o, verdict « tient / ne tient pas » pour chaque limite.
+- Résultats groupés (transaction, bande passante, ledger, vérification, certificat, saturation), chaque groupe avec le badge de sa trace ; `null` affiché « inconnu », jamais 0.
+- Courbes (FR-11), avec Observable Plot : taille de QC en fonction de `n` sans agrégation (3 schémas) et avec agrégation (8 constructions), BLS compressé en référence neutre ; frontière de saturation par schéma (un point par contrainte, point plein = facteur limitant) ; bande passante et ledger en fonction du TPS (deux graphiques, pas de double axe). Chaque point est un appel au cœur ; le TypeScript ne choisit que les entrées.
+- Méthode de visualisation : palette catégorielle de 8 couleurs dans un ordre fixe, validée par script en clair et en sombre sur nos fonds (contraste faible de 3 couleurs en clair : compensé par la vue tableau sous chaque graphique) ; points creux pour les bornes supérieures (double codage) ; infobulle au survol ; libellés de schéma raccourcis sur écran étroit.
+- **Contrôle FR-14 sur la page rendue** (limite laissée à l'étape 5) : pour chacun des 5 préréglages, les 47 valeurs entières attendues par le test du cœur apparaissent sur la page. Deux champs manquaient (débit en bit/s, temps de cœur par seconde) : ajoutés.
+- Navigateur : aucune erreur ; corrigés en cours de route : points non limitants invisibles dans le graphique de saturation (couleur littérale dans un canal catégoriel), infobulle blanche illisible en sombre, chevauchement de graduations, débordement de 3 px sur mobile, graphique de saturation trop tassé sur mobile. Erreurs vérifiées : 200 signatures refusées par le modèle avec message, champ vide signalé comme saisie invalide.
+- Constat affiché par le graphique d'agrégation : la plupart des constructions n'ont qu'un point publié, à grand `n` ; sous ce point, le modèle renvoie une borne supérieure constante. Les lignes plates sont donc des bornes, pas des mesures ; la légende le dit.
+- Poids : accueil 8,5 ko de JS compressé ; l'explorateur et Plot (99 ko compressés) ne se chargent qu'à la visite de l'explorateur.
+
+| Dépendance (dev, exacte) | Version | Justification |
+|---|---|---|
+| `@observablehq/plot` | 0.6.19 | graphiques SVG exportables (D2) ; amène `d3` 7.9.2 |
+
+Note : npm signale un script d'installation non exécuté pour `fsevents` 2.3.3 (module optionnel de Vite, surveillance de fichiers sous macOS) ; laissé bloqué, sans effet sur le build.

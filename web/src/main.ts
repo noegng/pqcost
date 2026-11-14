@@ -5,7 +5,6 @@
 import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
 import { renderHome } from "./pages/home";
-import { renderExplorer } from "./pages/explorer";
 
 type Route = "home" | "explorer";
 
@@ -18,10 +17,11 @@ function markNav(r: Route): void {
   }
 }
 
-function show(app: HTMLElement, core: Core, previous: Route | null): Route {
+async function show(app: HTMLElement, core: Core, previous: Route | null): Promise<Route> {
   const r = route();
   if (r === previous) return r;
-  if (r === "explorer") renderExplorer(app, core);
+  // The explorer (and its chart library) is loaded only when visited.
+  if (r === "explorer") (await import("./pages/explorer")).renderExplorer(app, core);
   else renderHome(app, core.state());
   markNav(r);
   document.title = r === "explorer" ? "pqcost — explorateur du modèle" : "pqcost — où en sont les protocoles post-quantiques ?";
@@ -41,14 +41,12 @@ function fail(app: HTMLElement, e: unknown): void {
 const app = document.getElementById("app");
 if (app !== null) {
   loadCore()
-    .then((core) => {
-      let current = show(app, core, null);
+    .then(async (core) => {
+      let current = await show(app, core, null);
       window.addEventListener("hashchange", () => {
-        try {
-          current = show(app, core, current);
-        } catch (e) {
-          fail(app, e);
-        }
+        show(app, core, current)
+          .then((r) => (current = r))
+          .catch((e: unknown) => fail(app, e));
       });
     })
     .catch((e: unknown) => fail(app, e));
