@@ -54,7 +54,7 @@ h1 { font-size: 1.6rem; line-height: 1.25; }
 /* Provenance badges (spec / paper / measured / assumption / input) */
 .badge { display: inline-block; vertical-align: baseline; font-size: 0.8rem; }
 .badge > summary {
-  display: inline-block; cursor: pointer; list-style: none;
+  display: inline-block; cursor: pointer; list-style: none; white-space: nowrap;
   padding: 0 0.45rem; border: 1px solid currentColor; border-radius: 0.6rem;
 }
 .badge > summary::-webkit-details-marker { display: none; }
@@ -73,3 +73,71 @@ h1 { font-size: 1.6rem; line-height: 1.25; }
   border: 1px solid var(--line); border-radius: 0.4rem; background: var(--bg);
 }
 .badge__note { margin: 0.2rem 0 0; color: var(--muted); }
+
+/* ---- Home page --------------------------------------------------------- */
+main { max-width: 76rem; }
+.intro h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+.lede { font-size: 1.1rem; max-width: 48rem; }
+.facts { font-weight: 600; }
+.toc { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 1.5rem; }
+section { margin-top: 2.5rem; }
+h2 { font-size: 1.35rem; border-bottom: 1px solid var(--line); padding-bottom: 0.3rem; }
+h3 { font-size: 1.1rem; margin-bottom: 0.2rem; }
+h4 { font-size: 0.95rem; margin: 0 0 0.2rem; }
+
+.matrix-wrap, .table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.matrix { table-layout: fixed; min-width: 56rem; }
+.matrix tbody th { width: 11rem; }
+.matrix tbody th > span { display: block; }
+.matrix td.empty { background: color-mix(in srgb, var(--line) 25%, transparent); }
+.none { color: var(--muted); }
+.reach { font-size: 0.78rem; font-weight: 400; margin-top: 0.2rem; }
+.reach--production { color: var(--spec); }
+.reach--implemented { color: var(--paper); }
+.reach--proposed, .reach--research, .reach--none { color: var(--assumption); }
+
+.measure { border-left: 3px solid var(--line); padding: 0.1rem 0 0.4rem 0.6rem; margin-bottom: 0.6rem; }
+.measure--production { border-left-color: var(--spec); }
+.measure--implemented { border-left-color: var(--paper); }
+.measure--proposed { border-left-color: var(--assumption); }
+.measure--research { border-left-color: var(--muted); }
+.measure__meta { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.measure__summary { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0; }
+.measure__figures { font-size: 0.85rem; margin: 0.2rem 0 0; }
+:target { scroll-margin-top: 1rem; outline: 2px solid var(--link); outline-offset: 2px; }
+
+.figure-block { margin: 1.5rem 0 2rem; }
+.question { font-style: italic; margin: 0.2rem 0; }
+.inputs { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0.5rem; }
+.figures td .value { display: block; font-variant-numeric: tabular-nums; }
+.tone--good .value { color: var(--spec); font-weight: 600; }
+.tone--bad .value { color: var(--warn); font-weight: 600; }
+.tone--warn .value { color: var(--assumption); }
+
+.level { font-size: 0.8rem; white-space: nowrap; }
+.level--production { color: var(--spec); }
+.level--implemented { color: var(--paper); }
+.level--proposed { color: var(--assumption); }
+.level--research { color: var(--muted); }
+
+.legend { list-style: none; padding: 0; }
+.legend li { margin: 0.3rem 0; }
+.chip { font-size: 0.8rem; padding: 0 0.45rem; border: 1px solid currentColor; border-radius: 0.6rem; }
+.chip--dashed { border-style: dashed; color: var(--assumption); }
+
+/* Narrow screens: tables become stacked cards, labels from data-*. */
+@media (max-width: 760px) {
+  .intro h1 { font-size: 1.5rem; }
+  .matrix { min-width: 0; table-layout: auto; }
+  .matrix thead, .figures thead, .elsewhere thead { display: none; }
+  .matrix tr, .figures tr, .elsewhere tr { display: block; border-bottom: 2px solid var(--line); padding: 0.4rem 0; }
+  .matrix th, .matrix td, .figures th, .figures td, .elsewhere td { display: block; border: 0; padding: 0.25rem 0; width: auto; }
+  .matrix td.empty { display: none; }
+  .matrix td::before, .figures td::before, .elsewhere td::before {
+    content: attr(data-level) attr(data-label); display: block;
+    font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+}

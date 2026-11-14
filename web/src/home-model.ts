@@ -1,0 +1,86 @@
+// Pure data shaping for the home page (FR-15 to FR-17). No model numbers are
+// computed here: the figures come from the evaluated showcases.
+
+import { formatInt } from "./format";
+import { pointer } from "./json";
+import type { Json, Level, Measure, ProtocolState, Showcase, Surface } from "./types";
+
+export const LEVELS: readonly Level[] = ["production", "implemented", "proposed", "research"];
+export const SURFACES: readonly Surface[] = ["accounts", "propagation", "consensus", "programs"];
+
+export const LEVEL_TEXT: Record<Level, string> = {
+  production: "En production",
+  implemented: "Implémenté, non activé",
+  proposed: "Proposé",
+  research: "Recherche",
+};
+
+export const SURFACE_TEXT: Record<Surface, string> = {
+  accounts: "Comptes et transactions",
+  propagation: "Propagation des blocs",
+  consensus: "Consensus",
+  programs: "Programmes",
+  standards: "Normes",
+};
+
+export const CHAIN_TEXT: Record<string, string> = {
+  solana: "Solana",
+  nist: "NIST",
+  algorand: "Algorand",
+  near: "NEAR",
+  liquid: "Liquid",
+  sui: "Sui",
+  ethereum: "Ethereum",
+  bitcoin: "Bitcoin",
+};
+
+export type Matrix = Record<Surface, Record<Level, Measure[]>>;
+
+/** Measures of one chain, by surface (rows) and level (columns). */
+export function matrix(measures: Measure[], chain: string): Matrix {
+  const m = {} as Matrix;
+  for (const s of [...SURFACES, "standards" as const]) {
+    m[s] = { production: [], implemented: [], proposed: [], research: [] };
+  }
+  for (const x of measures) if (x.chain === chain) m[x.surface][x.level].push(x);
+  return m;
+}
+
+/** Highest level reached on a surface, or `null` if nothing is recorded. */
+export function furthest(row: Record<Level, Measure[]>): Level | null {
+  return LEVELS.find((l) => row[l].length > 0) ?? null;
+}
+
+/** Measures of other chains and of standards bodies, most advanced first. */
+export function elsewhere(state: ProtocolState): Measure[] {
+  const rank = (l: Level) => LEVELS.indexOf(l);
+  return state.measures
+    .filter((m) => m.chain !== "solana")
+    .sort((a, b) => rank(a.level) - rank(b.level) || a.chain.localeCompare(b.chain));
+}
+
+/** Measures citing a showcase (back-links from the figures). */
+export function citing(state: ProtocolState, showcase: string): Measure[] {
+  return state.measures.filter((m) => m.showcases.includes(showcase));
+}
+
+const INPUTS: Record<string, string> = {
+  "/tps": "TPS",
+  "/validators": "validateurs",
+  "/retention_days": "jours de rétention",
+  "/migration/accounts": "comptes",
+  "/migration/tps": "TPS",
+  "/migration/reserved_share_permille": "‰ du débit réservés",
+};
+
+/** Illustrative user inputs of a showcase (not parameters): shown as such. */
+export function inputs(sc: Showcase): string[] {
+  const req: Json | undefined = sc.variants[0]?.request;
+  if (req === undefined) return [];
+  const out: string[] = [];
+  for (const [path, unit] of Object.entries(INPUTS)) {
+    const v = pointer(req, path);
+    if (typeof v === "number" || typeof v === "bigint") out.push(`${formatInt(v)} ${unit}`);
+  }
+  return out;
+}

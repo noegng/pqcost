@@ -188,3 +188,12 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - Contrôle d'affichage partiel : chaque entier renvoyé apparaît chiffre pour chiffre dans le texte produit par `formatBytes` / `formatInt`. La vérification sur la page rendue viendra avec l'explorateur (étape 7).
 - Cohérence entre sources : le showcase « limites de transaction » (variante Falcon-512) et le scénario 02 donnent la même taille (1714 o).
 - Test du test : avec une valeur attendue faussée (1715 au lieu de 1714), deux tests échouent comme prévu.
+
+### Étape 6 : page d'accueil « Où en sont les protocoles » (FR-15 à FR-17, FR-72)
+
+- Ordre de la page : (1) Solana, matrice surface × niveau, chaque surface avec le niveau le plus avancé atteint ; (2) les quatre avant/après chiffrés (limites 1232/4096 o, clé portée/enregistrée, migration des comptes, certificat de quorum) ; (3) normes et autres chaînes, les plus avancées d'abord ; (4) légende des badges.
+- Liens croisés : chaque mesure renvoie aux chiffres qui la concernent, chaque bloc chiffré renvoie aux mesures qu'il éclaire.
+- Chaque valeur chiffrée porte le badge de la trace de sa section ; les entrées d'illustration (TPS, `n`, nombre de comptes) sont affichées comme saisies, pas comme paramètres. Un `null` du cœur s'affiche « impossible » ou « inconnue », jamais 0.
+- Modules purs testés : `fields.ts` (libellés et règles d'affichage par champ), `home-model.ts` (matrice, tri, liens). Tests ajoutés, dont le critère d'acceptation FR-15 : toute mesure « en production » ou « implémentée » figure sur la page. 35 tests web au total.
+- Navigateur (`agent-browser`) : aucune erreur, page complète en 1440 px, aucun débordement horizontal en 390 px (tableaux empilés en cartes), ancres internes, liens directs (`#fig-…`, `#/explorateur`) et navigation entre pages vérifiés. Corrigé : badges coupés sur deux lignes, étiquettes mobiles en majuscules qui changeaient l'unité « o » en « O ».
+- Texte d'analyse en tête de la section Solana repris du constat principal de `docs/etat-des-lieux.md` (aucun chiffre).
