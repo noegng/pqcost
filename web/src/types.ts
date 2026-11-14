@@ -1,0 +1,77 @@
+// Shapes of the JSON returned by pqcost-core (types only: no model logic).
+
+/** Byte counts and other integers: `bigint` when beyond 2^53 (see json.ts). */
+export type Int = number | bigint;
+
+export type Provenance = "spec" | "paper" | "measured" | "assumption";
+export type Status = "verified" | "to_verify";
+
+export interface Param {
+  id: string;
+  value: Int;
+  unit: "bytes" | "ns" | "permille" | "bps" | "count";
+  provenance: Provenance;
+  status: Status;
+  source?: string;
+  retrieved: string;
+  note?: string;
+}
+
+export interface Trace {
+  /** `null` when the value depends on no parameter (pure user input). */
+  weakest: Provenance | null;
+  to_verify: boolean;
+  params: Param[];
+}
+
+export type Envelope<T> =
+  | { api_version: number; ok: true; result: T }
+  | { api_version: number; ok: false; error: { kind: string; message: string } };
+
+// ---- protocol state (params/protocol_state.toml) ---------------------------
+
+export type Level = "production" | "implemented" | "proposed" | "research";
+export type Surface = "accounts" | "propagation" | "consensus" | "programs" | "standards";
+export type ClaimStatus = "read" | "to_verify";
+
+export interface SourceRef {
+  label: string;
+  url?: string;
+}
+
+export interface Measure {
+  id: string;
+  chain: string;
+  surface: Surface;
+  level: Level;
+  title: string;
+  summary: string;
+  since?: string;
+  status: ClaimStatus;
+  retrieved: string;
+  sources: SourceRef[];
+  showcases: string[];
+}
+
+export type Json = null | boolean | number | bigint | string | Json[] | { [key: string]: Json };
+
+export interface Variant {
+  label: string;
+  request: Json;
+  result: Json;
+}
+
+export interface Showcase {
+  id: string;
+  kind: "evaluate" | "migration";
+  title: string;
+  question: string;
+  highlight: string[];
+  variants: Variant[];
+}
+
+export interface ProtocolState {
+  meta: { retrieved: string; survey: string };
+  measures: Measure[];
+  showcases: Record<string, Showcase>;
+}

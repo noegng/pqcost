@@ -160,3 +160,24 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 |---|---|---|
 | `wasm-bindgen` | 0.2.130 (exacte) | liaisons Rust ↔ JS du dashboard (décision D1 du plan) ; amène `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `bumpalo`, `rustversion` (verrouillés par `Cargo.lock`) |
 | `wasm-bindgen-cli` | 0.2.130 (outil, hors `Cargo.lock`) | génération des liaisons JS ; doit être identique à la crate |
+
+### Étape 4 : squelette du dashboard (`web/`)
+
+- Vite + TypeScript strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`…), sans framework ; `base: "./"` pour un hébergement statique sous n'importe quel chemin.
+- `src/core.ts` : seule porte vers le modèle (WASM) ; vérifie la version d'API, transforme les erreurs du cœur en exceptions typées.
+- `src/json.ts` (décision D5) : entiers au-delà de 2^53 lus en `bigint` exact grâce à l'accès au texte source de `JSON.parse` ; sans cet accès, **erreur** plutôt que valeur arrondie. Sérialisation inverse maison, `JSON.rawJSON` n'étant pas encore typé par TypeScript 7.
+- `src/provenance.ts` : badges `spec` / `paper` / `measured` / `assumption` (+ `input` pour une valeur saisie), trait pointillé si `à vérifier`, liste des paramètres avec sources cliquables ; badge `lu` / `à vérifier` pour les mesures de l'état des protocoles.
+- `src/format.ts` : affichage seul (octets en unités décimales avec valeur exacte, durées), aucun calcul de modèle.
+- Page squelette : liste des mesures par niveau et un chiffre du modèle avec son badge. La page d'accueil complète vient à l'étape 6.
+- Tests : 16 (Vitest), dont 5 sur la couche `core.ts` branchée au vrai WASM. `tsc --noEmit` et `vite build` propres (JS 9 ko, WASM 314 ko compressé).
+- Vérifié dans un navigateur (`agent-browser`) : aucune erreur ni message console ; seul hôte contacté : le serveur local ; badges et sources fonctionnels en 1280 px et 390 px. Corrigé au passage : couleur des liens illisible en thème sombre, filets appliqués aux listes imbriquées.
+- **Accès réseau** : registre npm, pour installer les dépendances ci-dessous (en plus du registre de crates). Aucun autre accès.
+
+| Dépendance (dev, version exacte, `save-exact`) | Version | Justification |
+|---|---|---|
+| `vite` | 8.3.8 | build statique et serveur de développement (D2) |
+| `typescript` | 7.0.2 | typage strict (`CLAUDE.md` §6) |
+| `vitest` | 5.1.0 | tests unitaires et test d'acceptation FR-14 (étape 5) |
+| `@types/node` | 24.19.2 | types de Node pour les tests (lecture des scénarios) |
+
+`@observablehq/plot` sera ajouté à l'étape 7, quand les graphiques en auront besoin.
