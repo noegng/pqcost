@@ -87,6 +87,7 @@ export const FIELDS: Record<string, Field> = {
   "/qc/quorum": { label: "Quorum (signataires)", show: count },
   "/qc/certificate_bytes": { label: "Dont certificat", show: bytes },
   "/qc/bitmap_bytes": { label: "Dont bitmap des signataires", show: bytes },
+  "/qc/msgs/votes_per_node": { label: "Votes reçus par nœud", show: count },
   "/qc/msgs/vote_bytes_per_node": { label: "Votes reçus par nœud (octets)", show: bytes },
   "/qc/msgs/votes_network": { label: "Messages de vote sur le réseau", show: count },
   "/saturation/limiting": { label: "Facteur limitant", show: (v) => (v === null ? { text: "aucun", tone: "neutral" } : neutral(({ network: "réseau", disk: "disque", cpu: "CPU" } as Record<string, string>)[String(v)] ?? String(v))) },

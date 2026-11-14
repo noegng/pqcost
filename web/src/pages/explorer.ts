@@ -48,7 +48,7 @@ const GROUPS: Array<{ title: string; fields: string[] }> = [
   { title: "Bande passante", fields: ["/bandwidth/tx_bytes_per_s", "/bandwidth/tx_bits_per_s", "/bandwidth/auth_bytes_per_s"] },
   { title: "Ledger", fields: ["/ledger/bytes", "/ledger/bytes_per_day"] },
   { title: "Vérification", fields: ["/cpu/verify_ns_per_tx", "/cpu/core_ns_per_s", "/cpu/cores_busy"] },
-  { title: "Certificat de quorum", fields: ["/qc/total_bytes", "/qc/quorum", "/qc/certificate_bytes", "/qc/bitmap_bytes", "/qc/basis", "/qc/msgs/vote_bytes_per_node", "/qc/msgs/votes_network"] },
+  { title: "Certificat de quorum", fields: ["/qc/total_bytes", "/qc/quorum", "/qc/certificate_bytes", "/qc/bitmap_bytes", "/qc/basis", "/qc/msgs/votes_per_node", "/qc/msgs/vote_bytes_per_node", "/qc/msgs/votes_network"] },
   { title: "Frontière de saturation", fields: ["/saturation/max_tps", "/saturation/limiting", "/saturation/incomplete", "/saturation/network/max_tps", "/saturation/disk/max_tps", "/saturation/cpu/max_tps"] },
 ];
 

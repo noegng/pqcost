@@ -255,3 +255,15 @@ Réserves laissées à Noé :
 - Paramètres (3) : `solana.migration.chunk_message_bytes` (`assumption`), `solana.migration.proof.anza-seed-proof.proof_bytes`, `solana.migration.proof.anza-seed-proof.prove_ns`.
 - Mesures de l'état des protocoles (9) : `solana-falcon-syscall`, `solana-quantumglow`, `nist-fips-206`, `algorand-falcon`, `near-pq-keys`, `liquid-shrincs`, `sui-pq-testnet`, `ethereum-leanxmss`, `bitcoin-bip-361`.
 - Aucun paramètre `verified` ajouté ni modifié. Les `to_verify` du palier 0 restent listés plus haut.
+
+### Contre-vérification du `verifier` (2026-11-15) : **OK avec réserves**
+
+- Bloquant levé : 5/5 graphiques badgés ; `mergeTraces` conforme à `Trace::merge` ; corrections des réserves 2, 3 et 5 confirmées ; journal et PRD §7 fidèles au code ; tests Rust et web verts.
+- Faiblesses du script de rendu, corrigées ensuite :
+  - il ne lisait pas la console : il contrôle maintenant aussi les alertes ;
+  - FR-14 cherchait des sous-chaînes : il compare désormais des nombres exacts, les verdicts « tient / ne tient pas » et les valeurs exprimées en mots (62 attendus) ;
+  - les badges des graphiques n'étaient vérifiés que pour le dernier préréglage : ils le sont pour chacun des 5.
+- **Le contrôle plus strict a trouvé un vrai manque** : le nombre de votes reçus par nœud (consensus sans certificat, scénario 03) n'était pas affiché ; la recherche par sous-chaîne le « trouvait » dans un autre nombre. Ajouté.
+- Remarque traitée : un préréglage incomplet donne `NaN` (signalé par le formulaire) au lieu de 0.
+- Remarque laissée : valeurs de repli 3000 TPS et 1000 validateurs pour un préréglage sans ces champs (entrées, jamais atteintes avec les 5 scénarios).
+- Non vérifiable par le `verifier` : solana.com (HTTP 429), CI sur GitHub (rien n'est poussé).

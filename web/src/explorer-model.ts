@@ -116,13 +116,13 @@ export function fromRequest(req: Json): Controls {
         : `agg:${qc["construction"] ?? ""}`;
   const hw = (name: string): number | null => {
     const v = pointer(req, `/hardware/${name}`);
-    return v === undefined ? null : num(v, 0);
+    return v === undefined ? null : num(v, NaN); // NaN, never 0: the form then reports it
   };
   return {
     primary: last === undefined ? { scheme: "ed25519", pk: "carried" } : comp(last),
     secondary: sig.length > 1 && sig[0] !== undefined ? comp(sig[0]) : null,
     signers: num(pointer(req, "/tx/signers"), 1),
-    messageBytes: pointer(req, "/tx/message_bytes") === undefined ? null : num(pointer(req, "/tx/message_bytes"), 0),
+    messageBytes: pointer(req, "/tx/message_bytes") === undefined ? null : num(pointer(req, "/tx/message_bytes"), NaN),
     tps: num(pointer(req, "/tps"), 3000),
     retentionDays: num(pointer(req, "/retention_days"), 2),
     validators: num(pointer(req, "/validators"), 1000),
