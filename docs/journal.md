@@ -181,3 +181,10 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 | `@types/node` | 24.19.2 | types de Node pour les tests (lecture des scénarios) |
 
 `@observablehq/plot` sera ajouté à l'étape 7, quand les graphiques en auront besoin.
+
+### Étape 5 : test d'acceptation FR-14
+
+- `web/src/acceptance.test.ts` : les 5 scénarios de référence, relus depuis `crates/pqcost-core/tests/scenarios/` (aucune valeur recopiée), passent par le même chemin que l'interface (`core.ts` → WASM → JSON exact → pointeur) et redonnent exactement les valeurs attendues par le test du cœur. Les 2 scénarios de migration aussi.
+- Contrôle d'affichage partiel : chaque entier renvoyé apparaît chiffre pour chiffre dans le texte produit par `formatBytes` / `formatInt`. La vérification sur la page rendue viendra avec l'explorateur (étape 7).
+- Cohérence entre sources : le showcase « limites de transaction » (variante Falcon-512) et le scénario 02 donnent la même taille (1714 o).
+- Test du test : avec une valeur attendue faussée (1715 au lieu de 1714), deux tests échouent comme prévu.
