@@ -131,3 +131,139 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - Aucun changement du modèle ni des paramètres.
 
 **Décision de Noé (même jour)** : intégrer au modèle le **coût de migration des comptes** (PRD §7, FR-07), livré au palier 1 pour que la vue FR-15 chiffre le prototype de migration d'Anza. L'authentification des shreds reste hors du modèle pour l'instant.
+
+## 2026-11-14 / 15 — Palier 1 : dashboard centré sur les évolutions de protocole
+
+### Étape 1 : coût de migration des comptes (FR-07)
+
+- Module `migration.rs`, point d'entrée séparé `migration_json` (API v1 de `evaluate` inchangée).
+- Nouveaux paramètres (`params/solana.toml`, section `migration`), tous `to_verify` : taille de la preuve d'Anza (~400 kB, `paper`), temps de production (~55 ms, `paper` ; ce n'est pas un temps de vérification), partie fixe d'une transaction de morceau (150 o, `assumption`).
+- Aucun temps de vérification publié : charge CPU `null`, `cpu_complete = false`.
+
+### Étape 2 : état des protocoles structuré (FR-18)
+
+- `params/protocol_state.toml` (18 mesures, 4 showcases), dérivé de `docs/etat-des-lieux.md` sans renforcer aucun statut (deux statuts ont été affaiblis, voir « Relecture FR-73 ») : `read` exige une source avec URL https, `to_verify` admet une source nommée sans URL (presse secondaire).
+- Les mesures sur Ethereum et Bitcoin citées par Anza restent `to_verify` : Anza n'est pas leur source primaire.
+- Les showcases sont des requêtes figées du modèle, évaluées au chargement par `pqcost-core` (`state_json`). Un showcase qui ne s'exécute pas, un pointeur absent, une clé de remplacement inconnue ou un showcase orphelin sont refusés. Les entrées (TPS, `n` = 1000, 1 million de comptes) sont des valeurs d'illustration, signalées comme telles.
+- Constat apporté par les showcases : avec des morceaux signés en Falcon-512 ou en ML-DSA-44 (clé portée), la migration est **impossible sous 1232 o** (la partie fixe remplit le paquet) ; sous 4096 o, il faut 169 transactions par compte avec Falcon-512, et 1885 avec ML-DSA-44.
+
+### Étape 3 : emballage WASM (`pqcost-wasm`)
+
+- Nouvelle crate `crates/pqcost-wasm`, simple relais : `apiVersion`, `evaluate`, `migration`, `catalog`, `state`, des chaînes JSON en entrée et en sortie. Aucune logique de modèle. Compile sans `unsafe` dans notre code (`unsafe_code = "forbid"` conservé pour tout le workspace).
+- `scripts/build-wasm.sh` produit `web/src/wasm/` (généré, ignoré par git) avec `wasm-bindgen --target web`. Il refuse de tourner si la CLI n'a pas exactement la version épinglée.
+- Test de fumée sous Node (`crates/pqcost-wasm/tests/smoke.mjs`, `node:test`, sans dépendance) : les 5 scénarios de référence et les 2 scénarios de migration redonnent, via le WASM, les valeurs attendues ; état et catalogue se chargent ; les erreurs reviennent en enveloppe JSON.
+- Mesures sur la machine de développement (Node 24) : initialisation 2 ms ; premier appel `state()` 23 ms (chargement des paramètres et évaluation des showcases, une seule fois) ; `evaluate` 0,045 ms par appel, très en dessous de l'objectif de 100 ms par recalcul (PRD §10).
+- Taille du `.wasm` : 1,19 Mo non optimisé (paramètres et analyseur TOML embarqués). Optimisation (`wasm-opt`, réglages de profil) laissée pour plus tard si nécessaire.
+- CI : installation de `wasm-bindgen-cli` à la version épinglée, Node 24, build des liaisons et test de fumée.
+
+| Dépendance | Version | Justification |
+|---|---|---|
+| `wasm-bindgen` | 0.2.130 (exacte) | liaisons Rust ↔ JS du dashboard (décision D1 du plan) ; amène `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `bumpalo`, `rustversion` (verrouillés par `Cargo.lock`) |
+| `wasm-bindgen-cli` | 0.2.130 (outil, hors `Cargo.lock`) | génération des liaisons JS ; doit être identique à la crate |
+
+### Étape 4 : squelette du dashboard (`web/`)
+
+- Vite + TypeScript strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`…), sans framework ; `base: "./"` pour un hébergement statique sous n'importe quel chemin.
+- `src/core.ts` : seule porte vers le modèle (WASM) ; vérifie la version d'API, transforme les erreurs du cœur en exceptions typées.
+- `src/json.ts` (décision D5) : entiers au-delà de 2^53 lus en `bigint` exact grâce à l'accès au texte source de `JSON.parse` ; sans cet accès, **erreur** plutôt que valeur arrondie. Sérialisation inverse maison, `JSON.rawJSON` n'étant pas encore typé par TypeScript 7.
+- `src/provenance.ts` : badges `spec` / `paper` / `measured` / `assumption` (+ `input` pour une valeur saisie), trait pointillé si `à vérifier`, liste des paramètres avec sources cliquables ; badge `lu` / `à vérifier` pour les mesures de l'état des protocoles.
+- `src/format.ts` : affichage seul (octets en unités décimales avec valeur exacte, durées), aucun calcul de modèle.
+- Page squelette : liste des mesures par niveau et un chiffre du modèle avec son badge. La page d'accueil complète vient à l'étape 6.
+- Tests : 16 (Vitest), dont 5 sur la couche `core.ts` branchée au vrai WASM. `tsc --noEmit` et `vite build` propres (JS 9 ko, WASM 314 ko compressé).
+- Vérifié dans un navigateur (`agent-browser`) : aucune erreur ni message console ; seul hôte contacté : le serveur local ; badges et sources fonctionnels en 1280 px et 390 px. Corrigé au passage : couleur des liens illisible en thème sombre, filets appliqués aux listes imbriquées.
+- **Accès réseau** : registre npm, pour installer les dépendances ci-dessous (en plus du registre de crates). Aucun autre accès.
+
+| Dépendance (dev, version exacte, `save-exact`) | Version | Justification |
+|---|---|---|
+| `vite` | 8.3.8 | build statique et serveur de développement (D2) |
+| `typescript` | 7.0.2 | typage strict (`CLAUDE.md` §6) |
+| `vitest` | 5.1.0 | tests unitaires et test d'acceptation FR-14 (étape 5) |
+| `@types/node` | 24.19.2 | types de Node pour les tests (lecture des scénarios) |
+
+`@observablehq/plot` sera ajouté à l'étape 7, quand les graphiques en auront besoin.
+
+### Étape 5 : test d'acceptation FR-14
+
+- `web/src/acceptance.test.ts` : les 5 scénarios de référence, relus depuis `crates/pqcost-core/tests/scenarios/` (aucune valeur recopiée), passent par le même chemin que l'interface (`core.ts` → WASM → JSON exact → pointeur) et redonnent exactement les valeurs attendues par le test du cœur. Les 2 scénarios de migration aussi.
+- Contrôle d'affichage partiel : chaque entier renvoyé apparaît chiffre pour chiffre dans le texte produit par `formatBytes` / `formatInt`. La vérification sur la page rendue viendra avec l'explorateur (étape 7).
+- Cohérence entre sources : le showcase « limites de transaction » (variante Falcon-512) et le scénario 02 donnent la même taille (1714 o).
+- Test du test : avec une valeur attendue faussée (1715 au lieu de 1714), deux tests échouent comme prévu.
+
+### Étape 6 : page d'accueil « Où en sont les protocoles » (FR-15 à FR-17, FR-72)
+
+- Ordre de la page : (1) Solana, matrice surface × niveau, chaque surface avec le niveau le plus avancé atteint ; (2) les quatre avant/après chiffrés (limites 1232/4096 o, clé portée/enregistrée, migration des comptes, certificat de quorum) ; (3) normes et autres chaînes, les plus avancées d'abord ; (4) légende des badges.
+- Liens croisés : chaque mesure renvoie aux chiffres qui la concernent, chaque bloc chiffré renvoie aux mesures qu'il éclaire.
+- Chaque valeur chiffrée porte le badge de la trace de sa section ; les entrées d'illustration (TPS, `n`, nombre de comptes) sont affichées comme saisies, pas comme paramètres. Un `null` du cœur s'affiche « impossible » ou « inconnue », jamais 0.
+- Modules purs testés : `fields.ts` (libellés et règles d'affichage par champ), `home-model.ts` (matrice, tri, liens). Tests ajoutés, dont le critère d'acceptation FR-15 : toute mesure « en production » ou « implémentée » figure sur la page. 35 tests web au total.
+- Navigateur (`agent-browser`) : aucune erreur, page complète en 1440 px, aucun débordement horizontal en 390 px (tableaux empilés en cartes), ancres internes, liens directs (`#fig-…`, `#/explorateur`) et navigation entre pages vérifiés. Corrigé : badges coupés sur deux lignes, étiquettes mobiles en majuscules qui changeaient l'unité « o » en « O ».
+- Texte d'analyse en tête de la section Solana repris du constat principal de `docs/etat-des-lieux.md` (aucun chiffre).
+
+### Étape 7 : explorateur et graphiques (FR-10 à FR-13)
+
+- Contrôles (FR-10) : schéma, hybride (second schéma et mode de clé), clé portée ou enregistrée, signataires, taille du message (vide : transfert simple sourcé), TPS, rétention, `n`, certificat (toutes les familles et constructions du catalogue), profil matériel et surcharges. Les 5 scénarios de référence du cœur servent de préréglages (lus depuis la crate, pas recopiés).
+- Contrôle de transaction (FR-13) : taille, barre à l'échelle avec les repères 1232 et 4096 o, verdict « tient / ne tient pas » pour chaque limite.
+- Résultats groupés (transaction, bande passante, ledger, vérification, certificat, saturation), chaque groupe avec le badge de sa trace ; `null` affiché « inconnu », jamais 0.
+- Courbes (FR-11), avec Observable Plot : taille de QC en fonction de `n` sans agrégation (3 schémas) et avec agrégation (8 constructions), BLS compressé en référence neutre ; frontière de saturation par schéma (un point par contrainte, point plein = facteur limitant) ; bande passante et ledger en fonction du TPS (deux graphiques, pas de double axe). Chaque point est un appel au cœur ; le TypeScript ne choisit que les entrées.
+- Méthode de visualisation : palette catégorielle de 8 couleurs dans un ordre fixe, validée par script en clair et en sombre sur nos fonds (contraste faible de 3 couleurs en clair : compensé par la vue tableau sous chaque graphique) ; points creux pour les bornes supérieures (double codage) ; infobulle au survol ; libellés de schéma raccourcis sur écran étroit.
+- **Contrôle FR-14 sur la page rendue** (limite laissée à l'étape 5) : pour chacun des 5 préréglages, les 47 valeurs entières attendues par le test du cœur apparaissent sur la page. Deux champs manquaient (débit en bit/s, temps de cœur par seconde) : ajoutés.
+- Navigateur : aucune erreur ; corrigés en cours de route : points non limitants invisibles dans le graphique de saturation (couleur littérale dans un canal catégoriel), infobulle blanche illisible en sombre, chevauchement de graduations, débordement de 3 px sur mobile, graphique de saturation trop tassé sur mobile. Erreurs vérifiées : 200 signatures refusées par le modèle avec message, champ vide signalé comme saisie invalide.
+- Constat affiché par le graphique d'agrégation : la plupart des constructions n'ont qu'un point publié, à grand `n` ; sous ce point, le modèle renvoie une borne supérieure constante. Les lignes plates sont donc des bornes, pas des mesures ; la légende le dit.
+- Poids : accueil 8,5 ko de JS compressé ; l'explorateur et Plot (99 ko compressés) ne se chargent qu'à la visite de l'explorateur.
+
+| Dépendance (dev, exacte) | Version | Justification |
+|---|---|---|
+| `@observablehq/plot` | 0.6.19 | graphiques SVG exportables (D2) ; amène `d3` 7.9.2 |
+
+Note : npm signale un script d'installation non exécuté pour `fsevents` 2.3.3 (module optionnel de Vite, surveillance de fichiers sous macOS) ; laissé bloqué, sans effet sur le build.
+
+### Étape 8 : CI
+
+- Le workflow (`.github/workflows/ci.yml`) couvre maintenant : `fmt`, `clippy`, tests Rust, build WASM du cœur, installation de `wasm-bindgen-cli` à la version épinglée, liaisons, test Node, `npm ci`, vérification de types, tests web, build statique.
+- Rejoué en entier dans un clone propre de la branche (aucune dépendance à un fichier non commité) : tout passe. Pas encore observé sur GitHub (rien n'est poussé).
+- Les actions GitHub sont épinglées par étiquette (`@v4`), pas par commit : à durcir si le dépôt devient public.
+
+### Relecture FR-73 de l'état des lieux
+
+- `docs/etat-des-lieux.md` relu le 2026-11-15 contre `params/protocol_state.toml`, sans nouvelle source consultée.
+- **Statuts affaiblis** : Ethereum (leanXMSS) et Bitcoin (BIP-361) passent de « lu » à « à vérifier ». Anza les cite, mais n'est pas leur source primaire.
+
+### Étape 9 : passage du `verifier` (2026-11-15)
+
+Verdict : **bloquant**, pour un seul défaut ; le reste « OK avec réserves ». Les huit commandes passent ; les deux scénarios de migration, les variantes des showcases et les scénarios de référence ont été recalculés à la main sans écart ; aucun statut n'est plus fort que dans l'état des lieux ; Anza, NIST (pages CSRC) et Jump Crypto relus.
+
+Corrigé :
+- **Bloquant** : les cinq graphiques de l'explorateur n'avaient aucun badge de provenance (536 valeurs dans leurs tableaux). Chaque point des balayages garde maintenant la `trace` du cœur ; chaque graphique porte un badge (fusion des traces, même règle que `Trace::merge`), et chaque ligne de sa vue tableau sa provenance. Tests ajoutés.
+- Limites 1232 / 4096 o écrites en dur dans des libellés : désormais lues dans `limit_bytes` du résultat ; mention « active » retirée ; phrase d'analyse de l'accueil réécrite sans chiffre et rattachée au relevé ; « 2/3 de n » remplacé par le nom du paramètre.
+- « BLS (aujourd'hui) » affirmé sans source (date d'activation d'Alpenglow encore à vérifier) : renommé « référence pré-quantique » (TOML et explorateur).
+- `solana-shred-authentication` affiché comme niveau « recherche » atteint : nouveau champ `gap` (validé par le cœur, niveau `research` seulement) ; la surface s'affiche « rien de relevé » et la mesure comme « Lacune ».
+- Test « FR-15 » tautologique remplacé : il vérifie, sur l'état réel et sur un état augmenté, que la mise en page affiche chaque mesure exactement une fois ; une mesure Solana hors des quatre surfaces aurait été perdue, elle passe désormais dans « Normes et autres chaînes ».
+- Badge « input » trompeur à côté d'une vérification inconnue : retiré quand la trace est vide.
+- Troncature silencieuse au-delà de 8 séries : les séries non tracées sont nommées sous le graphique.
+- Risques `null` → 0 (infobulle de saturation, barre de transaction) : supprimés.
+- Écarts avec PRD §7 sur la migration (dernier morceau non rempli, liaison PQ réduite à la clé cible) : PRD §7 aligné sur le code, les deux points y sont explicités.
+- **Rendu non testé automatiquement** : nouveau script rejouable `web/scripts/check-rendered.mjs` (navigateur via `agent-browser`, hors CI) : FR-14 sur la page rendue (47/47 valeurs pour les 5 scénarios), 64/64 cellules chiffrées de l'accueil et 5/5 graphiques avec badge, 18/18 mesures avec statut, aucune erreur, aucun hôte externe. Test du test : sans badge sur les graphiques, il échoue (0/5).
+
+Réserves laissées à Noé :
+- **Test DOM en CI** : il demanderait une dépendance de plus (`happy-dom` ou `jsdom`), hors de la liste validée du plan.
+- **`@types/node`** (types des tests) n'était pas dans la liste du plan §7 : accord à confirmer.
+- **solana.com inaccessible au `verifier`** (HTTP 429, deuxième passage de suite) : `solana-v1-tx-4096` (epoch 1035, 2026-09-15), `solana-winternitz-vault`, `solana-falcon-clients`, `solana-three-phase-roadmap` et `solana.limits.v1_tx_bytes` n'ont été lus que par la session principale (2026-11-13 et 14).
+- **Jump Crypto** : « will undergo further evaluation and security audits » figure dans la source primaire. Le « à vérifier » sur l'attente d'audit de Firedancer pourrait donc être levé (décision de Noé).
+- **Page Anza** : les métadonnées indiquent une modification le 5 novembre 2026, après la date de signature citée (27 avril). Le contenu cité a été relu, mais la date de relevé doit rester celle de la lecture.
+
+### `to_verify` introduits par le palier 1
+
+- Paramètres (3) : `solana.migration.chunk_message_bytes` (`assumption`), `solana.migration.proof.anza-seed-proof.proof_bytes`, `solana.migration.proof.anza-seed-proof.prove_ns`.
+- Mesures de l'état des protocoles (9) : `solana-falcon-syscall`, `solana-quantumglow`, `nist-fips-206`, `algorand-falcon`, `near-pq-keys`, `liquid-shrincs`, `sui-pq-testnet`, `ethereum-leanxmss`, `bitcoin-bip-361`.
+- Aucun paramètre `verified` ajouté ni modifié. Les `to_verify` du palier 0 restent listés plus haut.
+
+### Contre-vérification du `verifier` (2026-11-15) : **OK avec réserves**
+
+- Bloquant levé : 5/5 graphiques badgés ; `mergeTraces` conforme à `Trace::merge` ; corrections des réserves 2, 3 et 5 confirmées ; journal et PRD §7 fidèles au code ; tests Rust et web verts.
+- Faiblesses du script de rendu, corrigées ensuite :
+  - il ne lisait pas la console : il contrôle maintenant aussi les alertes ;
+  - FR-14 cherchait des sous-chaînes : il compare désormais des nombres exacts, les verdicts « tient / ne tient pas » et les valeurs exprimées en mots (62 attendus) ;
+  - les badges des graphiques n'étaient vérifiés que pour le dernier préréglage : ils le sont pour chacun des 5.
+- **Le contrôle plus strict a trouvé un vrai manque** : le nombre de votes reçus par nœud (consensus sans certificat, scénario 03) n'était pas affiché ; la recherche par sous-chaîne le « trouvait » dans un autre nombre. Ajouté.
+- Remarque traitée : un préréglage incomplet donne `NaN` (signalé par le formulaire) au lieu de 0.
+- Remarque laissée : valeurs de repli 3000 TPS et 1000 validateurs pour un préréglage sans ces champs (entrées, jamais atteintes avec les 5 scénarios).
+- Non vérifiable par le `verifier` : solana.com (HTTP 429), CI sur GitHub (rien n'est poussé).

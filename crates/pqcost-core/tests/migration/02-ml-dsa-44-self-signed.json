@@ -1,0 +1,35 @@
+{
+  "name": "Migration vers ML-DSA-44, morceaux signés en ML-DSA-44 (clé portée), 1000 comptes",
+  "request": {
+    "api_version": 1,
+    "migration": {
+      "proof": "anza-seed-proof",
+      "target_scheme": "ml-dsa-44",
+      "chunk_signature": [
+        {
+          "scheme": "ml-dsa-44",
+          "pk": "carried"
+        }
+      ],
+      "accounts": 1000,
+      "tps": 3000,
+      "reserved_share_permille": 100
+    }
+  },
+  "comment": "charge = 400000 + 1312 = 401312 ; partie fixe = 1 + 2420 + 1312 + 150 = 3883 ; legacy : aucune place utile ; v1 : 213 o utiles, 1885 tx, 401312 + 1885*3883 = 7720767 o/compte ; 1885000 tx à 300 tx/s = 6284 s.",
+  "expect": {
+    "/payload_bytes_per_account": 401312,
+    "/legacy/feasible": false,
+    "/legacy/fixed_bytes_per_tx": 3883,
+    "/legacy/capacity_bytes_per_tx": 0,
+    "/legacy/txs_per_account": null,
+    "/legacy/duration_s": null,
+    "/v1/feasible": true,
+    "/v1/capacity_bytes_per_tx": 213,
+    "/v1/txs_per_account": 1885,
+    "/v1/bytes_per_account": 7720767,
+    "/v1/total_txs": 1885000,
+    "/v1/total_bytes": 7720767000,
+    "/v1/duration_s": 6284
+  }
+}

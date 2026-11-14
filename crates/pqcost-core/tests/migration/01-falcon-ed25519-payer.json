@@ -1,0 +1,41 @@
+{
+  "name": "Migration vers Falcon-512, transactions de morceaux payées en Ed25519, 1 M comptes",
+  "request": {
+    "api_version": 1,
+    "migration": {
+      "proof": "anza-seed-proof",
+      "target_scheme": "falcon-512",
+      "chunk_signature": [
+        {
+          "scheme": "ed25519"
+        }
+      ],
+      "accounts": 1000000,
+      "tps": 3000,
+      "reserved_share_permille": 100
+    }
+  },
+  "comment": "charge = 400000 + 897 = 400897 ; partie fixe = 1 + 64 + 150 = 215 ; v1 : 4096 - 215 = 3881 o utiles, 104 tx, 400897 + 104*215 = 423257 o/compte ; legacy : 1232 - 215 = 1017 o utiles, 395 tx, 400897 + 395*215 = 485822 o/compte ; 300 tx/s réservées.",
+  "expect": {
+    "/payload_bytes_per_account": 400897,
+    "/proof_fits/legacy": false,
+    "/proof_fits/v1": false,
+    "/v1/fixed_bytes_per_tx": 215,
+    "/v1/capacity_bytes_per_tx": 3881,
+    "/v1/txs_per_account": 104,
+    "/v1/bytes_per_account": 423257,
+    "/v1/total_txs": 104000000,
+    "/v1/total_bytes": 423257000000,
+    "/v1/ledger_bytes": 423257000000,
+    "/v1/duration_s": 346667,
+    "/legacy/capacity_bytes_per_tx": 1017,
+    "/legacy/txs_per_account": 395,
+    "/legacy/bytes_per_account": 485822,
+    "/legacy/total_txs": 395000000,
+    "/legacy/total_bytes": 485822000000,
+    "/legacy/duration_s": 1316667,
+    "/verify_ns_per_account": null,
+    "/cpu_complete": false,
+    "/trace/to_verify": true
+  }
+}

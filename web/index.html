@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="État des protocoles post-quantiques des blockchains à haut débit, chiffré par le modèle pqcost." />
+    <title>pqcost — où en sont les protocoles post-quantiques ?</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <p class="site-header__name">pqcost</p>
+      <nav aria-label="Pages">
+        <a href="#/" data-route="home" aria-current="page">Où en sont les protocoles</a>
+        <a href="#/explorateur" data-route="explorer">Explorateur du modèle</a>
+      </nav>
+    </header>
+    <main id="app" aria-live="polite">
+      <p class="status">Chargement du modèle…</p>
+    </main>
+    <noscript>Ce tableau de bord exécute le modèle pqcost dans le navigateur (WebAssembly) : JavaScript est nécessaire.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -8,9 +8,11 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
+use crate::migration::{MigrationInput, MigrationResult, migration};
 use crate::params::ParamSet;
 use crate::qc::{QcResult, QcSpec, qc_size};
 use crate::saturation::{HardwareSpec, Saturation, resolve_hardware, saturation};
+use crate::state::ProtocolState;
 use crate::throughput::{Bandwidth, Cpu, Ledger, bandwidth, cpu, ledger};
 use crate::tx::{TxInput, TxResult, tx_size};
 
@@ -41,12 +43,7 @@ pub struct Evaluation {
 
 /// Runs the whole model on one scenario.
 pub fn evaluate(params: &ParamSet, req: &Request) -> Result<Evaluation> {
-    if req.api_version != API_VERSION {
-        return Err(Error::Request(format!(
-            "unsupported api_version {} (this build speaks {API_VERSION})",
-            req.api_version
-        )));
-    }
+    check_version(req.api_version)?;
     let tx = tx_size(params, &req.tx)?;
     let hardware = resolve_hardware(params, &req.hardware)?;
     Ok(Evaluation {
@@ -59,10 +56,43 @@ pub fn evaluate(params: &ParamSet, req: &Request) -> Result<Evaluation> {
     })
 }
 
+/// Request of the account migration entry point (FR-07), kept apart from
+/// [`Request`] so that `evaluate` and its response shape stay unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MigrationRequest {
+    pub api_version: u32,
+    pub migration: MigrationInput,
+}
+
+fn check_version(version: u32) -> Result<()> {
+    if version == API_VERSION {
+        Ok(())
+    } else {
+        Err(Error::Request(format!(
+            "unsupported api_version {version} (this build speaks {API_VERSION})"
+        )))
+    }
+}
+
+/// Runs the migration model (FR-07).
+pub fn evaluate_migration(params: &ParamSet, req: &MigrationRequest) -> Result<MigrationResult> {
+    check_version(req.api_version)?;
+    migration(params, &req.migration)
+}
+
 fn embedded() -> Result<&'static ParamSet> {
     static PARAMS: OnceLock<Result<ParamSet>> = OnceLock::new();
     PARAMS
         .get_or_init(ParamSet::embedded)
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+fn embedded_state() -> Result<&'static ProtocolState> {
+    static STATE: OnceLock<Result<ProtocolState>> = OnceLock::new();
+    STATE
+        .get_or_init(|| embedded().and_then(ProtocolState::embedded))
         .as_ref()
         .map_err(Clone::clone)
 }
@@ -86,10 +116,12 @@ struct Envelope<T: Serialize> {
 fn kind(e: &Error) -> &'static str {
     match e {
         Error::ParamParse { .. } | Error::ParamInvalid { .. } => "params",
-        Error::UnknownScheme(_) | Error::UnknownConstruction(_) | Error::UnknownProfile(_) => {
-            "unknown_id"
-        }
+        Error::UnknownScheme(_)
+        | Error::UnknownConstruction(_)
+        | Error::UnknownProof(_)
+        | Error::UnknownProfile(_) => "unknown_id",
         Error::FamilyMismatch { .. } | Error::InvalidInput(_) => "invalid_input",
+        Error::StateInvalid { .. } => "state",
         Error::Overflow(_) => "overflow",
         Error::Request(_) => "request",
     }
@@ -128,6 +160,21 @@ pub fn evaluate_json(request: &str) -> String {
             serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
         evaluate(params, &req)
     }))
+}
+
+/// Evaluates a JSON [`MigrationRequest`]; same envelope as [`evaluate_json`].
+pub fn migration_json(request: &str) -> String {
+    respond(embedded().and_then(|params| {
+        let req: MigrationRequest =
+            serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
+        evaluate_migration(params, &req)
+    }))
+}
+
+/// State of the protocols (FR-15 to FR-18): measures with their sources and
+/// status, and the showcases already evaluated by the model.
+pub fn state_json() -> String {
+    respond(embedded_state())
 }
 
 /// All parameters with their provenance, for the dashboard's selectors,
@@ -231,6 +278,49 @@ mod tests {
         assert_eq!(call(&r)["ok"], false);
         r["qc"] = json!({"family": "bls", "encoding": "compressed"});
         assert_eq!(call(&r)["result"]["qc"]["total_bytes"], 221);
+    }
+
+    #[test]
+    fn state_lists_measures_and_evaluated_showcases() {
+        let out: Value = serde_json::from_str(&state_json()).unwrap();
+        assert_eq!(out["ok"], true);
+        let r = &out["result"];
+        let v1 = r["measures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == "solana-v1-tx-4096")
+            .unwrap();
+        assert_eq!(v1["level"], "production");
+        assert_eq!(v1["status"], "read");
+        assert_eq!(v1["since"], "2026-09-15");
+        let qc = &r["showcases"]["quorum-certificate"]["variants"];
+        assert_eq!(qc[0]["result"]["qc"]["total_bytes"], 221);
+        assert_eq!(qc[2]["result"]["qc"]["total_bytes"], 444_347);
+    }
+
+    #[test]
+    fn migration_entry_point_round_trips_and_rejects() {
+        let req = json!({
+            "api_version": 1,
+            "migration": {
+                "proof": "anza-seed-proof",
+                "target_scheme": "falcon-512",
+                "chunk_signature": [{"scheme": "ed25519"}],
+                "accounts": 10, "tps": 3000, "reserved_share_permille": 100
+            }
+        });
+        let out: Value = serde_json::from_str(&migration_json(&req.to_string())).unwrap();
+        assert_eq!(out["ok"], true);
+        assert_eq!(out["result"]["v1"]["txs_per_account"], 104);
+        let mut bad = req.clone();
+        bad["migration"]["proof"] = json!("nope");
+        let out: Value = serde_json::from_str(&migration_json(&bad.to_string())).unwrap();
+        assert_eq!(out["error"]["kind"], "unknown_id");
+        let mut bad = req;
+        bad["api_version"] = json!(2);
+        let out: Value = serde_json::from_str(&migration_json(&bad.to_string())).unwrap();
+        assert_eq!(out["error"]["kind"], "request");
     }
 
     #[test]
