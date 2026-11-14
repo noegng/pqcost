@@ -30,8 +30,8 @@ function measureCard(m: Measure, state: ProtocolState): HTMLElement {
     .filter((s): s is Showcase => s !== undefined);
   return h(
     "article",
-    { class: `measure measure--${m.level}`, id: `m-${m.id}` },
-    h("h4", null, m.title),
+    { class: `measure measure--${m.gap ? "gap" : m.level}`, id: `m-${m.id}` },
+    h("h4", null, m.gap ? h("span", { class: "gap-tag" }, "Lacune · ") : null, m.title),
     h(
       "p",
       { class: "measure__meta" },
@@ -93,14 +93,14 @@ function solanaSection(state: ProtocolState): HTMLElement {
     h(
       "p",
       null,
-      "Les quatre surfaces sont celles qu'identifie Anza. Une seule mesure de niveau protocole est active : les transactions de 4096 o, qui font de la place sans rien protéger par elles-mêmes. Aucune signature post-quantique ne protège encore les comptes, la propagation ou le consensus.",
+      "Les quatre surfaces sont celles qu'identifie Anza. Constat du relevé (docs/etat-des-lieux.md) : la seule mesure de niveau protocole active est le format de transaction v1, plus grand, qui fait de la place sans rien protéger par lui-même ; aucune signature post-quantique ne protège encore les comptes, la propagation ou le consensus. Les chiffres sont dans les tableaux plus bas.",
     ),
     h("div", { class: "matrix-wrap" }, table),
   );
 }
 
 function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
-  const head = h("tr", null, h("th", { scope: "col" }, "Variante"), ...sc.highlight.map((p) => h("th", { scope: "col" }, fieldLabel(p))));
+  const head = h("tr", null, h("th", { scope: "col" }, "Variante"), ...sc.highlight.map((p) => h("th", { scope: "col" }, fieldLabel(p, sc.variants[0]?.result))));
   const rows = sc.variants.map((v) =>
     h(
       "tr",
@@ -111,7 +111,7 @@ function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
         const trace = traceFor(v.result, p);
         return h(
           "td",
-          { "data-label": fieldLabel(p), class: `tone--${shown.tone}` },
+          { "data-label": fieldLabel(p, v.result), class: `tone--${shown.tone}` },
           h("span", { class: "value" }, shown.text),
           trace === undefined ? null : renderBadge(badgeModel(trace)),
         );

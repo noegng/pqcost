@@ -70,3 +70,20 @@ test("unknown CPU cost stays unknown, never zero", () => {
   expect(cpu?.status).toBe("unknown");
   expect(cpu?.maxTps).toBeNull();
 });
+
+test("every chart point keeps the core's trace (badge of the charts, CLAUDE.md §2.4)", () => {
+  const base = scenarios[1]!.request;
+  const opts = qcOptions(cat).filter((o) => o.key.startsWith("agg:") || o.key === "bls:compressed");
+  for (const p of qcSweep(core, base, opts, [100, 10000])) {
+    expect(p.trace.params.length, p.series).toBeGreaterThan(0);
+  }
+  // The aggregation tables carry to_verify parameters (e.g. leanVM): it must show.
+  expect(qcSweep(core, base, opts, [1000]).some((p) => p.trace.to_verify)).toBe(true);
+  for (const r of saturationByScheme(core, base, Object.values(cat.schemes), "carried")) {
+    expect(r.trace.params.length, r.scheme).toBeGreaterThan(0);
+  }
+  for (const p of loadSweep(core, base, Object.values(cat.schemes), "carried", [1000])) {
+    expect(p.bandwidthTrace.params.length).toBeGreaterThan(0);
+    expect(p.ledgerTrace.params.length).toBeGreaterThan(0);
+  }
+});

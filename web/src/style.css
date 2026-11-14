@@ -190,3 +190,6 @@ table.data td, table.data th { padding: 0.2rem 0.4rem; }
 .txbar__limit:last-child span { transform: translateX(-100%); }
 .badge__sources code { overflow-wrap: anywhere; }
 .badge__sources { overflow-wrap: anywhere; }
+.measure--gap { border-left: 3px dashed var(--warn); }
+.gap-tag { color: var(--warn); }
+.chart figcaption strong .badge { font-weight: 400; }

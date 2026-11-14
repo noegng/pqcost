@@ -17,7 +17,7 @@ import {
   type PkMode,
   type QcOption,
 } from "../explorer-model";
-import { fieldLabel, showField, traceFor } from "../fields";
+import { fieldLabel, limitText, showField, traceFor } from "../fields";
 import { formatBytes } from "../format";
 import { parseJson, pointer } from "../json";
 import { badgeModel, renderBadge } from "../provenance";
@@ -174,19 +174,24 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
 
   // ---- rendering ----
   function renderTx(r: Json): void {
-    const total = Number(pointer(r, "/tx/total_bytes"));
-    const limits: Array<[string, string]> = [["legacy", "1232 o (legacy / v0)"], ["v1", "4096 o (v1, active)"]];
-    const v1 = Number(pointer(r, "/tx/v1/limit_bytes"));
-    const scale = Math.max(total, v1);
+    // Sizes and limits all come from the core's result (params/).
+    const int = (path: string): number => {
+      const v = pointer(r, path);
+      if (typeof v !== "number" && typeof v !== "bigint") throw new CoreError("result", `${path} absent du résultat`);
+      return Number(v);
+    };
+    const total = int("/tx/total_bytes");
+    const limits = ["legacy", "v1"] as const;
+    const scale = Math.max(total, ...limits.map((k) => int(`/tx/${k}/limit_bytes`)));
     const bar = h("div", { class: "txbar", role: "img", "aria-label": `Transaction de ${total} octets` });
     bar.append(h("div", { class: "txbar__fill", style: `width:${(100 * total) / scale}%` }));
-    for (const [k] of limits) {
-      const lim = Number(pointer(r, `/tx/${k}/limit_bytes`));
+    for (const k of limits) {
+      const lim = int(`/tx/${k}/limit_bytes`);
       bar.append(h("div", { class: "txbar__limit", style: `left:${(100 * lim) / scale}%` }, h("span", null, formatBytes(lim))));
     }
-    const verdicts = limits.map(([k, label]) => {
+    const verdicts = limits.map((k) => {
       const shown = showField(`/tx/${k}/fits`, pointer(r, `/tx/${k}/fits`));
-      return h("li", { class: `tone--${shown.tone}` }, h("span", { class: "value" }, shown.text), ` dans ${label}`);
+      return h("li", { class: `tone--${shown.tone}` }, h("span", { class: "value" }, shown.text), ` dans ${limitText(r, `/tx/${k}/limit_bytes`)}`);
     });
     const trace = traceFor(r, "/tx/total_bytes");
     txBox.replaceChildren(
@@ -202,16 +207,19 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
       ...GROUPS.map((g) => {
         const present = g.fields.filter((f) => pointer(r, f) !== undefined);
         const trace = traceFor(r, present[0] ?? g.fields[0] ?? "");
+        // An empty trace next to an unknown value would read as "user input":
+        // the value already says it is unknown, so no badge then.
+        const badge = trace === undefined || trace.params.length === 0 ? null : renderBadge(badgeModel(trace));
         return h(
           "section",
           { class: "metric" },
-          h("h3", null, g.title, " ", trace === undefined ? null : renderBadge(badgeModel(trace))),
+          h("h3", null, g.title, " ", badge),
           h(
             "dl",
             null,
             ...present.flatMap((f) => {
               const shown = showField(f, pointer(r, f));
-              return [h("dt", null, fieldLabel(f)), h("dd", { class: `tone--${shown.tone}` }, h("span", { class: "value" }, shown.text))];
+              return [h("dt", null, fieldLabel(f, r)), h("dd", { class: `tone--${shown.tone}` }, h("span", { class: "value" }, shown.text))];
             }),
           ),
         );
@@ -225,19 +233,25 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     const individual = ["falcon-512", "ml-dsa-44", "slh-dsa-128s"]
       .map((id) => qcOpts.find((o) => o.key === `individual:${id}`))
       .filter((o): o is QcOption => o !== undefined);
-    const aggs = qcOpts.filter((o) => o.key.startsWith("agg:")).slice(0, 8);
+    // At most 8 categorical series per chart (validated palette): anything
+    // beyond is named under the chart, never dropped silently.
+    const allAggs = qcOpts.filter((o) => o.key.startsWith("agg:"));
+    const aggs = allAggs.slice(0, 8);
+    const omitted = (xs: Array<{ label: string }>, kept: number) =>
+      xs.length > kept ? ` Non tracés faute de couleur (voir le sélecteur de certificat) : ${xs.slice(kept).map((x) => x.label).join(", ")}.` : "";
     const grid = logGrid(10, 100_000);
     const ref = qcSweep(core, req, bls, grid);
     const pqSchemes = schemes.slice(0, 8);
+    const schemeNote = omitted(schemes, 8);
     const tpsGrid = Array.from({ length: 21 }, (_, i) => Math.round((i * Math.max(c.tps, 1000) * 2) / 20));
     const load = loadSweep(core, req, pqSchemes, c.primary.pk, tpsGrid);
     const loadSeries = [...new Set(load.map((p) => p.series))];
     charts.replaceChildren(
-      qcChart("Certificat de quorum sans agrégation", "Signatures individuelles : le certificat croît avec le quorum (2/3 de n). Trait gris : BLS compressé, aujourd'hui.", individual.map((o) => o.label), qcSweep(core, req, individual, grid), ref, width),
-      qcChart("Certificat de quorum avec agrégation post-quantique", "Tailles publiées, interpolées entre les points. Point creux : borne supérieure ou hors des points publiés, à lire avec prudence. La plupart des constructions n'ont qu'un point publié, à grand n : leur ligne plate est cette borne, pas une mesure.", aggs.map((o) => o.label), qcSweep(core, req, aggs, grid), ref, width),
+      qcChart("Certificat de quorum sans agrégation", "Signatures individuelles : le certificat croît avec le quorum (fraction de n fixée par le paramètre consensus.quorum). Trait gris : BLS compressé, référence pré-quantique.", individual.map((o) => o.label), qcSweep(core, req, individual, grid), ref, width),
+      qcChart("Certificat de quorum avec agrégation post-quantique", "Tailles publiées, interpolées entre les points. Point creux : borne supérieure ou hors des points publiés, à lire avec prudence. La plupart des constructions n'ont qu'un point publié, à grand n : leur ligne plate est cette borne, pas une mesure." + omitted(allAggs, 8), aggs.map((o) => o.label), qcSweep(core, req, aggs, grid), ref, width),
       saturationChart(saturationByScheme(core, req, schemes, c.primary.pk), width),
-      loadChart(load, loadSeries, "bandwidthBytesPerS", "Débit entrant par validateur", "octets/s", c.tps, width),
-      loadChart(load, loadSeries, "ledgerBytes", `Ledger sur ${c.retentionDays} jours`, "octets", c.tps, width),
+      loadChart(load, loadSeries, "bandwidthBytesPerS", "Débit entrant par validateur", "octets/s", c.tps, width, schemeNote),
+      loadChart(load, loadSeries, "ledgerBytes", `Ledger sur ${c.retentionDays} jours`, "octets", c.tps, width, schemeNote),
     );
   }
 

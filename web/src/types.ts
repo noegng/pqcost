@@ -51,6 +51,8 @@ export interface Measure {
   retrieved: string;
   sources: SourceRef[];
   showcases: string[];
+  /** Exposed surface with no measure found: a gap, not a level reached. */
+  gap: boolean;
 }
 
 export type Json = null | boolean | number | bigint | string | Json[] | { [key: string]: Json };

@@ -13,21 +13,34 @@ test("Solana matrix covers every Solana measure exactly once", () => {
   expect(placed.length).toBe(state.measures.filter((x) => x.chain === "solana").length);
 });
 
-test("FR-15 acceptance: every production and implemented measure is on the page", () => {
-  const m = matrix(state.measures, "solana");
-  const onHome = new Set([
-    ...Object.values(m).flatMap((row) => [...row.production, ...row.implemented]).map((x) => x.id),
-    ...elsewhere(state).map((x) => x.id),
-  ]);
-  for (const x of state.measures.filter((x) => x.level === "production" || x.level === "implemented")) {
-    expect(onHome.has(x.id), x.id).toBe(true);
+test("FR-15: the page layout shows every measure exactly once, whatever its chain or surface", () => {
+  // Checks the layout functions the page uses, on the real state and on a
+  // state with an extra Solana measure outside the four surfaces.
+  const extra = { ...state.measures[0]!, id: "solana-extra-standard", surface: "standards" as const };
+  for (const measures of [state.measures, [...state.measures, extra]]) {
+    const st = { ...state, measures };
+    const m = matrix(measures, "solana");
+    const shown = [
+      ...SURFACES.flatMap((s) => Object.values(m[s]).flat()),
+      ...elsewhere(st),
+    ].map((x) => x.id);
+    expect(shown.sort()).toEqual(measures.map((x) => x.id).sort());
   }
 });
 
-test("furthest level per surface: accounts in production, propagation only research", () => {
+test("FR-15: every deployed or implemented measure of the survey (§2.2, §2.3) is on the page", () => {
+  // Ids written here on purpose: removing one from the TOML must fail.
+  const ids = new Set(state.measures.map((m) => m.id));
+  for (const id of ["solana-v1-tx-4096", "solana-winternitz-vault", "solana-falcon-clients", "solana-account-migration-prototype", "nist-fips-204", "nist-fips-205"]) {
+    expect(ids.has(id), id).toBe(true);
+  }
+});
+
+test("furthest level per surface: accounts in production, propagation a gap", () => {
   const m = matrix(state.measures, "solana");
   expect(furthest(m.accounts)).toBe("production");
-  expect(furthest(m.propagation)).toBe("research");
+  // The only propagation entry is a gap: nothing is reached there.
+  expect(furthest(m.propagation)).toBeNull();
   for (const s of SURFACES) expect(furthest(m[s])).not.toBeUndefined();
 });
 

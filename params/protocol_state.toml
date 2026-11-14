@@ -10,6 +10,8 @@
 # pqcost-core à partir de params/.
 #
 # Niveaux : production | implemented | proposed | research
+# `gap = true` (niveau research) : surface exposée sans mesure relevée, affichée
+# comme lacune et jamais comptée comme un niveau atteint.
 # Surfaces : accounts | propagation | consensus | programs | standards
 # Dates (`since`) : AAAA-MM-JJ ou AAAA-MM.
 
@@ -124,7 +126,8 @@ chain = "solana"
 surface = "propagation"
 level = "research"
 title = "Authentification des shreds (Turbine / Rotor)"
-summary = "Surface exposée identifiée par Anza (inondation de shreds invalides). Aucune mesure relevée. Pas encore couverte par le modèle."
+summary = "Surface exposée identifiée par Anza (inondation de shreds invalides). Aucune mesure ni recherche publiée relevée. Pas encore couverte par le modèle. Le statut « lu » porte sur l'identification de la surface."
+gap = true
 status = "read"
 retrieved = "2026-11-14"
 sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
@@ -260,7 +263,7 @@ hardware = { profile = "reference" }
 tx = { signers = 1, signature = [{ scheme = "ed25519" }] }
 
 [[showcase.tx-limits.variant]]
-label = "Ed25519 (aujourd'hui)"
+label = "Ed25519 (signature actuelle des comptes)"
 replace = {}
 
 [[showcase.tx-limits.variant]]
@@ -316,11 +319,11 @@ tx = { signers = 1, signature = [{ scheme = "ed25519" }] }
 qc = { family = "bls", encoding = "compressed" }
 
 [[showcase.quorum-certificate.variant]]
-label = "BLS, encodage compressé (aujourd'hui)"
+label = "BLS, encodage compressé (référence pré-quantique)"
 replace = {}
 
 [[showcase.quorum-certificate.variant]]
-label = "BLS, encodage non compressé (aujourd'hui)"
+label = "BLS, encodage non compressé (référence pré-quantique)"
 replace = { qc = { family = "bls", encoding = "uncompressed" } }
 
 [[showcase.quorum-certificate.variant]]

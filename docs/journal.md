@@ -132,7 +132,7 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 
 **Décision de Noé (même jour)** : intégrer au modèle le **coût de migration des comptes** (PRD §7, FR-07), livré au palier 1 pour que la vue FR-15 chiffre le prototype de migration d'Anza. L'authentification des shreds reste hors du modèle pour l'instant.
 
-## 2026-11-14 — Palier 1, étapes 1 et 2 (en cours)
+## 2026-11-14 / 15 — Palier 1 : dashboard centré sur les évolutions de protocole
 
 ### Étape 1 : coût de migration des comptes (FR-07)
 
@@ -142,7 +142,7 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 
 ### Étape 2 : état des protocoles structuré (FR-18)
 
-- `params/protocol_state.toml` (18 mesures, 4 showcases), dérivé de `docs/etat-des-lieux.md` sans changer aucun statut : `read` exige une source avec URL https, `to_verify` admet une source nommée sans URL (presse secondaire).
+- `params/protocol_state.toml` (18 mesures, 4 showcases), dérivé de `docs/etat-des-lieux.md` sans renforcer aucun statut (deux statuts ont été affaiblis, voir « Relecture FR-73 ») : `read` exige une source avec URL https, `to_verify` admet une source nommée sans URL (presse secondaire).
 - Les mesures sur Ethereum et Bitcoin citées par Anza restent `to_verify` : Anza n'est pas leur source primaire.
 - Les showcases sont des requêtes figées du modèle, évaluées au chargement par `pqcost-core` (`state_json`). Un showcase qui ne s'exécute pas, un pointeur absent, une clé de remplacement inconnue ou un showcase orphelin sont refusés. Les entrées (TPS, `n` = 1000, 1 million de comptes) sont des valeurs d'illustration, signalées comme telles.
 - Constat apporté par les showcases : avec des morceaux signés en Falcon-512 ou en ML-DSA-44 (clé portée), la migration est **impossible sous 1232 o** (la partie fixe remplit le paquet) ; sous 4096 o, il faut 169 transactions par compte avec Falcon-512, et 1885 avec ML-DSA-44.
@@ -215,3 +215,43 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 | `@observablehq/plot` | 0.6.19 | graphiques SVG exportables (D2) ; amène `d3` 7.9.2 |
 
 Note : npm signale un script d'installation non exécuté pour `fsevents` 2.3.3 (module optionnel de Vite, surveillance de fichiers sous macOS) ; laissé bloqué, sans effet sur le build.
+
+### Étape 8 : CI
+
+- Le workflow (`.github/workflows/ci.yml`) couvre maintenant : `fmt`, `clippy`, tests Rust, build WASM du cœur, installation de `wasm-bindgen-cli` à la version épinglée, liaisons, test Node, `npm ci`, vérification de types, tests web, build statique.
+- Rejoué en entier dans un clone propre de la branche (aucune dépendance à un fichier non commité) : tout passe. Pas encore observé sur GitHub (rien n'est poussé).
+- Les actions GitHub sont épinglées par étiquette (`@v4`), pas par commit : à durcir si le dépôt devient public.
+
+### Relecture FR-73 de l'état des lieux
+
+- `docs/etat-des-lieux.md` relu le 2026-11-15 contre `params/protocol_state.toml`, sans nouvelle source consultée.
+- **Statuts affaiblis** : Ethereum (leanXMSS) et Bitcoin (BIP-361) passent de « lu » à « à vérifier ». Anza les cite, mais n'est pas leur source primaire.
+
+### Étape 9 : passage du `verifier` (2026-11-15)
+
+Verdict : **bloquant**, pour un seul défaut ; le reste « OK avec réserves ». Les huit commandes passent ; les deux scénarios de migration, les variantes des showcases et les scénarios de référence ont été recalculés à la main sans écart ; aucun statut n'est plus fort que dans l'état des lieux ; Anza, NIST (pages CSRC) et Jump Crypto relus.
+
+Corrigé :
+- **Bloquant** : les cinq graphiques de l'explorateur n'avaient aucun badge de provenance (536 valeurs dans leurs tableaux). Chaque point des balayages garde maintenant la `trace` du cœur ; chaque graphique porte un badge (fusion des traces, même règle que `Trace::merge`), et chaque ligne de sa vue tableau sa provenance. Tests ajoutés.
+- Limites 1232 / 4096 o écrites en dur dans des libellés : désormais lues dans `limit_bytes` du résultat ; mention « active » retirée ; phrase d'analyse de l'accueil réécrite sans chiffre et rattachée au relevé ; « 2/3 de n » remplacé par le nom du paramètre.
+- « BLS (aujourd'hui) » affirmé sans source (date d'activation d'Alpenglow encore à vérifier) : renommé « référence pré-quantique » (TOML et explorateur).
+- `solana-shred-authentication` affiché comme niveau « recherche » atteint : nouveau champ `gap` (validé par le cœur, niveau `research` seulement) ; la surface s'affiche « rien de relevé » et la mesure comme « Lacune ».
+- Test « FR-15 » tautologique remplacé : il vérifie, sur l'état réel et sur un état augmenté, que la mise en page affiche chaque mesure exactement une fois ; une mesure Solana hors des quatre surfaces aurait été perdue, elle passe désormais dans « Normes et autres chaînes ».
+- Badge « input » trompeur à côté d'une vérification inconnue : retiré quand la trace est vide.
+- Troncature silencieuse au-delà de 8 séries : les séries non tracées sont nommées sous le graphique.
+- Risques `null` → 0 (infobulle de saturation, barre de transaction) : supprimés.
+- Écarts avec PRD §7 sur la migration (dernier morceau non rempli, liaison PQ réduite à la clé cible) : PRD §7 aligné sur le code, les deux points y sont explicités.
+- **Rendu non testé automatiquement** : nouveau script rejouable `web/scripts/check-rendered.mjs` (navigateur via `agent-browser`, hors CI) : FR-14 sur la page rendue (47/47 valeurs pour les 5 scénarios), 64/64 cellules chiffrées de l'accueil et 5/5 graphiques avec badge, 18/18 mesures avec statut, aucune erreur, aucun hôte externe. Test du test : sans badge sur les graphiques, il échoue (0/5).
+
+Réserves laissées à Noé :
+- **Test DOM en CI** : il demanderait une dépendance de plus (`happy-dom` ou `jsdom`), hors de la liste validée du plan.
+- **`@types/node`** (types des tests) n'était pas dans la liste du plan §7 : accord à confirmer.
+- **solana.com inaccessible au `verifier`** (HTTP 429, deuxième passage de suite) : `solana-v1-tx-4096` (epoch 1035, 2026-09-15), `solana-winternitz-vault`, `solana-falcon-clients`, `solana-three-phase-roadmap` et `solana.limits.v1_tx_bytes` n'ont été lus que par la session principale (2026-11-13 et 14).
+- **Jump Crypto** : « will undergo further evaluation and security audits » figure dans la source primaire. Le « à vérifier » sur l'attente d'audit de Firedancer pourrait donc être levé (décision de Noé).
+- **Page Anza** : les métadonnées indiquent une modification le 5 novembre 2026, après la date de signature citée (27 avril). Le contenu cité a été relu, mais la date de relevé doit rester celle de la lecture.
+
+### `to_verify` introduits par le palier 1
+
+- Paramètres (3) : `solana.migration.chunk_message_bytes` (`assumption`), `solana.migration.proof.anza-seed-proof.proof_bytes`, `solana.migration.proof.anza-seed-proof.prove_ns`.
+- Mesures de l'état des protocoles (9) : `solana-falcon-syscall`, `solana-quantumglow`, `nist-fips-206`, `algorand-falcon`, `near-pq-keys`, `liquid-shrincs`, `sui-pq-testnet`, `ethereum-leanxmss`, `bitcoin-bip-361`.
+- Aucun paramètre `verified` ajouté ni modifié. Les `to_verify` du palier 0 restent listés plus haut.

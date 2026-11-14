@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { badgeModel, paramBadgeModel } from "./provenance";
+import { badgeModel, mergeTraces, paramBadgeModel } from "./provenance";
 import type { Param } from "./types";
 
 const falconSig: Param = {
@@ -42,4 +42,14 @@ test("a verified parameter has no to_verify mark", () => {
   expect(m.text).toBe("spec");
   expect(m.toVerify).toBe(false);
   expect(m.sources[0]?.value).toBe("666 o");
+});
+
+test("merging traces keeps the weakest label, any to_verify, and each parameter once", () => {
+  const spec = { weakest: "spec" as const, to_verify: false, params: [falconSig] };
+  const weak = { weakest: "assumption" as const, to_verify: true, params: [falconSig, fanout] };
+  const m = mergeTraces([spec, weak, spec]);
+  expect(m.weakest).toBe("assumption");
+  expect(m.to_verify).toBe(true);
+  expect(m.params.map((p) => p.id)).toEqual([falconSig.id, fanout.id]);
+  expect(mergeTraces([]).weakest).toBeNull();
 });

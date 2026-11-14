@@ -67,6 +67,10 @@ pub struct Measure {
     pub sources: Vec<SourceRef>,
     #[serde(default)]
     pub showcases: Vec<String>,
+    /// A surface identified as exposed with no measure found: shown as a gap,
+    /// never counted as a level reached.
+    #[serde(default)]
+    pub gap: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +188,9 @@ fn check_measure(m: &Measure) -> Result<()> {
         {
             return Err(invalid(id, "source URLs must use https"));
         }
+    }
+    if m.gap && m.level != Level::Research {
+        return Err(invalid(id, "a gap is recorded at level `research`"));
     }
     if m.status == ClaimStatus::Read && m.sources.iter().all(|s| s.url.is_none()) {
         return Err(invalid(
@@ -490,6 +497,20 @@ mod tests {
             1,
         );
         assert!(reason(&broken).contains("does not run"));
+    }
+
+    #[test]
+    fn gaps_are_research_only_and_flagged() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        let gap = s.measures.iter().find(|m| m.gap).unwrap();
+        assert_eq!(gap.id, "solana-shred-authentication");
+        let broken = STATE.replacen(
+            "level = \"research\"\ntitle = \"Authentification des shreds",
+            "level = \"proposed\"\ntitle = \"Authentification des shreds",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("gap"));
     }
 
     #[test]

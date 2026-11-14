@@ -57,6 +57,28 @@ function toSource(p: Param): BadgeSource {
   };
 }
 
+// Weakest first, as in pqcost-core's `Provenance` ordering.
+const RANK: Record<Provenance, number> = { assumption: 0, paper: 1, measured: 2, spec: 3 };
+
+/** Provenance of a set of values (a chart): weakest label, any to_verify,
+ * union of the parameters. Same rule as `Trace::merge` in the core. */
+export function mergeTraces(traces: Trace[]): Trace {
+  const params = new Map<string, Param>();
+  let weakest: Provenance | null = null;
+  let toVerify = false;
+  for (const t of traces) {
+    toVerify ||= t.to_verify;
+    if (t.weakest !== null && (weakest === null || RANK[t.weakest] < RANK[weakest])) weakest = t.weakest;
+    for (const p of t.params) if (!params.has(p.id)) params.set(p.id, p);
+  }
+  return { weakest, to_verify: toVerify, params: [...params.values()] };
+}
+
+/** Short text of a trace, for table cells. */
+export function traceText(t: Trace): string {
+  return badgeModel(t).text;
+}
+
 export function badgeModel(trace: Trace): BadgeModel {
   const kind = trace.weakest ?? "input";
   const help =

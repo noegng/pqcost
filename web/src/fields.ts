@@ -12,13 +12,17 @@ export interface Shown {
   tone: Tone;
 }
 
+/** A label may need the result: transaction limits come from params/
+ * through the core (`limit_bytes`), never from the UI. */
+type Label = string | ((result: Json | undefined) => string);
+
 interface Field {
-  label: string;
+  label: Label;
   show: (v: Json) => Shown;
 }
 
 const neutral = (text: string): Shown => ({ text, tone: "neutral" });
-const isInt = (v: Json): v is number | bigint =>
+const isInt = (v: Json | undefined): v is number | bigint =>
   (typeof v === "number" && Number.isInteger(v)) || typeof v === "bigint";
 
 const bytes = (v: Json): Shown => (isInt(v) ? neutral(formatBytes(v)) : missing(v));
@@ -50,21 +54,21 @@ function missing(v: Json): Shown {
 /** Per-plan fields of the migration model, under /legacy and /v1. */
 function planField(limit: string, what: string): Record<string, Field> {
   const p = `/${limit}`;
-  const l = limit === "legacy" ? "1232 o" : "4096 o";
+  const l = (r: Json | undefined) => limitText(r, `/${limit}/limit_bytes`);
   return {
-    [`${p}/txs_per_account`]: { label: `Transactions par compte (${l})`, show: (v) => (v === null ? { text: "impossible : la partie fixe remplit le paquet", tone: "bad" } : count(v)) },
-    [`${p}/duration_s`]: { label: `Durée minimale (${l})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : duration(v)) },
-    [`${p}/ledger_bytes`]: { label: `Ajout au ledger (${l})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v)) },
-    [`${p}/total_bytes`]: { label: `${what} (${l})`, show: bytes },
+    [`${p}/txs_per_account`]: { label: (r) => `Transactions par compte (${l(r)})`, show: (v) => (v === null ? { text: "impossible : la partie fixe remplit le paquet", tone: "bad" } : count(v)) },
+    [`${p}/duration_s`]: { label: (r) => `Durée minimale (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : duration(v)) },
+    [`${p}/ledger_bytes`]: { label: (r) => `Ajout au ledger (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v)) },
+    [`${p}/total_bytes`]: { label: (r) => `${what} (${l(r)})`, show: bytes },
   };
 }
 
 export const FIELDS: Record<string, Field> = {
   "/tx/total_bytes": { label: "Taille de la transaction", show: bytes },
-  "/tx/legacy/fits": { label: "Limite 1232 o", show: fits },
-  "/tx/v1/fits": { label: "Limite 4096 o", show: fits },
-  "/tx/legacy/margin_bytes": { label: "Marge sous 1232 o", show: margin },
-  "/tx/v1/margin_bytes": { label: "Marge sous 4096 o", show: margin },
+  "/tx/legacy/fits": { label: (r) => `Limite ${limitText(r, "/tx/legacy/limit_bytes")}`, show: fits },
+  "/tx/v1/fits": { label: (r) => `Limite ${limitText(r, "/tx/v1/limit_bytes")}`, show: fits },
+  "/tx/legacy/margin_bytes": { label: (r) => `Marge sous ${limitText(r, "/tx/legacy/limit_bytes")}`, show: margin },
+  "/tx/v1/margin_bytes": { label: (r) => `Marge sous ${limitText(r, "/tx/v1/limit_bytes")}`, show: margin },
   "/ledger/bytes": { label: "Ledger sur la période", show: bytes },
   "/bandwidth/tx_bytes_per_s": { label: "Débit entrant", show: (v) => (isInt(v) ? neutral(`${formatBytes(v)}/s`) : missing(v)) },
   "/saturation/disk/max_tps": { label: "TPS max. (disque)", show: tps },
@@ -93,8 +97,17 @@ export const FIELDS: Record<string, Field> = {
   ...planField("v1", "Octets au total"),
 };
 
-export function fieldLabel(path: string): string {
-  return FIELDS[path]?.label ?? path;
+/** "1232 o (legacy)" from the result itself; the format name, never a number. */
+export function limitText(result: Json | undefined, path: string): string {
+  const v = result === undefined ? undefined : pointer(result, path);
+  const name = path.includes("legacy") ? "legacy" : "v1";
+  return isInt(v) ? `${formatInt(v)} o (${name})` : `limite ${name}`;
+}
+
+export function fieldLabel(path: string, result?: Json): string {
+  const l = FIELDS[path]?.label;
+  if (l === undefined) return path;
+  return typeof l === "string" ? l : l(result);
 }
 
 export function showField(path: string, value: Json | undefined): Shown {

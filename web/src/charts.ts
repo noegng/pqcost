@@ -7,6 +7,8 @@ import * as Plot from "@observablehq/plot";
 import { h } from "./dom";
 import { CONSTRAINT_TEXT, type Constraint, type LoadPoint, type QcPoint, type SatRow } from "./explorer-model";
 import { formatBytes, formatInt } from "./format";
+import { badgeModel, mergeTraces, renderBadge, traceText } from "./provenance";
+import type { Trace } from "./types";
 
 const css = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -27,11 +29,13 @@ const BASIS_TEXT: Record<string, string> = {
 };
 const isBound = (b: string) => b === "upper_bound" || b === "beyond_published_range";
 
-function figure(title: string, caption: string, chart: Element, table: HTMLTableElement): HTMLElement {
+/** Every chart carries the provenance of all its points (CLAUDE.md §2.4, FR-12);
+ * the data table gives it per row. */
+function figure(title: string, caption: string, chart: Element, table: HTMLTableElement, traces: Trace[]): HTMLElement {
   return h(
     "figure",
     { class: "chart" },
-    h("figcaption", null, h("strong", null, title), h("span", null, caption)),
+    h("figcaption", null, h("strong", null, title, " ", renderBadge(badgeModel(mergeTraces(traces)))), h("span", null, caption)),
     chart,
     h("details", { class: "chart__data" }, h("summary", null, "Voir les données"), h("div", { class: "table-wrap" }, table)),
   );
@@ -82,8 +86,9 @@ export function qcChart(title: string, caption: string, series: string[], pts: Q
       ),
     ],
   });
-  const rows = [...reference, ...pts].map((p) => [p.series, formatInt(p.n), formatBytes(p.bytes), BASIS_TEXT[p.basis] ?? p.basis]);
-  return figure(title, caption, chart, dataTable(["Série", "n", "Taille", "Base du calcul"], rows));
+  const all = [...reference, ...pts];
+  const rows = all.map((p) => [p.series, formatInt(p.n), formatBytes(p.bytes), BASIS_TEXT[p.basis] ?? p.basis, traceText(p.trace)]);
+  return figure(title, caption, chart, dataTable(["Série", "n", "Taille", "Base du calcul", "Provenance"], rows), all.map((p) => p.trace));
 }
 
 const CONSTRAINTS: Constraint[] = ["network", "disk", "cpu"];
@@ -113,18 +118,18 @@ export function saturationChart(rows: SatRow[], width: number): HTMLElement {
       // (a literal colour cannot share the categorical fill channel).
       Plot.dot(known, { x: "maxTps", y: "scheme", stroke: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], fill: k.bg, r: 5, strokeWidth: 2 }),
       Plot.dot(known.filter((r) => r.limiting), { x: "maxTps", y: "scheme", stroke: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], fill: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], r: 7, strokeWidth: 2 }),
-      Plot.tip(known, Plot.pointer({ fill: k.bg, stroke: k.line,  x: "maxTps", y: "scheme", title: (r: SatRow) => `${formatInt(r.maxTps ?? 0)} TPS\n${r.scheme} · ${CONSTRAINT_TEXT[r.constraint]}${r.limiting ? " (facteur limitant)" : ""}` })),
+      Plot.tip(known, Plot.pointer({ fill: k.bg, stroke: k.line,  x: "maxTps", y: "scheme", title: (r: SatRow) => `${r.maxTps === null ? "—" : formatInt(r.maxTps)} TPS\n${r.scheme} · ${CONSTRAINT_TEXT[r.constraint]}${r.limiting ? " (facteur limitant)" : ""}` })),
     ],
   });
   const table = dataTable(
-    ["Schéma", "Contrainte", "TPS max.", "Limitant"],
-    rows.map((r) => [r.scheme, CONSTRAINT_TEXT[r.constraint], r.maxTps === null ? (r.status === "unknown" ? "inconnu" : "non contraignant") : formatInt(r.maxTps), r.limiting ? "oui" : ""]),
+    ["Schéma", "Contrainte", "TPS max.", "Limitant", "Provenance"],
+    rows.map((r) => [r.scheme, CONSTRAINT_TEXT[r.constraint], r.maxTps === null ? (r.status === "unknown" ? "inconnu" : "non contraignant") : formatInt(r.maxTps), r.limiting ? "oui" : "", traceText(r.trace)]),
   );
-  return figure("Frontière de saturation par schéma", "Un point par contrainte ; le point plein est le facteur limitant. « CPU ? » : temps de vérification non publié, la contrainte CPU est inconnue. Échelle logarithmique.", chart, table);
+  return figure("Frontière de saturation par schéma", "Un point par contrainte ; le point plein est le facteur limitant. « CPU ? » : temps de vérification non publié, la contrainte CPU est inconnue. Échelle logarithmique.", chart, table, rows.map((r) => r.trace));
 }
 
 /** One measure (bandwidth or ledger) as a function of TPS, per scheme. */
-export function loadChart(pts: LoadPoint[], series: string[], field: "bandwidthBytesPerS" | "ledgerBytes", title: string, unit: string, currentTps: number, width: number): HTMLElement {
+export function loadChart(pts: LoadPoint[], series: string[], field: "bandwidthBytesPerS" | "ledgerBytes", title: string, unit: string, currentTps: number, width: number, note = ""): HTMLElement {
   const k = ink();
   const chart = Plot.plot({
     ...base(width),
@@ -137,6 +142,7 @@ export function loadChart(pts: LoadPoint[], series: string[], field: "bandwidthB
       Plot.tip(pts, Plot.pointer({ fill: k.bg, stroke: k.line,  x: "tps", y: field, title: (p: LoadPoint) => `${bytesTick(p[field])}${field === "bandwidthBytesPerS" ? "/s" : ""}\n${p.series}\n${formatInt(p.tps)} TPS` })),
     ],
   });
-  const table = dataTable(["Schéma", "TPS", title], pts.map((p) => [p.series, formatInt(p.tps), formatBytes(p[field])]));
-  return figure(title, "Le trait vertical marque le TPS choisi.", chart, table);
+  const traceOf = (p: LoadPoint) => (field === "bandwidthBytesPerS" ? p.bandwidthTrace : p.ledgerTrace);
+  const table = dataTable(["Schéma", "TPS", title, "Provenance"], pts.map((p) => [p.series, formatInt(p.tps), formatBytes(p[field]), traceText(traceOf(p))]));
+  return figure(title, `Le trait vertical marque le TPS choisi.${note}`, chart, table, pts.map(traceOf));
 }

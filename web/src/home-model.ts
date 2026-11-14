@@ -46,16 +46,21 @@ export function matrix(measures: Measure[], chain: string): Matrix {
   return m;
 }
 
-/** Highest level reached on a surface, or `null` if nothing is recorded. */
+/** Highest level reached on a surface, or `null` if nothing is recorded.
+ * A gap (exposed surface without any measure) is not a level reached. */
 export function furthest(row: Record<Level, Measure[]>): Level | null {
-  return LEVELS.find((l) => row[l].length > 0) ?? null;
+  return LEVELS.find((l) => row[l].some((m) => !m.gap)) ?? null;
 }
 
-/** Measures of other chains and of standards bodies, most advanced first. */
+/** Surfaces of the Solana matrix on the home page. */
+const onMatrix = (m: Measure) => m.chain === "solana" && (SURFACES as readonly string[]).includes(m.surface);
+
+/** Everything not in the Solana matrix (other chains, standards bodies, and
+ * any Solana measure outside the four surfaces), most advanced first. */
 export function elsewhere(state: ProtocolState): Measure[] {
   const rank = (l: Level) => LEVELS.indexOf(l);
   return state.measures
-    .filter((m) => m.chain !== "solana")
+    .filter((m) => !onMatrix(m))
     .sort((a, b) => rank(a.level) - rank(b.level) || a.chain.localeCompare(b.chain));
 }
 

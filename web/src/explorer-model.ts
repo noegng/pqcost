@@ -4,7 +4,7 @@
 
 import { CoreError, type Core } from "./core";
 import { pointer } from "./json";
-import type { Int, Json } from "./types";
+import type { Int, Json, Trace } from "./types";
 
 export type PkMode = "carried" | "registered";
 
@@ -66,8 +66,8 @@ const FAMILY_TEXT: Record<AggInfo["family"], string> = {
 export function qcOptions(cat: Catalog): QcOption[] {
   const schemes = Object.values(cat.schemes);
   return [
-    { key: "bls:compressed", label: "BLS, encodage compressé", group: "BLS (aujourd'hui)", spec: { family: "bls", encoding: "compressed" } },
-    { key: "bls:uncompressed", label: "BLS, encodage non compressé", group: "BLS (aujourd'hui)", spec: { family: "bls", encoding: "uncompressed" } },
+    { key: "bls:compressed", label: "BLS, encodage compressé", group: "BLS (référence pré-quantique)", spec: { family: "bls", encoding: "compressed" } },
+    { key: "bls:uncompressed", label: "BLS, encodage non compressé", group: "BLS (référence pré-quantique)", spec: { family: "bls", encoding: "uncompressed" } },
     ...schemes.map((s) => ({ key: `individual:${s.id}`, label: `${s.label}, signatures individuelles`, group: "Sans agrégation", spec: { family: "individual", scheme: s.id } })),
     ...Object.values(cat.consensus.aggregations).map((a) => ({ key: `agg:${a.id}`, label: a.label, group: FAMILY_TEXT[a.family], spec: { family: a.family, construction: a.id } })),
     ...schemes.map((s) => ({ key: `certificateless:${s.id}`, label: `${s.label}, sans certificat (votes tous-vers-tous)`, group: "Sans certificat", spec: { family: "certificateless", scheme: s.id } })),
@@ -149,6 +149,7 @@ export interface QcPoint {
   n: number;
   bytes: number;
   basis: string;
+  trace: Trace;
 }
 
 /** Certificate size as a function of `n`, for the given options. */
@@ -162,6 +163,7 @@ export function qcSweep(core: Core, base: Json, options: QcOption[], grid: numbe
         n,
         bytes: num(pointer(r, "/qc/total_bytes"), NaN),
         basis: String(pointer(r, "/qc/basis")),
+        trace: pointer(r, "/qc/trace") as unknown as Trace,
       });
     }
   }
@@ -178,6 +180,7 @@ export interface SatRow {
   maxTps: number | null;
   status: string;
   limiting: boolean;
+  trace: Trace;
 }
 
 /** Saturation frontier per scheme, current settings otherwise unchanged. */
@@ -195,7 +198,14 @@ export function saturationByScheme(core: Core, base: Json, schemes: SchemeInfo[]
     for (const c of ["network", "disk", "cpu"] as const) {
       const status = String(pointer(r, `/saturation/${c}/status`));
       const v = pointer(r, `/saturation/${c}/max_tps`);
-      rows.push({ scheme: s.label, constraint: c, maxTps: v === undefined ? null : num(v, NaN), status, limiting: limiting === c });
+      rows.push({
+        scheme: s.label,
+        constraint: c,
+        maxTps: v === undefined || v === null ? null : num(v, NaN),
+        status,
+        limiting: limiting === c,
+        trace: pointer(r, "/saturation/trace") as unknown as Trace,
+      });
     }
   }
   return rows;
@@ -206,6 +216,8 @@ export interface LoadPoint {
   tps: number;
   bandwidthBytesPerS: number;
   ledgerBytes: number;
+  bandwidthTrace: Trace;
+  ledgerTrace: Trace;
 }
 
 /** Bandwidth and ledger as functions of TPS, per scheme. */
@@ -221,6 +233,8 @@ export function loadSweep(core: Core, base: Json, schemes: SchemeInfo[], pk: PkM
           tps,
           bandwidthBytesPerS: num(pointer(r, "/bandwidth/tx_bytes_per_s"), NaN),
           ledgerBytes: num(pointer(r, "/ledger/bytes"), NaN),
+          bandwidthTrace: pointer(r, "/bandwidth/trace") as unknown as Trace,
+          ledgerTrace: pointer(r, "/ledger/trace") as unknown as Trace,
         });
       } catch {
         break;
