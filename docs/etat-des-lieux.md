@@ -1,6 +1,6 @@
 # État des lieux — sécurité post-quantique des blockchains à haut débit
 
-> Relevé du 2026-11-14. Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
+> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73), sans nouvelle source consultée. Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
 >
 > **Version structurée** : `params/protocol_state.toml`, lue et validée par `pqcost-core`, alimente la page d'accueil du dashboard. Toute modification de ce document doit y être reportée (et inversement), avec le même statut.
 >
@@ -83,8 +83,8 @@ Relevé par sources secondaires uniquement : **tout ce tableau est à vérifier*
 | NEAR | prise en charge de clés post-quantiques (réseaux euclidiens) sur mainnet, 2026-07-20 | production (à vérifier) |
 | Liquid (sidechain Bitcoin, Blockstream) | premières transactions à signature PQ à base de hachage (SHRINCS, 324 o), mars 2026 | production (à vérifier) |
 | Sui | signatures post-quantiques sur testnet | testnet (à vérifier) |
-| Ethereum | leanXMSS + agrégation par SNARK pour le consensus (cité par Anza, lu) ; EIP-8141 visé pour une prochaine fourche (à vérifier) | recherche / proposé |
-| Bitcoin | débat sur le sort des comptes non migrés (BIP-361, cité par Anza, lu) | proposé |
+| Ethereum | leanXMSS + agrégation par SNARK pour le consensus (citation lue chez Anza ; source primaire d'Ethereum **à vérifier**) ; EIP-8141 visé pour une prochaine fourche (à vérifier) | recherche / proposé |
+| Bitcoin | débat sur le sort des comptes non migrés (BIP-361 ; citation lue chez Anza, BIP **à vérifier**) | proposé |
 
 Hedera écrivait en avril 2026 qu'aucun grand réseau n'avait achevé une migration complète vers des signatures post-quantiques (à vérifier).
 
