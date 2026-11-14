@@ -121,3 +121,13 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - État de publication de FIPS 206.
 - Tout le tableau « Autres chaînes » (sources secondaires uniquement).
 - Fin du billet d'Anza, non relue.
+
+## 2026-11-14 — Recentrage : les évolutions de protocole au cœur du rendu
+
+**Décision de Noé** : c'est un projet de recherche sur une migration en cours. Ce que les blockchains ont déjà mis en place est un résultat à mettre en avant. Le PRD peut être dépassé par les faits ; dans ce cas, la réalité l'emporte et le rendu (dashboard) met ces évolutions en avant.
+
+- PRD passé en v0.2 : encadré « cœur du rendu » (§1), O6 promu axe principal, §2.2 et §8 corrigés (4096 o actif depuis l'epoch 1035), nouvelles exigences FR-15 à FR-18 pour le palier 1 (vue « évolutions du protocole » en page d'accueil, chaque mesure reliée à un calcul du cœur, scénarios avant/après, état des lieux en fichier structuré), FR-72 intégré au palier 1, effort du palier 1 réévalué à 4-6 j.
+- Les autres écarts du palier 0 (2560 o, clé SLH-DSA, Chipmunk, leanVM, Aerie, source Falcon) restent consignés plus haut ; ils sont déjà reflétés dans `params/`.
+- Aucun changement du modèle ni des paramètres.
+
+**Décision de Noé (même jour)** : intégrer au modèle le **coût de migration des comptes** (PRD §7, FR-07), livré au palier 1 pour que la vue FR-15 chiffre le prototype de migration d'Anza. L'authentification des shreds reste hors du modèle pour l'instant.
