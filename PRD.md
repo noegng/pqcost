@@ -48,6 +48,7 @@ Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement
 - **O3.** Des mesures réelles de taille, temps et mémoire pour les schémas de base, puis pour l'agrégation.
 - **O4.** Une confrontation modèle/mesure et modèle/données réelles Solana.
 - **O5.** La détermination d'une **frontière de saturation** : TPS maximal soutenable par schéma pour un matériel validateur donné.
+- **O6.** Un **état des lieux** sourcé des mesures de sécurité post-quantique déjà en place, implémentées, proposées ou encore à l'état de recherche, sur Solana d'abord, puis sur les autres chaînes (`docs/etat-des-lieux.md`).
 
 ### Non-objectifs
 
@@ -71,6 +72,7 @@ Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement
 | RQ3 | Quels coûts réels (taille agrégée, temps d'agrégation et de vérification) pour les familles d'agrégation à n donné ? | pqbench (palier 5) |
 | RQ4 | Les valeurs des papiers sont-elles reproduites sur notre banc, et sinon pourquoi ? | page de validation |
 | RQ5 | Quel est l'effet d'un certificat sur la latence de finalité selon la famille ? | pqsim (palier 6) |
+| RQ6 | Quelles mesures post-quantiques sont déjà déployées, et lesquelles restent à mettre en place, pour chaque surface exposée (comptes, propagation, consensus, programmes) ? | état des lieux |
 
 ## 6. Architecture
 
@@ -203,7 +205,13 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 - **FR-61** Le « modèle de certificat » (taille, latence d'agrégation, coût de vérification) est un paramètre venant de `pqcost-core`.
 - **FR-62** Sortie : latence de finalité et bande passante en fonction de `n` et des conditions réseau (latence, perte).
 
-### 9.8 Extensions (hors chemin critique)
+### 9.8 État des lieux (transversal)
+- **FR-70** `docs/etat-des-lieux.md` recense les mesures par niveau (en production, implémenté non activé, proposé, recherche) et par surface exposée.
+- **FR-71** Chaque affirmation porte une source et un statut (`lu` dans la source primaire, ou `à vérifier`), selon la même discipline que `params/`.
+- **FR-72** Le dashboard affiche cet état des lieux dans un onglet dédié, avec sources cliquables et indicateur `à vérifier` (à planifier avec le palier 1).
+- **FR-73** Le document est daté et relu à chaque fin de palier.
+
+### 9.9 Extensions (hors chemin critique)
 - **EXT-1** Sérialiseur de transaction PQ jouet testant l'idée « clé publique enregistrée une fois puis référencée ».
 - **EXT-2** Prototype de traçabilité des signataires sous agrégation par preuve (bitfield + preuve).
 - **EXT-3** Mesure statistique de temps constant sur la signature Falcon (crate séparée, voir `CLAUDE.md` §5).

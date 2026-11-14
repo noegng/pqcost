@@ -73,3 +73,24 @@
 - La frontière de saturation ne compte que le trafic de transactions (ni votes, ni certificats).
 - Les octets sont des entiers JSON pouvant dépasser 2^53 pour des entrées extrêmes : à traiter côté dashboard au palier 1.
 - Les « KB » des papiers sont convertis à 1000 o, les « KiB » à 1024 o.
+
+## 2026-11-14 — Élargissement : état des lieux post-quantique
+
+**Décision de Noé** : le projet doit aussi dresser l'état des lieux des sécurités post-quantiques en place et à mettre en place, en mentionnant ce qui est déjà déployé.
+
+- Ajout au PRD : objectif O6, question RQ6, exigences FR-70 à FR-73 (les extensions passent en §9.9).
+- Nouveau document `docs/etat-des-lieux.md`, avec la même discipline de provenance que `params/` : statut `lu` ou `à vérifier` par affirmation.
+- Aucun changement du modèle ni des paramètres.
+
+### Constats
+
+- Sur Solana, seules deux mesures sont en production : les transactions v1 de 4096 o (protocole) et le coffre Winternitz de Blueshift (applicatif, optionnel). Aucune signature post-quantique ne protège encore comptes, shreds ou consensus.
+- Falcon est implémenté par Anza et Firedancer mais non activé ; Anza a un prototype de migration des comptes (preuve d'environ 400 kB en environ 55 ms).
+- Deux pistes pour le modèle, non traitées : le coût de migration par compte (la preuve ne tient pas dans 4096 o) et l'authentification des shreds.
+
+### À vérifier
+
+- Numéro du SIMD du syscall Falcon : le PRD dit 0461, la presse 0416.
+- État de publication de FIPS 206.
+- Tout le tableau « Autres chaînes » (sources secondaires uniquement).
+- Fin du billet d'Anza, non relue.

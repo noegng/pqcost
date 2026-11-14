@@ -33,3 +33,11 @@ Toutes les références utilisées par `params/*.toml`. « Lu » = passage conte
 ## Références du PRD §16 pas encore exploitées
 
 Anza (« Securing Solana Against a Powerful Quantum Adversary », Quantumglow) ; SoK ePrint 2026/2222 ; Lemur+ (2026/2054) ; Aardal et al. (Falcon + LaBRADOR) ; EIP-8292 ; Coratger & Setty (folding) ; Quantum Cadence ; Distributed Quorum Signatures (arXiv 2607.17700) ; SIMD-0461.
+
+## État des lieux (`docs/etat-des-lieux.md`)
+
+| Référence | URL | Utilisée pour | Lu |
+|---|---|---|---|
+| Solana Foundation, « quantum readiness » (2026-04-27) | https://solana.com/news/quantum-readiness | coffre Winternitz, implémentations Falcon d'Anza et Firedancer, feuille de route en trois phases | 2026-11-14 |
+| Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27) | https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary | quatre surfaces exposées, prototype de migration (~400 kB, ~55 ms), pistes d'agrégation, estimation 3–5 % | 2026-11-14 (début du billet ; la fin n'a pas été relue) |
+| Presse secondaire (KuCoin, Cointelegraph, BlockEden, Crypto Briefing, Solana Compass) | — | SIMD du syscall Falcon, Quantumglow, Algorand, NEAR, Liquid, Sui, Ethereum | non : affirmations marquées « à vérifier » |
