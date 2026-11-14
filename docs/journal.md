@@ -146,3 +146,17 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - Les mesures sur Ethereum et Bitcoin citées par Anza restent `to_verify` : Anza n'est pas leur source primaire.
 - Les showcases sont des requêtes figées du modèle, évaluées au chargement par `pqcost-core` (`state_json`). Un showcase qui ne s'exécute pas, un pointeur absent, une clé de remplacement inconnue ou un showcase orphelin sont refusés. Les entrées (TPS, `n` = 1000, 1 million de comptes) sont des valeurs d'illustration, signalées comme telles.
 - Constat apporté par les showcases : avec des morceaux signés en Falcon-512 ou en ML-DSA-44 (clé portée), la migration est **impossible sous 1232 o** (la partie fixe remplit le paquet) ; sous 4096 o, il faut 169 transactions par compte avec Falcon-512, et 1885 avec ML-DSA-44.
+
+### Étape 3 : emballage WASM (`pqcost-wasm`)
+
+- Nouvelle crate `crates/pqcost-wasm`, simple relais : `apiVersion`, `evaluate`, `migration`, `catalog`, `state`, des chaînes JSON en entrée et en sortie. Aucune logique de modèle. Compile sans `unsafe` dans notre code (`unsafe_code = "forbid"` conservé pour tout le workspace).
+- `scripts/build-wasm.sh` produit `web/src/wasm/` (généré, ignoré par git) avec `wasm-bindgen --target web`. Il refuse de tourner si la CLI n'a pas exactement la version épinglée.
+- Test de fumée sous Node (`crates/pqcost-wasm/tests/smoke.mjs`, `node:test`, sans dépendance) : les 5 scénarios de référence et les 2 scénarios de migration redonnent, via le WASM, les valeurs attendues ; état et catalogue se chargent ; les erreurs reviennent en enveloppe JSON.
+- Mesures sur la machine de développement (Node 24) : initialisation 2 ms ; premier appel `state()` 23 ms (chargement des paramètres et évaluation des showcases, une seule fois) ; `evaluate` 0,045 ms par appel, très en dessous de l'objectif de 100 ms par recalcul (PRD §10).
+- Taille du `.wasm` : 1,19 Mo non optimisé (paramètres et analyseur TOML embarqués). Optimisation (`wasm-opt`, réglages de profil) laissée pour plus tard si nécessaire.
+- CI : installation de `wasm-bindgen-cli` à la version épinglée, Node 24, build des liaisons et test de fumée.
+
+| Dépendance | Version | Justification |
+|---|---|---|
+| `wasm-bindgen` | 0.2.130 (exacte) | liaisons Rust ↔ JS du dashboard (décision D1 du plan) ; amène `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `bumpalo`, `rustversion` (verrouillés par `Cargo.lock`) |
+| `wasm-bindgen-cli` | 0.2.130 (outil, hors `Cargo.lock`) | génération des liaisons JS ; doit être identique à la crate |

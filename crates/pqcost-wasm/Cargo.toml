@@ -1,0 +1,18 @@
+[package]
+name = "pqcost-wasm"
+description = "WebAssembly bindings of pqcost-core for the dashboard (JSON strings in and out)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pqcost-core = { path = "../pqcost-core" }
+wasm-bindgen.workspace = true
+
+[lints]
+workspace = true

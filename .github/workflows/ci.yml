@@ -15,3 +15,12 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --locked -p pqcost-core --target wasm32-unknown-unknown --release
+      # Bindings for the dashboard: the CLI version must equal the pinned crate.
+      - run: |
+          v=$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' Cargo.toml)
+          cargo install wasm-bindgen-cli --version "=$v" --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: scripts/build-wasm.sh
+      - run: node --test crates/pqcost-wasm/tests/smoke.mjs
