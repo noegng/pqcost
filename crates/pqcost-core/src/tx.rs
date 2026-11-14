@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::math::{mul, to_u64};
+use crate::math::{PERMILLE, mul, to_u64};
 use crate::params::{ParamSet, VerifyCost};
 use crate::provenance::Trace;
 
@@ -97,6 +97,16 @@ pub fn tx_size(params: &ParamSet, input: &TxInput) -> Result<TxResult> {
         }
     }
     let prefix = trace.using(&params.solana.sig_count_prefix_bytes);
+    let max_signatures = trace.using(&params.solana.sig_count_prefix_max_signatures);
+    let signatures = mul(
+        "signature count",
+        &[u128::from(input.signers), input.signature.len() as u128],
+    )?;
+    if signatures > u128::from(max_signatures) {
+        return Err(Error::InvalidInput(format!(
+            "{signatures} signatures exceed the {max_signatures} the modelled count prefix can encode"
+        )));
+    }
     let message = match input.message_bytes {
         Some(m) => m,
         None => trace.using(&params.solana.transfer_message_bytes),
@@ -149,7 +159,7 @@ pub fn verify_ns_per_signer(
                     "verification time",
                     &[u128::from(base_ns), u128::from(ratio)],
                 )?
-                .div_ceil(1000)
+                .div_ceil(PERMILLE)
             }
         };
         total = total
@@ -295,12 +305,27 @@ mod tests {
             tx_size(&p, &input(1, &[("rsa", PkTransport::Carried)])),
             Err(Error::UnknownScheme(_))
         ));
+        let mut huge = input(1, &[("slh-dsa-128s", PkTransport::Carried)]);
+        huge.message_bytes = Some(u64::MAX);
+        assert!(matches!(tx_size(&p, &huge), Err(Error::Overflow(_))));
+    }
+
+    #[test]
+    fn more_signatures_than_the_prefix_encodes_is_refused() {
+        let p = params();
+        let one = [("falcon-512", PkTransport::Registered)];
+        assert!(tx_size(&p, &input(127, &one)).is_ok());
         assert!(matches!(
-            tx_size(
-                &p,
-                &input(u64::MAX, &[("slh-dsa-128s", PkTransport::Carried)])
-            ),
-            Err(Error::Overflow(_))
+            tx_size(&p, &input(128, &one)),
+            Err(Error::InvalidInput(_))
         ));
+        // A hybrid signer counts for two signatures.
+        let two = [
+            ("ed25519", PkTransport::Carried),
+            ("falcon-512", PkTransport::Registered),
+        ];
+        assert!(tx_size(&p, &input(63, &two)).is_ok());
+        assert!(tx_size(&p, &input(64, &two)).is_err());
+        assert!(tx_size(&p, &input(u64::MAX, &one)).is_err());
     }
 }

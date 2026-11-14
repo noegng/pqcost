@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::math::{mul, to_u64};
+use crate::math::{BITS_PER_BYTE_U64 as BITS_PER_BYTE, mul, to_u64};
 use crate::params::{AggFamily, Aggregation, ParamSet};
 use crate::provenance::Trace;
 
@@ -87,7 +87,7 @@ pub fn quorum(params: &ParamSet, validators: u64, trace: &mut Trace) -> Result<u
 
 /// Signer bitmap: one bit per validator.
 pub fn bitmap_bytes(validators: u64) -> u64 {
-    validators.div_ceil(8)
+    validators.div_ceil(BITS_PER_BYTE)
 }
 
 /// Size of an aggregate over `signers` signatures, from the published points.
@@ -105,12 +105,15 @@ pub fn table_size(agg: &Aggregation, signers: u64, trace: &mut Trace) -> Result<
         (Some(lo), None) => Ok((trace.using(&lo.param), SizeBasis::BeyondPublishedRange)),
         (Some(lo), Some(hi)) => {
             let (y0, y1) = (trace.using(&lo.param), trace.using(&hi.param));
-            let span = u128::from(hi.signers - lo.signers);
-            let step = mul(
-                "interpolation",
-                &[u128::from(y1 - y0), u128::from(signers - lo.signers)],
-            )?
-            .div_ceil(span);
+            // The loader guarantees sorted, non-decreasing points, but this
+            // function is public: do not trust the caller's table.
+            let unsorted =
+                || Error::InvalidInput(format!("construction `{}` is not sorted", agg.id));
+            let rise = y1.checked_sub(y0).ok_or_else(unsorted)?;
+            let span = hi.signers.checked_sub(lo.signers).ok_or_else(unsorted)?;
+            let run = signers.checked_sub(lo.signers).ok_or_else(unsorted)?;
+            let step = mul("interpolation", &[u128::from(rise), u128::from(run)])?
+                .div_ceil(u128::from(span));
             Ok((
                 to_u64("interpolation", u128::from(y0) + step)?,
                 SizeBasis::Interpolated,
@@ -163,7 +166,8 @@ pub fn qc_size(params: &ParamSet, spec: &QcSpec, validators: u64) -> Result<QcRe
         QcSpec::SyncLatticeMultisig { construction: id } => {
             let agg = construction(params, id, AggFamily::SyncLatticeMultisig)?;
             let (size, basis) = table_size(agg, q, &mut trace)?;
-            // PRD §7: `f(n)` already identifies its signers, no bitmap added.
+            // PRD §7 gives `f(n)` without a bitmap. The aggregate itself does
+            // not name its signers: a real certificate would add one.
             (size, 0, basis)
         }
         QcSpec::Proof { construction: id } => {

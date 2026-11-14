@@ -6,7 +6,7 @@
 
 - Workspace Rust (toolchain 1.99.1 épinglée), crate `pqcost-core`, `params/` (4 fichiers), 5 scénarios de référence, CI, définitions des sous-agents.
 - FR-01 à FR-06 : `tx.rs`, `throughput.rs`, `qc.rs`, `saturation.rs`, `params.rs`, `api.rs`.
-- Tests : 42 unitaires, 6 propriétés (`proptest`), 5 scénarios à valeurs calculées à la main. `fmt`, `clippy -D warnings` propres ; build `wasm32-unknown-unknown` OK.
+- Tests : 45 unitaires, 7 propriétés (`proptest`), 5 scénarios à valeurs calculées à la main. `fmt`, `clippy -D warnings` propres ; build `wasm32-unknown-unknown` OK.
 
 ### Dépendances (toutes épinglées en version exacte)
 
@@ -42,10 +42,11 @@
 | ML-DSA-87 2592 / 4627 o | confirmé, `to_verify` → `verified` |
 | SLH-DSA-128s 7856 o, clé 32 o | confirmé, FIPS 205 table 2, `to_verify` → `verified` |
 | Limites 1232 / 4096 o | confirmé |
-| Ratios de vérification 0,25× / 0,80× | conformes au billet Jump Crypto → `verified` (valeur publiée) ; à remesurer au palier 2 |
+| Ratios de vérification 0,25× / 0,80× | valeurs relues dans le billet Jump Crypto ; restent `to_verify` comme dans le PRD (méthode de mesure non décrite), à remesurer au palier 2 |
 | Squirrel 52 KB / 771 KB | confirmé (résumé) |
 | Lemur 380 KB pour 2^20 | confirmé (résumé) |
 | Aerie 54 ms | confirmé (résumé ePrint 2026/2501) → `verified`, provenance `paper` |
+| Chipmunk | « < 200 Ko » `to_verify` → 136 000 o `verified` (résumé du papier) : la valeur a changé, voir écart 4 |
 
 ### Écarts avec le PRD v0.1 (à arbitrer par Noé)
 
@@ -60,19 +61,45 @@
 ### Paramètres encore `to_verify`
 
 - `schemes.ed25519.verify_ns` (hypothèse 40 µs, remplacée au palier 2)
-- `solana.tx.sig_count_prefix_bytes`, `solana.tx.transfer_message_bytes`
+- `schemes.falcon-512.verify_ratio_permille`, `schemes.ml-dsa-44.verify_ratio_permille`
+- `solana.tx.sig_count_prefix_bytes`, `solana.tx.sig_count_prefix_max_signatures`, `solana.tx.transfer_message_bytes`
 - `solana.propagation.fanout_factor_permille`, `solana.propagation.coding_overhead_permille`
 - `solana.storage.storage_factor_permille`
 - `consensus.bls.sig_compressed_bytes`, `consensus.bls.sig_uncompressed_bytes`
+- `consensus.aggregation.aerie` et `consensus.aggregation.aerie-shared-salt` (tailles dérivées du résumé, approximatives)
 - `consensus.aggregation.chipmunk-rectified`, `consensus.aggregation.leanvm-xmss`, `consensus.aggregation.leanvm-xmss-conjectured`
 - `hardware.reference.*` (5 valeurs)
 
 ### Limites connues du modèle
 
-- Le préfixe du tableau de signatures est fixé à 1 octet (valable jusqu'à 127 signatures).
+- Le préfixe du tableau de signatures est fixé à 1 octet ; au-delà de 127 signatures (signataires × schémas), le modèle refuse le calcul.
+- **Pas encore d'artefact `.wasm` appelable** : le cœur compile en `wasm32` mais n'exporte aucun symbole. L'emballage (`pqcost-wasm`, `wasm-bindgen`) reste à faire au palier 1.
+- **Borne `upper_bound`** : sous le plus petit point publié, le modèle suppose la taille d'agrégat croissante avec le nombre de signataires et renvoie la taille du point. Hypothèse sans provenance, souvent très pessimiste (Aerie à n = 1000 : 1,38 Mo, plus que 667 signatures Falcon individuelles). L'UI doit l'avertir.
+- **Multi-signatures synchronisées sans bitmap**, selon la lettre du PRD §7, alors qu'un agrégat ne désigne pas ses signataires : un certificat réel en ajouterait un.
+- Pour une `assumption`, le statut `verified` signifie « validée par le PRD ou par Noé », pas « relue dans une source » (cas de `consensus.quorum.*`).
 - La frontière de saturation ne compte que le trafic de transactions (ni votes, ni certificats).
 - Les octets sont des entiers JSON pouvant dépasser 2^53 pour des entrées extrêmes : à traiter côté dashboard au palier 1.
 - Les « KB » des papiers sont convertis à 1000 o, les « KiB » à 1024 o.
+
+### Passage du `verifier` (2026-11-14)
+
+Verdict : **OK avec réserves**. Aucun chiffre `verified` contredit par sa source ; les cinq scénarios recalculés à la main sont exacts, frontières comprises ; les quatre commandes de fin de palier passent ; règles de `CLAUDE.md` §4 respectées.
+
+Corrections appliquées :
+- tailles Aerie repassées en `to_verify` avec une note « valeur dérivée, approximative » ;
+- ratios de vérification Jump Crypto remis en `to_verify`, comme dans le PRD ;
+- mention « format padded » retirée de la note Falcon-512 (non sourcée) ;
+- plus de 127 signatures : erreur typée, avec la limite en paramètre ;
+- `deny_unknown_fields` sur les paramètres et les points (un champ mal orthographié est refusé) ;
+- parts en pour-mille supérieures à 1000 refusées ;
+- soustractions vérifiées dans l'interpolation ; constantes d'unités à la place des littéraux ; `--locked` en CI ;
+- deux propriétés et tests ajoutés (frontière décroissante avec la taille de signature, y compris en hybride ; limite des 127 signatures).
+
+Réserves laissées à Noé :
+- `schemes.ed25519.pk_bytes` est étiqueté `spec` mais sa source est le billet Jump Crypto : citer RFC 8032 après relecture, ou passer en `paper`.
+- Falcon est étiqueté `spec` d'après le site des concepteurs, faute de FIPS 206 publié.
+
+Non relu par le `verifier` (accès refusé ou PDF illisible dans son environnement) : pages solana.com et tables 2 de FIPS 204 / 205. Ces sources ont été lues dans la session principale le 2026-11-13 (texte des PDF extrait, tables relues). D'après lui, la dérivation 1280 − 48 pourrait figurer sur la page « transaction-structure » plutôt que sur celle citée : je l'ai lue sur `/docs/core/transactions`.
 
 ## 2026-11-14 — Élargissement : état des lieux post-quantique
 

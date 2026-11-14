@@ -214,6 +214,45 @@ proptest! {
     }
 
     #[test]
+    fn frontier_never_rises_with_signature_size(
+        a in prop::sample::select(&SCHEMES[..]),
+        b in prop::sample::select(&SCHEMES[..]),
+        signers in 1u64..16,
+        days in 1u64..3650,
+        hybrid: bool,
+    ) {
+        let p = params();
+        let weight = |s: &str| {
+            let s = p.scheme(s).unwrap();
+            s.sig_bytes.value + if s.address_is_pubkey { 0 } else { s.pk_bytes.value }
+        };
+        let bounds = |scheme: &str| {
+            let mut i = input(scheme, signers, 150, true);
+            if hybrid {
+                // Same extra component on both sides: the order must hold.
+                i.signature.push(SigComponent { scheme: "ed25519".into(), pk: PkTransport::Carried });
+            }
+            let tx = tx_size(&p, &i).unwrap();
+            let hw = resolve_hardware(&p, &HardwareSpec {
+                profile: "reference".into(), cores: None, link_bps: None, ledger_disk_bytes: None,
+            }).unwrap();
+            let s = saturation(&p, &tx, &i.signature, days, hw).unwrap();
+            (s.network, s.disk)
+        };
+        if weight(a) <= weight(b) {
+            let ((net_a, disk_a), (net_b, disk_b)) = (bounds(a), bounds(b));
+            for (x, y) in [(net_a, net_b), (disk_a, disk_b)] {
+                match (x, y) {
+                    (Bound::Limit { max_tps: lighter }, Bound::Limit { max_tps: heavier }) => {
+                        prop_assert!(lighter >= heavier)
+                    }
+                    other => prop_assert!(false, "unexpected bounds {:?}", other),
+                }
+            }
+        }
+    }
+
+    #[test]
     fn extreme_inputs_never_panic(
         signers: u64, message: u64, tps: u64, days: u64, n: u64,
         scheme in prop::sample::select(&SCHEMES[..]),

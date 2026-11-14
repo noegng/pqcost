@@ -107,8 +107,8 @@ unit = "bytes"
 provenance = "paper"
 source = "https://eprint.iacr.org/2026/2501"
 retrieved = "2026-11-13"
-status = "verified"
-note = "Résumé : 42,1 o par signature, sels compris ; 32768 × 42,1 arrondi à l'octet supérieur."
+status = "to_verify"
+note = "Valeur dérivée et approximative : le résumé donne 42,1 o par signature (déjà arrondi), sels compris ; 32768 × 42,1 arrondi à l'octet supérieur. Taille exacte à lire dans le corps du papier."
 
 [aggregation.aerie.verify]
 signers = 32768
@@ -131,8 +131,8 @@ unit = "bytes"
 provenance = "paper"
 source = "https://eprint.iacr.org/2026/2501"
 retrieved = "2026-11-13"
-status = "verified"
-note = "Résumé : ~66 KiB au total si les signatures partagent un sel (modification du protocole de signature)."
+status = "to_verify"
+note = "Valeur approximative : le résumé dit « about 66 KiB » si les signatures partagent un sel (modification du protocole de signature). Le rattachement aux 32768 signatures est une inférence, à confirmer dans le corps du papier."
 
 [aggregation.aerie-shared-salt.verify]
 signers = 32768

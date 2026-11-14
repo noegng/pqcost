@@ -45,6 +45,15 @@ retrieved = "2026-11-13"
 status = "to_verify"
 note = "Préfixe compact-u16 du tableau de signatures : 1 octet jusqu'à 127 signatures. Page de détail non relue."
 
+[tx.sig_count_prefix_max_signatures]
+value = 127
+unit = "count"
+provenance = "spec"
+source = "https://solana.com/docs/core/transactions/transaction-structure"
+retrieved = "2026-11-14"
+status = "to_verify"
+note = "Un compact-u16 tient sur 1 octet jusqu'à 127 ; au-delà le modèle refuse le calcul plutôt que de sous-estimer. Page de détail non relue."
+
 [tx.transfer_message_bytes]
 value = 150
 unit = "bytes"

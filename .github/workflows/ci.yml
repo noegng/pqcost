@@ -12,6 +12,6 @@ jobs:
       # rust-toolchain.toml pins the toolchain, components and the wasm target.
       - run: rustup show
       - run: cargo fmt --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-      - run: cargo build -p pqcost-core --target wasm32-unknown-unknown --release
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked -p pqcost-core --target wasm32-unknown-unknown --release

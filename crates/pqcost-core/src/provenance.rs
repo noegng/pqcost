@@ -38,6 +38,7 @@ pub enum Unit {
 
 /// A parameter as written in `params/*.toml`, before validation.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RawParam {
     pub value: u64,
     pub unit: Unit,

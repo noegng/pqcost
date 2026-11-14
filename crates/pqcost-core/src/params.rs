@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::error::{Error, Result};
-use crate::provenance::{Param, RawParam, Unit};
+use crate::provenance::{Param, Provenance, RawParam, Status, Unit};
 
 /// How the verification time of a scheme is known.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -43,6 +43,8 @@ pub struct Solana {
     pub ipv6_min_mtu_bytes: Param,
     pub network_headers_bytes: Param,
     pub sig_count_prefix_bytes: Param,
+    /// Largest signature count the one-byte prefix can encode.
+    pub sig_count_prefix_max_signatures: Param,
     pub transfer_message_bytes: Param,
     pub fanout_factor_permille: Param,
     pub coding_overhead_permille: Param,
@@ -151,6 +153,7 @@ struct RawLimits {
 #[serde(deny_unknown_fields)]
 struct RawTx {
     sig_count_prefix_bytes: RawParam,
+    sig_count_prefix_max_signatures: RawParam,
     transfer_message_bytes: RawParam,
 }
 
@@ -199,11 +202,37 @@ struct RawAggregation {
     verify: Option<RawPoint>,
 }
 
+/// A `RawParam` with a signer count. Fields are repeated rather than
+/// flattened so that unknown keys stay rejected.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawPoint {
     signers: u64,
-    #[serde(flatten)]
-    param: RawParam,
+    value: u64,
+    unit: Unit,
+    provenance: Provenance,
+    source: Option<String>,
+    retrieved: String,
+    status: Status,
+    note: Option<String>,
+}
+
+impl RawPoint {
+    fn validate(self, id: &str, unit: Unit) -> Result<Point> {
+        let raw = RawParam {
+            value: self.value,
+            unit: self.unit,
+            provenance: self.provenance,
+            source: self.source,
+            retrieved: self.retrieved,
+            status: self.status,
+            note: self.note,
+        };
+        Ok(Point {
+            signers: self.signers,
+            param: raw.validate(id, unit)?,
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -292,6 +321,7 @@ impl ParamSet {
             &so.ipv6_min_mtu_bytes,
             &so.network_headers_bytes,
             &so.sig_count_prefix_bytes,
+            &so.sig_count_prefix_max_signatures,
             &so.transfer_message_bytes,
             &so.fanout_factor_permille,
             &so.coding_overhead_permille,
@@ -396,6 +426,10 @@ fn load_solana(text: &str) -> Result<Solana> {
             .tx
             .sig_count_prefix_bytes
             .validate("solana.tx.sig_count_prefix_bytes", b)?,
+        sig_count_prefix_max_signatures: r
+            .tx
+            .sig_count_prefix_max_signatures
+            .validate("solana.tx.sig_count_prefix_max_signatures", Unit::Count)?,
         transfer_message_bytes: r
             .tx
             .transfer_message_bytes
@@ -428,7 +462,7 @@ fn load_consensus(text: &str) -> Result<Consensus> {
     if quorum_denominator.value == 0 || quorum_numerator.value >= quorum_denominator.value {
         return Err(invalid(
             "consensus.quorum",
-            "the quorum fraction must satisfy 0 <= numerator < denominator",
+            "the quorum fraction must satisfy numerator < denominator, with denominator > 0",
         ));
     }
     let mut aggregations = BTreeMap::new();
@@ -437,10 +471,7 @@ fn load_consensus(text: &str) -> Result<Consensus> {
         let mut points = Vec::with_capacity(a.points.len());
         for p in a.points {
             let pid = format!("{base}.points.{}", p.signers);
-            points.push(Point {
-                signers: p.signers,
-                param: p.param.validate(&pid, Unit::Bytes)?,
-            });
+            points.push(p.validate(&pid, Unit::Bytes)?);
         }
         if points.is_empty() {
             return Err(invalid(&base, "at least one published point is required"));
@@ -456,12 +487,7 @@ fn load_consensus(text: &str) -> Result<Consensus> {
             ));
         }
         let verify = match a.verify {
-            Some(v) => Some(Point {
-                signers: v.signers,
-                param: v
-                    .param
-                    .validate(&format!("{base}.verify"), Unit::Nanoseconds)?,
-            }),
+            Some(v) => Some(v.validate(&format!("{base}.verify"), Unit::Nanoseconds)?),
             None => None,
         };
         aggregations.insert(
@@ -510,6 +536,11 @@ fn load_hardware(text: &str) -> Result<BTreeMap<String, HardwareProfile>> {
                 .validate(&pid("ledger_disk_bytes"), Unit::Bytes)?,
             id: id.clone(),
         };
+        for share in [&profile.cpu_share_permille, &profile.link_share_permille] {
+            if share.value > 1000 {
+                return Err(invalid(&share.id, "a share cannot exceed 1000 per mille"));
+            }
+        }
         out.insert(id, profile);
     }
     Ok(out)
@@ -519,6 +550,20 @@ fn load_hardware(text: &str) -> Result<BTreeMap<String, HardwareProfile>> {
 mod tests {
     use super::*;
     use crate::provenance::{Provenance, Status};
+
+    #[test]
+    fn misspelled_optional_field_is_refused() {
+        let broken = HARDWARE.replacen("note = ", "nota = ", 1);
+        assert!(ParamSet::from_toml(SCHEMES, SOLANA, CONSENSUS, &broken).is_err());
+        let broken = CONSENSUS.replacen("signers = 4096", "signers = 4096\ntypo = 1", 1);
+        assert!(ParamSet::from_toml(SCHEMES, SOLANA, &broken, HARDWARE).is_err());
+    }
+
+    #[test]
+    fn share_above_one_is_refused() {
+        let broken = HARDWARE.replacen("value = 250", "value = 1250", 1);
+        assert!(ParamSet::from_toml(SCHEMES, SOLANA, CONSENSUS, &broken).is_err());
+    }
 
     const SCHEMES: &str = include_str!("../../../params/schemes.toml");
     const SOLANA: &str = include_str!("../../../params/solana.toml");
