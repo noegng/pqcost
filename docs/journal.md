@@ -131,3 +131,18 @@ Non relu par le `verifier` (accès refusé ou PDF illisible dans son environneme
 - Aucun changement du modèle ni des paramètres.
 
 **Décision de Noé (même jour)** : intégrer au modèle le **coût de migration des comptes** (PRD §7, FR-07), livré au palier 1 pour que la vue FR-15 chiffre le prototype de migration d'Anza. L'authentification des shreds reste hors du modèle pour l'instant.
+
+## 2026-11-14 — Palier 1, étapes 1 et 2 (en cours)
+
+### Étape 1 : coût de migration des comptes (FR-07)
+
+- Module `migration.rs`, point d'entrée séparé `migration_json` (API v1 de `evaluate` inchangée).
+- Nouveaux paramètres (`params/solana.toml`, section `migration`), tous `to_verify` : taille de la preuve d'Anza (~400 kB, `paper`), temps de production (~55 ms, `paper` ; ce n'est pas un temps de vérification), partie fixe d'une transaction de morceau (150 o, `assumption`).
+- Aucun temps de vérification publié : charge CPU `null`, `cpu_complete = false`.
+
+### Étape 2 : état des protocoles structuré (FR-18)
+
+- `params/protocol_state.toml` (18 mesures, 4 showcases), dérivé de `docs/etat-des-lieux.md` sans changer aucun statut : `read` exige une source avec URL https, `to_verify` admet une source nommée sans URL (presse secondaire).
+- Les mesures sur Ethereum et Bitcoin citées par Anza restent `to_verify` : Anza n'est pas leur source primaire.
+- Les showcases sont des requêtes figées du modèle, évaluées au chargement par `pqcost-core` (`state_json`). Un showcase qui ne s'exécute pas, un pointeur absent, une clé de remplacement inconnue ou un showcase orphelin sont refusés. Les entrées (TPS, `n` = 1000, 1 million de comptes) sont des valeurs d'illustration, signalées comme telles.
+- Constat apporté par les showcases : avec des morceaux signés en Falcon-512 ou en ML-DSA-44 (clé portée), la migration est **impossible sous 1232 o** (la partie fixe remplit le paquet) ; sous 4096 o, il faut 169 transactions par compte avec Falcon-512, et 1885 avec ML-DSA-44.

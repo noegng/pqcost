@@ -12,6 +12,7 @@ use crate::migration::{MigrationInput, MigrationResult, migration};
 use crate::params::ParamSet;
 use crate::qc::{QcResult, QcSpec, qc_size};
 use crate::saturation::{HardwareSpec, Saturation, resolve_hardware, saturation};
+use crate::state::ProtocolState;
 use crate::throughput::{Bandwidth, Cpu, Ledger, bandwidth, cpu, ledger};
 use crate::tx::{TxInput, TxResult, tx_size};
 
@@ -88,6 +89,14 @@ fn embedded() -> Result<&'static ParamSet> {
         .map_err(Clone::clone)
 }
 
+fn embedded_state() -> Result<&'static ProtocolState> {
+    static STATE: OnceLock<Result<ProtocolState>> = OnceLock::new();
+    STATE
+        .get_or_init(|| embedded().and_then(ProtocolState::embedded))
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
 #[derive(Serialize)]
 struct ErrorBody {
     kind: &'static str,
@@ -112,6 +121,7 @@ fn kind(e: &Error) -> &'static str {
         | Error::UnknownProof(_)
         | Error::UnknownProfile(_) => "unknown_id",
         Error::FamilyMismatch { .. } | Error::InvalidInput(_) => "invalid_input",
+        Error::StateInvalid { .. } => "state",
         Error::Overflow(_) => "overflow",
         Error::Request(_) => "request",
     }
@@ -159,6 +169,12 @@ pub fn migration_json(request: &str) -> String {
             serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
         evaluate_migration(params, &req)
     }))
+}
+
+/// State of the protocols (FR-15 to FR-18): measures with their sources and
+/// status, and the showcases already evaluated by the model.
+pub fn state_json() -> String {
+    respond(embedded_state())
 }
 
 /// All parameters with their provenance, for the dashboard's selectors,
@@ -262,6 +278,25 @@ mod tests {
         assert_eq!(call(&r)["ok"], false);
         r["qc"] = json!({"family": "bls", "encoding": "compressed"});
         assert_eq!(call(&r)["result"]["qc"]["total_bytes"], 221);
+    }
+
+    #[test]
+    fn state_lists_measures_and_evaluated_showcases() {
+        let out: Value = serde_json::from_str(&state_json()).unwrap();
+        assert_eq!(out["ok"], true);
+        let r = &out["result"];
+        let v1 = r["measures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == "solana-v1-tx-4096")
+            .unwrap();
+        assert_eq!(v1["level"], "production");
+        assert_eq!(v1["status"], "read");
+        assert_eq!(v1["since"], "2026-09-15");
+        let qc = &r["showcases"]["quorum-certificate"]["variants"];
+        assert_eq!(qc[0]["result"]["qc"]["total_bytes"], 221);
+        assert_eq!(qc[2]["result"]["qc"]["total_bytes"], 444_347);
     }
 
     #[test]

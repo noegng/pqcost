@@ -36,6 +36,10 @@ pub enum Error {
     #[error("invalid input: {0}")]
     InvalidInput(String),
 
+    /// An entry of `params/protocol_state.toml` breaks a rule.
+    #[error("protocol state entry `{id}` rejected: {reason}")]
+    StateInvalid { id: String, reason: String },
+
     #[error("integer overflow while computing {0}")]
     Overflow(&'static str),
 

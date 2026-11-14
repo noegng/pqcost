@@ -14,12 +14,13 @@ pub mod params;
 pub mod provenance;
 pub mod qc;
 pub mod saturation;
+pub mod state;
 pub mod throughput;
 pub mod tx;
 
 pub use api::{
     API_VERSION, Evaluation, MigrationRequest, Request, catalog_json, evaluate, evaluate_json,
-    evaluate_migration, migration_json,
+    evaluate_migration, migration_json, state_json,
 };
 pub use error::{Error, Result};
 pub use params::ParamSet;

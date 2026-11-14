@@ -2,6 +2,8 @@
 
 > Relevé du 2026-11-14. Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
 >
+> **Version structurée** : `params/protocol_state.toml`, lue et validée par `pqcost-core`, alimente la page d'accueil du dashboard. Toute modification de ce document doit y être reportée (et inversement), avec le même statut.
+>
 > Règle de provenance, comme pour `params/` : chaque affirmation renvoie à une source et porte un statut. **lu** = passage relu dans la source primaire à la date du relevé ; **à vérifier** = connu par une source secondaire ou de mémoire, à confirmer avant toute citation.
 
 ## 1. Vue d'ensemble

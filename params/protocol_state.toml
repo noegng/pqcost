@@ -1,0 +1,366 @@
+# État des protocoles : source structurée de la page d'accueil (PRD FR-15 à FR-18).
+#
+# Dérivé de docs/etat-des-lieux.md, qui reste le texte d'analyse. Même
+# discipline que les autres fichiers de params/ :
+#   status = "read"      : passage relu dans la source primaire à `retrieved` ;
+#                          exige au moins une source avec URL https.
+#   status = "to_verify" : connu par une source secondaire ; une source sans
+#                          URL est admise, mais elle doit être nommée.
+# Aucun chiffre ici : les chiffres viennent des `showcase`, évalués par
+# pqcost-core à partir de params/.
+#
+# Niveaux : production | implemented | proposed | research
+# Surfaces : accounts | propagation | consensus | programs | standards
+# Dates (`since`) : AAAA-MM-JJ ou AAAA-MM.
+
+[meta]
+retrieved = "2026-11-14"
+survey = "docs/etat-des-lieux.md"
+
+# ---- Solana ----------------------------------------------------------------
+
+[[measure]]
+id = "solana-v1-tx-4096"
+chain = "solana"
+surface = "accounts"
+level = "production"
+title = "Transactions v1 de 4096 o (SIMD-0296 / SIMD-0385)"
+summary = "Seule mesure de niveau protocole déjà active. Elle ne rend rien résistant : elle fait de la place pour une signature post-quantique."
+since = "2026-09-15"
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Solana, « Larger Transaction Sizes »", url = "https://solana.com/upgrades/larger-transaction-sizes" }]
+showcases = ["tx-limits"]
+
+[[measure]]
+id = "solana-winternitz-vault"
+chain = "solana"
+surface = "accounts"
+level = "production"
+title = "Coffre Winternitz (Blueshift)"
+summary = "Signatures à usage unique à base de hachage pour une garde à froid, optionnelle et sans changement de protocole. En service depuis « plus de deux ans » en avril 2026."
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Solana Foundation, « quantum readiness » (2026-04-27)", url = "https://solana.com/news/quantum-readiness" }]
+
+[[measure]]
+id = "solana-falcon-clients"
+chain = "solana"
+surface = "accounts"
+level = "implemented"
+title = "Vérification Falcon dans les clients Anza et Firedancer"
+summary = "Implémentations initiales publiées sur les deux dépôts, arrivées indépendamment au même choix. Non activées. L'attente d'audit de Firedancer n'est rapportée que par une source secondaire."
+status = "read"
+retrieved = "2026-11-14"
+sources = [
+  { label = "Solana Foundation, « quantum readiness » (2026-04-27)", url = "https://solana.com/news/quantum-readiness" },
+  { label = "Jump Crypto, « Quantum Migration Paths for Solana » (audit : à vérifier)", url = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana" },
+]
+showcases = ["tx-limits", "key-transport"]
+
+[[measure]]
+id = "solana-account-migration-prototype"
+chain = "solana"
+surface = "accounts"
+level = "implemented"
+title = "Prototype de migration des comptes (Anza)"
+summary = "Preuve post-quantique de connaissance de la graine Ed25519, qui lie le compte à une nouvelle clé PQ sans changer d'adresse. Reste utilisable après l'arrivée d'un ordinateur quantique si la signature Ed25519 a été désactivée."
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+showcases = ["account-migration", "key-transport"]
+
+[[measure]]
+id = "solana-falcon-syscall"
+chain = "solana"
+surface = "programs"
+level = "proposed"
+title = "Syscall de vérification Falcon dans le runtime"
+summary = "Proposition SIMD. Numéro incertain : SIMD-0461 selon le PRD, SIMD-0416 selon la presse."
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire (KuCoin, Cointelegraph, BlockEden)" }]
+
+[[measure]]
+id = "solana-three-phase-roadmap"
+chain = "solana"
+surface = "accounts"
+level = "proposed"
+title = "Feuille de route en trois phases"
+summary = "(1) recherche sur Falcon et ses alternatives ; (2) si la menace devient crédible, schéma PQ pour les nouveaux portefeuilles ; (3) migration des portefeuilles existants. Aucune date : « no change is required today or likely anytime soon »."
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Solana Foundation, « quantum readiness » (2026-04-27)", url = "https://solana.com/news/quantum-readiness" }]
+showcases = ["account-migration"]
+
+[[measure]]
+id = "solana-quantumglow"
+chain = "solana"
+surface = "consensus"
+level = "proposed"
+title = "Quantumglow : variante post-quantique d'Alpenglow"
+summary = "Proposition de recherche d'Anza (juillet 2026), connue par la presse."
+since = "2026-07"
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire (Solana Compass, Crypto Briefing)" }]
+showcases = ["quorum-certificate"]
+
+[[measure]]
+id = "solana-consensus-aggregation"
+chain = "solana"
+surface = "consensus"
+level = "research"
+title = "Agrégation post-quantique des votes d'Alpenglow"
+summary = "Alpenglow repose sur BLS. Anza cite deux pistes sans en retenir une : leanXMSS agrégé par SNARK, et Falcon agrégé par LaBRADOR, dont l'analyse de sécurité n'est « pas entièrement résolue ». Chez Solana, la latence de preuve compte plus que la bande passante."
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+showcases = ["quorum-certificate"]
+
+[[measure]]
+id = "solana-shred-authentication"
+chain = "solana"
+surface = "propagation"
+level = "research"
+title = "Authentification des shreds (Turbine / Rotor)"
+summary = "Surface exposée identifiée par Anza (inondation de shreds invalides). Aucune mesure relevée. Pas encore couverte par le modèle."
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+
+# ---- Normes ----------------------------------------------------------------
+
+[[measure]]
+id = "nist-fips-204"
+chain = "nist"
+surface = "standards"
+level = "production"
+title = "FIPS 204 (ML-DSA), norme finale"
+summary = "Tailles ML-DSA-44/65/87 relues dans la table 2."
+status = "read"
+retrieved = "2026-11-13"
+sources = [{ label = "NIST FIPS 204", url = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf" }]
+
+[[measure]]
+id = "nist-fips-205"
+chain = "nist"
+surface = "standards"
+level = "production"
+title = "FIPS 205 (SLH-DSA), norme finale"
+summary = "Tailles SLH-DSA-128s relues dans la table 2."
+status = "read"
+retrieved = "2026-11-13"
+sources = [{ label = "NIST FIPS 205", url = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf" }]
+
+[[measure]]
+id = "nist-fips-206"
+chain = "nist"
+surface = "standards"
+level = "proposed"
+title = "FIPS 206 (FN-DSA / Falcon), brouillon"
+summary = "Brouillon en avril 2026 ; publication non confirmée à la date du relevé. Le schéma retenu par les deux clients Solana n'est donc pas encore une norme finale."
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza (état en avril 2026)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+
+# ---- Autres chaînes (sources secondaires uniquement) -----------------------
+
+[[measure]]
+id = "algorand-falcon"
+chain = "algorand"
+surface = "accounts"
+level = "production"
+title = "Transaction signée Falcon sur mainnet ; preuves d'état signées Falcon"
+summary = "Rapporté par la presse, à confirmer contre l'annonce d'Algorand."
+since = "2025-11"
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire" }]
+
+[[measure]]
+id = "near-pq-keys"
+chain = "near"
+surface = "accounts"
+level = "production"
+title = "Clés post-quantiques (réseaux euclidiens) sur mainnet"
+summary = "Rapporté par la presse, à confirmer contre l'annonce de NEAR."
+since = "2026-07-20"
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire" }]
+
+[[measure]]
+id = "liquid-shrincs"
+chain = "liquid"
+surface = "accounts"
+level = "production"
+title = "Premières transactions à signature PQ à base de hachage (SHRINCS)"
+summary = "Sidechain Bitcoin de Blockstream. Rapporté par la presse, à confirmer."
+since = "2026-03"
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire" }]
+
+[[measure]]
+id = "sui-pq-testnet"
+chain = "sui"
+surface = "accounts"
+level = "implemented"
+title = "Signatures post-quantiques sur testnet"
+summary = "Testnet seulement. Rapporté par la presse, à confirmer."
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Presse secondaire" }]
+
+[[measure]]
+id = "ethereum-leanxmss"
+chain = "ethereum"
+surface = "consensus"
+level = "research"
+title = "leanXMSS agrégé par SNARK pour le consensus"
+summary = "Cité par Anza ; EIP-8141 visé pour une prochaine fourche (à vérifier). Source primaire d'Ethereum non relue."
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza (citation)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+showcases = ["quorum-certificate"]
+
+[[measure]]
+id = "bitcoin-bip-361"
+chain = "bitcoin"
+surface = "accounts"
+level = "proposed"
+title = "BIP-361 : sort des comptes non migrés"
+summary = "Débat cité par Anza. Source primaire non relue."
+status = "to_verify"
+retrieved = "2026-11-14"
+sources = [{ label = "Anza (citation)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+showcases = ["account-migration"]
+
+# ---- Showcases : chiffres du modèle reliés aux mesures (FR-16, FR-17) ------
+#
+# `base` est une requête du cœur sans `api_version` (ajoutée par le cœur).
+# Chaque `variant.replace` remplace des clés de premier niveau de `base`.
+# `highlight` : pointeurs JSON des champs à mettre en avant, résolus dans
+# chaque variante. Les entrées (TPS, n, nombre de comptes) sont des valeurs
+# d'illustration saisies, pas des paramètres : l'UI le dit.
+
+[showcase.tx-limits]
+kind = "evaluate"
+title = "Avant / après : la limite de 1232 o puis de 4096 o"
+question = "Une transaction signée en post-quantique tient-elle dans un paquet ?"
+highlight = ["/tx/total_bytes", "/tx/legacy/fits", "/tx/legacy/margin_bytes", "/tx/v1/fits", "/tx/v1/margin_bytes"]
+
+[showcase.tx-limits.base]
+tps = 3000
+retention_days = 2
+validators = 1000
+qc = { family = "individual", scheme = "falcon-512" }
+hardware = { profile = "reference" }
+tx = { signers = 1, signature = [{ scheme = "ed25519" }] }
+
+[[showcase.tx-limits.variant]]
+label = "Ed25519 (aujourd'hui)"
+replace = {}
+
+[[showcase.tx-limits.variant]]
+label = "Falcon-512, clé portée"
+replace = { tx = { signers = 1, signature = [{ scheme = "falcon-512", pk = "carried" }] } }
+
+[[showcase.tx-limits.variant]]
+label = "ML-DSA-44, clé portée"
+replace = { tx = { signers = 1, signature = [{ scheme = "ml-dsa-44", pk = "carried" }] } }
+
+[showcase.key-transport]
+kind = "evaluate"
+title = "Avant / après : clé publique portée puis enregistrée"
+question = "Que gagne-t-on à lier une fois la clé PQ au compte, comme dans la stratégie de migration d'Anza ?"
+highlight = ["/tx/total_bytes", "/tx/legacy/fits", "/ledger/bytes", "/saturation/disk/max_tps"]
+
+[showcase.key-transport.base]
+tps = 3000
+retention_days = 2
+validators = 1000
+qc = { family = "individual", scheme = "falcon-512" }
+hardware = { profile = "reference" }
+tx = { signers = 1, signature = [{ scheme = "falcon-512", pk = "carried" }] }
+
+[[showcase.key-transport.variant]]
+label = "Falcon-512, clé portée"
+replace = {}
+
+[[showcase.key-transport.variant]]
+label = "Falcon-512, clé enregistrée"
+replace = { tx = { signers = 1, signature = [{ scheme = "falcon-512", pk = "registered" }] } }
+
+[[showcase.key-transport.variant]]
+label = "ML-DSA-44, clé portée"
+replace = { tx = { signers = 1, signature = [{ scheme = "ml-dsa-44", pk = "carried" }] } }
+
+[[showcase.key-transport.variant]]
+label = "ML-DSA-44, clé enregistrée"
+replace = { tx = { signers = 1, signature = [{ scheme = "ml-dsa-44", pk = "registered" }] } }
+
+[showcase.quorum-certificate]
+kind = "evaluate"
+title = "Avant / après : certificat de quorum BLS puis post-quantique"
+question = "Combien pèse un certificat de quorum sans l'agrégation BLS, à n = 1000 validateurs (valeur d'illustration) ?"
+highlight = ["/qc/total_bytes", "/qc/basis"]
+
+[showcase.quorum-certificate.base]
+tps = 3000
+retention_days = 2
+validators = 1000
+hardware = { profile = "reference" }
+tx = { signers = 1, signature = [{ scheme = "ed25519" }] }
+qc = { family = "bls", encoding = "compressed" }
+
+[[showcase.quorum-certificate.variant]]
+label = "BLS, encodage compressé (aujourd'hui)"
+replace = {}
+
+[[showcase.quorum-certificate.variant]]
+label = "BLS, encodage non compressé (aujourd'hui)"
+replace = { qc = { family = "bls", encoding = "uncompressed" } }
+
+[[showcase.quorum-certificate.variant]]
+label = "Falcon-512, signatures individuelles"
+replace = { qc = { family = "individual", scheme = "falcon-512" } }
+
+[[showcase.quorum-certificate.variant]]
+label = "ML-DSA-44, signatures individuelles"
+replace = { qc = { family = "individual", scheme = "ml-dsa-44" } }
+
+[[showcase.quorum-certificate.variant]]
+label = "Falcon + preuve Aerie (sel partagé)"
+replace = { qc = { family = "proof", construction = "aerie-shared-salt" } }
+
+[[showcase.quorum-certificate.variant]]
+label = "XMSS agrégé par leanVM"
+replace = { qc = { family = "proof", construction = "leanvm-xmss" } }
+
+[showcase.account-migration]
+kind = "migration"
+title = "Coût de la migration des comptes avec la preuve d'Anza"
+question = "Combien de transactions, d'octets et de temps pour migrer 1 million de comptes (valeur d'illustration), avec 10 % du débit réservés ?"
+highlight = ["/payload_bytes_per_account", "/legacy/txs_per_account", "/v1/txs_per_account", "/legacy/duration_s", "/v1/duration_s", "/v1/ledger_bytes", "/cpu_complete"]
+
+[showcase.account-migration.base]
+proof = "anza-seed-proof"
+target_scheme = "falcon-512"
+chunk_signature = [{ scheme = "ed25519" }]
+accounts = 1000000
+tps = 3000
+reserved_share_permille = 100
+
+[[showcase.account-migration.variant]]
+label = "Vers Falcon-512, morceaux payés en Ed25519"
+replace = {}
+
+[[showcase.account-migration.variant]]
+label = "Vers Falcon-512, morceaux signés en Falcon-512"
+replace = { chunk_signature = [{ scheme = "falcon-512", pk = "carried" }] }
+
+[[showcase.account-migration.variant]]
+label = "Vers ML-DSA-44, morceaux signés en ML-DSA-44"
+replace = { target_scheme = "ml-dsa-44", chunk_signature = [{ scheme = "ml-dsa-44", pk = "carried" }] }
