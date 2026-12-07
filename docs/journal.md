@@ -424,3 +424,44 @@ Sur `ecole` :
 - Tests : les fixtures Rust visent des entrées Solana ; un test web garantit qu'aucune autre chaîne ne revient dans les données.
 - `docs/etat-des-lieux.md` garde l'analyse complète : c'est un document de travail, non affiché.
 - Les certificats de quorum (sujet A du PRD v0.1) restent dans le modèle et l'explorateur : ils font partie du périmètre de départ.
+## 2026-12-07 — Palier 4 : rejeu Solana
+
+Plan validé par Noé (`docs/plan-palier-4.md`) : RPC public sans clé, 300 blocs répartis sur la dernière epoch complète. Branche `palier-4-solana-replay`, partie de la base commune et destinée à `main` et à `ecole`.
+
+### Modèle
+- `pqcost-core::replay` : pour chaque variante de signature, part des transactions réelles au-dessus de 1232 et 4096 o (votes inclus et exclus) et quantiles de taille. Chaque entrée de l'histogramme passe par `tx_size` : aucune formule de taille propre au rejeu. API `replay_json`, binding WASM `replay`.
+- Format v1 (SIMD-0385) : signatures en fin de transaction, sans préfixe de comptage. Nouveau paramètre `solana.tx.v1_sig_count_prefix_bytes = 0` (`spec`, `verified`, SIMD-0385@6cc1753 l. 54-71, constaté sur un bloc réel) et champ optionnel `version` de `TxInput` (défaut legacy : rien ne change pour les appels existants). La migration des comptes garde le préfixe d'un octet pour ses deux limites (surestimation d'un octet en v1, sans effet sur le nombre de transactions à l'arrondi près).
+
+### Collecteur `solana-replay`
+- Décodeur maison des formats legacy, v0 et v1, testé sur trois transactions réelles de l'epoch 1107 dont les valeurs ont été relues indépendamment (`encoding: json`). Pas de SDK Solana.
+- Lecture seule : `getEpochSchedule`, `getEpochInfo`, `getBlock` ; une requête toutes les 3 s, pauses doublées sur HTTP 429.
+- Dépendances ajoutées, épinglées, binaire seulement (jamais dans `pqcost-core` ni le WASM) :
+  - `ureq =3.6.0` : client HTTP bloquant ; son TLS (`rustls`) s'appuie sur `aws-lc-rs`, donc du code C, limité au binaire ; suffit pour des appels séquentiels lents.
+  - `base64 =0.23.1` : décodage des transactions renvoyées par `getBlock`.
+  - `anyhow =1.0.105` : erreurs du binaire (CLAUDE.md §4).
+
+### Premiers constats sur un bloc (epoch 1107, avant la collecte)
+- 160 transactions sur 358 au format v1 ; certaines dépassent déjà 1232 o (2451 o).
+- Aucune transaction de vote dans le bloc : cohérent avec Alpenglow, qui sort les votes des blocs. Le rejeu le mesurera sur tout l'échantillon ; l'affirmation « Alpenglow actif sur mainnet » de l'état des lieux reste `to_verify` tant qu'une source primaire ne l'a pas confirmée.
+
+### Collecte et résultats (2026-12-07)
+- `data/replay/2026-12-07-epoch-1107.json` : epoch 1107 (slots 478 224 000 à 478 655 999), 300 slots demandés, 299 blocs lus (4 slots vides ; un intervalle sans bloc sur 4 slots consécutifs), 117 531 transactions, 4 862 entrées d'histogramme, aucune transaction non décodée, aucune erreur 429. Collecteur au commit 97725ef, rustc 1.99.1. Fichier de 630 Ko (39 Ko compressés dans le bundle).
+- Formats : legacy 22,4 %, v0 27,0 %, v1 50,5 %. Signatures : 1 pour 94,6 %, 2 pour 4,6 %, jusqu'à 12. Transferts simples : 1,4 %. **Aucune transaction de vote** dans les 299 blocs (constat ; l'explication par Alpenglow reste à sourcer).
+- Ed25519 (contrôle) : 20,0 % des transactions dépassent déjà 1232 o (elles sont en v1), aucune ne dépasse 4096 o (maximum observé : 4096 o exactement). Médiane 905 o.
+- RQ2, part au-delà de 1232 o / de 4096 o :
+  - Falcon-512, clé enregistrée : 69,6 % / 0,2 % (médiane 1540 o) ;
+  - Falcon-512, clé portée : 100 % / 4,1 % ;
+  - ML-DSA-44, clé enregistrée : 100 % / 18,4 % ;
+  - ML-DSA-44, clé portée : 100 % / 76,3 %.
+- Lecture : avec Falcon-512 et un registre de clés (la piste d'Anza), presque toutes les transactions actuelles tiendraient dans le format v1 de 4096 o, mais plus des deux tiers ne tiendraient plus en 1232 o. ML-DSA-44 exclurait près d'une transaction sur cinq même avec un registre.
+- Affichage : section « Données réelles » de l'accueil (tableau par variante, badge `measured`) et phrase dans la réponse Solana.
+
+### Passage du `verifier` (2026-12-07)
+Verdict : **OK avec réserves, fusionnable.** Calcul, décodage (relu contre SIMD-0385), données et commandes confirmés ; les chiffres de RQ2 recalculés indépendamment en Python concordent au dixième ; un bloc relu sur le RPC (slot 478 224 720 : 354 transactions, aucun vote) concorde. Réserves traitées :
+- R1 : le format v1 n'a pas de tables d'adresses (SIMD-0385 l. 194-195). Une transaction v0 (27 % de l'échantillon) passée en v1 devrait écrire ses adresses en entier : les parts au-delà de 4096 o sont des **minimums**. Dit dans l'interface et ici. Le nombre d'adresses prises dans des tables n'est pas collecté : à ajouter au collecteur si l'on veut chiffrer cet effet.
+- R2 : les parts de la répartition (formats, signatures, catégories) viennent désormais du cœur (`permyriad` de chaque `Share`) ; seule la somme d'affichage de la longue traîne reste en TypeScript. Chaque ligne chiffrée de la liste porte son badge `measured`, et `check-rendered` la contrôle. L'étiquette `measured` de l'échantillon est encore ajoutée côté TypeScript (`replayTrace`) : le cœur ne la porte pas dans sa trace.
+- R3 : `blocks_skipped` compte les slots essayés sans bloc (sautés, ou indisponibles au RPC), pas des intervalles : commentaire corrigé.
+- R4 : `ureq` tire `aws-lc-rs` (code C) pour TLS, limité au binaire : phrase corrigée ci-dessus.
+- R5 : écart avec le plan : la section « données réelles » est sur l'accueil, pas dans l'explorateur, parce qu'elle répond à la question principale du site. `without_votes` est calculé mais non affiché (aucun vote dans l'échantillon).
+- R6 : la note du paramètre v1 cite aussi SIMD-0385 l. 186-192.
+- R7 : `collector_commit` porte le suffixe `-dirty` si `crates/` a des modifications non commitées au moment de la collecte.

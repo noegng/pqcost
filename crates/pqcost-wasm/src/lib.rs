@@ -24,6 +24,12 @@ pub fn migration(request: &str) -> String {
     pqcost_core::migration_json(request)
 }
 
+/// Real Solana transactions replayed under other signatures (FR-42).
+#[wasm_bindgen]
+pub fn replay(request: &str) -> String {
+    pqcost_core::replay_json(request)
+}
+
 /// All parameters with their provenance.
 #[wasm_bindgen]
 pub fn catalog() -> String {
@@ -47,5 +53,6 @@ mod tests {
         assert!(state().contains("\"ok\":true"));
         assert!(evaluate("{}").contains("\"ok\":false"));
         assert!(migration("{}").contains("\"ok\":false"));
+        assert!(replay("{}").contains("\"ok\":false"));
     }
 }

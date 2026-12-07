@@ -29,6 +29,7 @@ fn params() -> ParamSet {
 
 fn input(scheme: &str, signers: u64, message: u64, carried: bool) -> TxInput {
     TxInput {
+        version: Default::default(),
         signers,
         message_bytes: Some(message),
         signature: vec![SigComponent {
@@ -258,7 +259,7 @@ proptest! {
         scheme in prop::sample::select(&SCHEMES[..]),
     ) {
         let p = params();
-        let i = TxInput { signers, message_bytes: Some(message), signature: vec![SigComponent { scheme: scheme.into(), pk: PkTransport::Carried }] };
+        let i = TxInput { version: Default::default(), signers, message_bytes: Some(message), signature: vec![SigComponent { scheme: scheme.into(), pk: PkTransport::Carried }] };
         if let Ok(tx) = tx_size(&p, &i) {
             let _ = bandwidth(&p, tps, &tx);
             let _ = ledger(&p, tps, days, &tx);
@@ -324,6 +325,67 @@ mod migration_props {
             let rh = migration(&p, &mig(target, "ed25519", accounts, high)).unwrap();
             prop_assert!(rh.v1.duration_s <= rl.v1.duration_s);
             prop_assert_eq!(rh.v1.total_bytes, rl.v1.total_bytes);
+        }
+    }
+}
+
+mod replay {
+    use super::*;
+    use pqcost_core::replay::{
+        Category, ReplayInput, ReplaySample, SAMPLE_FORMAT, SampleEntry, SampleMeta, TxVersion,
+        replay,
+    };
+
+    fn sample(entries: Vec<(u64, u64, u64)>) -> ReplaySample {
+        ReplaySample {
+            format: SAMPLE_FORMAT,
+            meta: SampleMeta {
+                rpc: "prop".into(),
+                epoch: 0,
+                first_slot: 0,
+                last_slot: 0,
+                sampling: "generated".into(),
+                blocks_requested: 1,
+                blocks_read: 1,
+                blocks_skipped: 0,
+                collected: "2026-12-07".into(),
+                collector_commit: "0".into(),
+                rustc: "prop".into(),
+            },
+            entries: entries
+                .into_iter()
+                .map(|(signatures, message_bytes, count)| SampleEntry {
+                    version: TxVersion::V0,
+                    category: Category::Other,
+                    signatures,
+                    message_bytes,
+                    count,
+                })
+                .collect(),
+        }
+    }
+
+    proptest! {
+        /// A larger signature never makes fewer transactions overflow, and
+        /// the quantiles never shrink.
+        #[test]
+        fn bigger_signatures_never_fit_better(
+            entries in proptest::collection::vec((1u64..8, 50u64..1200, 1u64..1000), 1..40),
+        ) {
+            let order = ["ed25519", "falcon-512", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87"];
+            let r = replay(&params(), &ReplayInput {
+                sample: sample(entries),
+                variants: order.iter().map(|s| vec![SigComponent { scheme: (*s).into(), pk: PkTransport::Registered }]).collect(),
+            }).unwrap();
+            for w in r.variants.windows(2) {
+                prop_assert!(w[0].all.over_legacy <= w[1].all.over_legacy);
+                prop_assert!(w[0].all.over_v1 <= w[1].all.over_v1);
+                prop_assert!(w[0].quantiles_bytes.iter().zip(&w[1].quantiles_bytes).all(|(a, b)| a <= b));
+            }
+            for v in &r.variants {
+                prop_assert!(v.quantiles_bytes.windows(2).all(|q| q[0] <= q[1]));
+                prop_assert!(v.all.over_v1 <= v.all.over_legacy);
+            }
         }
     }
 }

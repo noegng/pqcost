@@ -156,6 +156,7 @@ pub fn migration(params: &ParamSet, input: &MigrationInput) -> Result<MigrationR
     let chunk = tx_size(
         params,
         &TxInput {
+            version: Default::default(),
             signers: 1,
             message_bytes: Some(trace.using(&params.solana.migration.chunk_message_bytes)),
             signature: input.chunk_signature.clone(),
