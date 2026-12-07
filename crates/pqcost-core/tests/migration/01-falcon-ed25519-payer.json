@@ -15,7 +15,7 @@
       "reserved_share_permille": 100
     }
   },
-  "comment": "charge = 400000 + 897 = 400897 ; partie fixe = 1 + 64 + 150 = 215 ; v1 : 4096 - 215 = 3881 o utiles, 104 tx, 400897 + 104*215 = 423257 o/compte ; legacy : 1232 - 215 = 1017 o utiles, 395 tx, 400897 + 395*215 = 485822 o/compte ; 300 tx/s réservées.",
+  "comment": "charge = 400000 + 897 = 400897 ; partie fixe = 1 + 64 + 150 = 215 ; v1 : 4096 - 215 = 3881 o utiles, 104 tx, 400897 + 104*215 = 423257 o/compte ; legacy : 1232 - 215 = 1017 o utiles, 395 tx, 400897 + 395*215 = 485822 o/compte ; 300 tx/s réservées ; vérification 13 ms/compte (PR Anza), 1 M × 13 ms = 13 000 s de cœur.",
   "expect": {
     "/payload_bytes_per_account": 400897,
     "/proof_fits/legacy": false,
@@ -34,8 +34,9 @@
     "/legacy/total_txs": 395000000,
     "/legacy/total_bytes": 485822000000,
     "/legacy/duration_s": 1316667,
-    "/verify_ns_per_account": null,
-    "/cpu_complete": false,
+    "/verify_ns_per_account": 13000000,
+    "/verify_core_ns_total": 13000000000000,
+    "/cpu_complete": true,
     "/trace/to_verify": true
   }
 }

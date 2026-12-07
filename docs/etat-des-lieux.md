@@ -25,10 +25,10 @@ Le chiffre de 18 400 TPS est cité ici comme une affirmation d'Anza, pas comme u
 
 | Niveau | Solana | Ailleurs |
 |---|---|---|
-| **En production** | Transactions de 4096 o (format v1) ; coffre Winternitz (optionnel, applicatif) | Normes FIPS 204 et 205 finales ; Algorand (Falcon), NEAR (ML-DSA-65) ; Liquid (à vérifier) |
+| **En production** | Transactions de 4096 o (format v1) ; coffre Winternitz (optionnel, applicatif) | Normes FIPS 204 et 205 finales ; Algorand (Falcon), NEAR (ML-DSA-65) ; Liquid (deux transactions de démonstration SHRINCS) |
 | **Implémenté, non activé** | Vérification Falcon dans les clients Anza et Firedancer ; prototype de migration des comptes ; cluster prototype (Falcon-512 pour transactions, shreds et gossip, Ax pour les votes) | Sui : ML-DSA-65 sur testnet, version mainnet publiée |
-| **Proposé** | Feuille de route datée (31 mars 2027, fin 2027) ; registre de clés PQ ; syscall Falcon (SIMD, à vérifier) ; Quantumglow | FIPS 206 (FN-DSA) encore en brouillon ; EIP-8450 et échéance 2029 (Ethereum) ; BIP-361 (Bitcoin) |
-| **Recherche** | Agrégation post-quantique des votes | Falcon + LaBRADOR ; Aerie ; Lemur |
+| **Proposé** | Feuille de route datée (31 mars 2027, fin 2027) ; registre de clés PQ ; Quantumglow | FIPS 206 (FN-DSA) en préparation, pas encore de brouillon public ; EIP-8450 et échéance 2029 (Ethereum) ; BIP-361 (Bitcoin) |
+| **Recherche** | Agrégation post-quantique des votes ; syscall Falcon (SIMD-0461, fermé en juin 2026) | Falcon + LaBRADOR ; Aerie ; Lemur |
 
 Constat principal (2026-12-07) : sur le mainnet de Solana, **aucune signature post-quantique ne protège encore le protocole**. Mais depuis le 3 décembre, la migration a des dates, et un cluster prototype couvre déjà trois des quatre surfaces (comptes, propagation, consensus). Le constat du 14 novembre (« prépare la migration sans l'avoir commencée ») est donc dépassé côté prototype, pas côté mainnet.
 
@@ -67,7 +67,7 @@ Le prototype de migration a une propriété notable : il reste utilisable **apr�
 
 | Mesure | État | Source | Statut |
 |---|---|---|---|
-| **Syscall de vérification Falcon** dans le runtime | proposition SIMD ; numéro incertain : le PRD cite SIMD-0461, la presse SIMD-0416 | presse secondaire | **à vérifier** dans le dépôt des SIMD |
+| **Syscall de vérification Falcon** dans le runtime | SIMD-0461, ouverte le 2026-02-01 (precompile puis syscall), fermée sans fusion le 2026-06-17 : la vérification Falcon tourne déjà comme programme on-chain, Anza préfère des syscalls élémentaires. SIMD-0416 porte sur autre chose. | [PR 461](https://github.com/solana-foundation/solana-improvement-documents/pull/461) | lu |
 | **Feuille de route datée** (2026-12-03) : phase 1 « securing assets » au 31 mars 2027 ; phase 2, cryptographie du consensus remplacée fin 2027 ; registre de clés PQ | annoncée | [Anza](https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era) | lu |
 | ~~Feuille de route en trois phases sans date~~ (2026-04-27) : « no change is required today or likely anytime soon » | **dépassée** le 2026-12-03, gardée comme étape de la chronologie | [Solana Foundation](https://solana.com/news/quantum-readiness) | lu |
 | **Quantumglow** : variante post-quantique d'Alpenglow | proposée par Anza le 2026-07-30 | [Anza](https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era), [index du blog](https://www.anza.xyz/blog) | lu |
@@ -85,7 +85,7 @@ Le prototype de migration a une propriété notable : il reste utilisable **apr�
 |---|---|---|---|---|
 | FIPS 204 | ML-DSA | finale | [NIST](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf) | lu |
 | FIPS 205 | SLH-DSA | finale | [NIST](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf) | lu |
-| FIPS 206 | FN-DSA (Falcon) | brouillon en avril 2026 ; aucune publication finale trouvée au 2026-12-07 | [Anza](https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary) | lu pour avril 2026, **à vérifier** pour l'état actuel |
+| FIPS 206 | FN-DSA (Falcon) | en préparation : ni brouillon public ni version finale au 2026-12-07 ; le 2026-09-28, le NIST annonce une procédure de signature unique en virgule fixe et « a draft (and eventually a final version) » | [NIST, pqc-forum](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ) | lu (absence de brouillon constatée par recherche, pas par une annonce) |
 
 Conséquence pour Solana : le schéma retenu par les deux clients n'est pas encore une norme finale, et ses tailles (897 / 666 o) peuvent encore changer.
 
@@ -97,10 +97,10 @@ Relu dans les sources primaires le 2026-12-07 sauf mention « à vérifier » (d
 |---|---|---|---|
 | Algorand | comptes Falcon par LogicSig (novembre 2025) puis natifs Falcon-1024 (v5.0.0, août 2026) ; les preuves d'état signées Falcon ne sont pas relues ici | production | lu |
 | NEAR | ML-DSA-65 (FIPS 204) stabilisé dans nearcore 2.13.0, vote à partir du 20 juillet 2026 | production | lu |
-| Liquid (sidechain Bitcoin, Blockstream) | premières transactions à signature PQ à base de hachage (SHRINCS, 324 o), mars 2026 | production | **à vérifier** |
+| Liquid (sidechain Bitcoin, Blockstream) | deux transactions de démonstration signées SHRINCS sur le réseau principal (2026-03-03), vérifiées par un contrat Simplicity, sans changement de consensus ; ancrage et signature des blocs restent classiques. Taille de signature (324 o selon la presse) non relue. | production | [lu](https://blog.blockstream.com/blockstream-research-demonstrates-quantum-resistant-transaction-signing-on-liquid-using-simplicity-smart-contracts/) |
 | Sui | ML-DSA-65 sur testnet (protocole 143) ; version mainnet publiée le 6 décembre, activation non constatée ; objectif T1 2027 | implémenté | lu |
 | Ethereum | EIP-8450 (registre leanXMSS, brouillon) ; échéance interne décembre 2029, 2028 proposé par J. Drake ; EIP-8141 non relu | proposé | lu (EIP-8141 à vérifier) |
-| Bitcoin | BIP-361 (sort des comptes non migrés) ; d'après la presse, section de déploiement retirée en attendant un schéma PQ consensuel | proposé | **à vérifier** |
+| Bitcoin | BIP-361 (brouillon, avril 2026) : abandon progressif des signatures ECDSA/Schnorr après l'arrivée d'un type de sortie PQ ; section de déploiement retirée pendant la relecture (« not actionable »), pas en décembre ni faute de schéma consensuel comme le disait la presse | proposé | [lu](https://github.com/bitcoin/bips/pull/1895) |
 
 Hedera écrivait en avril 2026 qu'aucun grand réseau n'avait achevé une migration complète vers des signatures post-quantiques (à vérifier).
 
@@ -116,9 +116,7 @@ Hedera écrivait en avril 2026 qu'aucun grand réseau n'avait achevé une migrat
 
 ## 6. À vérifier en priorité
 
-- Numéro et état du SIMD du syscall Falcon (0416 ou 0461) : absent du billet d'Anza du 3 décembre.
-- État de publication de FIPS 206.
 - Date d'activation d'Alpenglow sur mainnet (rapportée au 2026-10-21) ; tailles et sécurité d'Ax.
 - Billet de la Solana Foundation du 3 décembre (HTTP 429 au relevé) : liste des schémas des clés de secours (la presse cite Falcon-512, ML-DSA-44, SLH-DSA-128s).
 - Activation effective de ML-DSA-65 sur le mainnet de Sui (protocole 145).
-- Liquid (SHRINCS) et BIP-361 dans leurs sources primaires.
+- Taille de signature SHRINCS (fil Delving Bitcoin).

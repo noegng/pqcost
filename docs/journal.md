@@ -385,3 +385,30 @@ Deuxième retour de lecture transmis par Noé, et demande sur l'en-tête.
 - En-tête : les liens État des lieux, Chronologie et Chiffres, redondants avec le sommaire, sont retirés ; reste un bouton plein vers l'autre page (« Explorer le modèle → », ou « ← État des lieux » depuis l'explorateur).
 - Hero (même jour, demande de Noé) : ligne des compteurs (mesures, relues, étapes, échéances) retirée. L'image est cadrée plus haut sur ordinateur : dessinée sur 94 % de la hauteur du hero à partir du haut, elle se fond dans le crème en dessous, et l'espace sous le texte passe de 13 à 9 rem. Téléphones : cadrage inchangé, ancré en bas.
 - Hero, retouche : sur ordinateur, le hero fait la hauteur de l'écran sous l'en-tête, image ancrée en bas (le ciel vide est rogné en haut) : l'Acropole est entière à l'arrivée sur le site (vérifié à 1024×768, 1280×800, 1440×900). Une bande sombre à gauche garde le texte lisible au-dessus de la ville. Remplace le cadrage précédent.
+
+## 2026-12-07 — Rangement
+
+Décisions de Noé :
+- Licence MIT confirmée (fichier `LICENSE`) ; PRD §8 et §14 alignés. Le nom public du site (« Vers des blockchains post-quantiques ») est aussi reporté dans le §14.
+- Image du hero : pas d'attribution nominative à ajouter ; l'auteur l'a partagée en autorisant l'usage libre (voir l'entrée « Publication sur GitHub Pages »).
+- CLAUDE.md §1 : l'interface a une version anglaise ; tout texte affiché a son équivalent anglais.
+
+## 2026-12-07 — Vérification des paramètres `to_verify`
+
+Relecture des sources primaires par le `verifier` (paramètres Solana et ratios de vérification) :
+- `solana.tx.sig_count_prefix_bytes` (1), `sig_count_prefix_max_signatures` (127), `transfer_message_bytes` (150) : confirmés (source MDX de solana.com, short-vec d'anza-xyz/solana-sdk, décompte legacy détaillé), passés en `verified`.
+- Preuve de migration d'Anza : 400 kB et 55 ms confirmés (billet), passés en `verified` ; la PR anza-xyz/cryptography#10 publie aussi `verification_time_ms: 13`, ajouté comme `verify_ns` (13 ms, `paper`). Le coût CPU de la migration est maintenant connu (1 M comptes : 13 000 s de cœur). Valeur exacte de la PR (400 848 o) non retenue : on garde la valeur arrondie du billet.
+- Ratios Jump (Falcon 0,25×, ML-DSA-44 0,80×) : valeurs relues, méthode de mesure non décrite ; restent `to_verify` jusqu'au palier 2.
+- État des lieux, 4 affirmations relues dans leur source primaire, toutes passées en `read` :
+  - Syscall Falcon : c'est SIMD-0461 (SIMD-0416 est sans rapport), fermée sans fusion le 2026-06-17 ; niveau `proposed` → `research`.
+  - FIPS 206 : pas de brouillon public ni de version finale ; le NIST annonçait le 2026-09-28 un nouveau plan (signature en virgule fixe). Source NIST au lieu d'Anza.
+  - Liquid (SHRINCS) : confirmé (billet Blockstream du 2026-03-03), deux transactions de démonstration sur le réseau principal ; niveau `production` conservé, à revoir par Noé (démonstration plutôt qu'usage).
+  - BIP-361 : section de déploiement retirée en avril 2026 pendant la relecture, jugée « not actionable » ; la version de la presse (décembre, en attente d'un schéma consensuel) était fausse.
+  - Billet « quantum readiness » de la Solana Foundation : citations confirmées dans la copie d'archive du 2026-04-27.
+- `consensus.toml` :
+  - BLS 96 o (draft CFRG-05 §1.1) et 192 o (sérialisation ZCash, source changée) : `verified`. Ethereum et Alpenglow utilisent la variante à signature dans G2 (96 o compressée) ; le fork jito-solana construirait ses votes en 192 o (non confirmé dans Agave) : indice pour la question ouverte PRD §14.2.
+  - leanVM 338 et 176 KiB : `verified`, README épinglé au commit 44635ca ; les valeurs plus récentes (327 et 171 KiB dès 99df527) ne sont pas reprises.
+  - Chipmunk rectifié (728 000 o à 8192 signataires) : reste `to_verify`. Les transparents des auteurs donnent « >728 KB » à 2^20 signataires (borne inférieure), leur Preview Writeup >831 Ko : nombre de signataires et valeur à trancher par Noé après lecture du papier.
+  - Aerie (1 379 533 o et 67 584 o) : restent `to_verify` (valeurs dérivées du résumé ; corps de l'ePrint inaccessible, Cloudflare 403).
+- PRD §2.2 parle encore d'un « précompilé proposé (SIMD-0461) » : dépassé, la réalité l'emporte (proposition fermée).
+- `to_verify` restants : ratios Jump (2), hypothèses de matériel et de propagation (`assumption`, par nature), Chipmunk rectifié, Aerie (2), `verify_ns` d'Ed25519 (hypothèse, à remplacer par la mesure du palier 2).

@@ -71,14 +71,16 @@ try {
   check(tl.brokenLinks === 0, `chronologie : ${tl.brokenLinks} lien(s) « voir la mesure » sans cible`);
   // Deadlines after the survey date and steps before it: enforced by pqcost-core.
   check(tl.news > 0 && tl.news === tl.newsWithClaim, `accueil : ${tl.newsWithClaim}/${tl.news} cartes « ce qui a bougé » avec statut`);
+  // With a single chain there is no filter: then every step is Solana's.
   const filtered = evalJson(`(() => {
-    document.querySelector('.filter[data-chain=solana]').click();
+    const solana = document.querySelector('.filter[data-chain=solana]');
+    solana?.click();
     const visible = [...document.querySelectorAll('.timeline li.event')].filter(li => !li.hidden);
-    const r = { visible: visible.length, others: visible.filter(li => li.dataset.chain !== 'solana').length };
-    document.querySelector('.filter[data-chain=all]').click();
+    const r = { filter: solana !== null, visible: visible.length, others: visible.filter(li => li.dataset.chain !== 'solana').length };
+    document.querySelector('.filter[data-chain=all]')?.click();
     return JSON.stringify(r);
   })()`);
-  check(filtered.visible > 0 && filtered.others === 0, `chronologie : filtre Solana, ${filtered.visible} étapes, ${filtered.others} d'une autre chaîne`);
+  check(filtered.visible > 0 && filtered.others === 0, `chronologie : ${filtered.filter ? "filtre Solana" : "Solana seule, sans filtre"}, ${filtered.visible} étapes, ${filtered.others} d'une autre chaîne`);
 
   // Table of contents: one marker per section, each pointing to it.
   const toc = evalJson(`JSON.stringify({

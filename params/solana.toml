@@ -41,27 +41,27 @@ value = 1
 unit = "bytes"
 provenance = "spec"
 source = "https://solana.com/docs/core/transactions/transaction-structure"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Préfixe compact-u16 du tableau de signatures : 1 octet jusqu'à 127 signatures. Page de détail non relue."
+retrieved = "2026-12-07"
+status = "verified"
+note = "Préfixe compact-u16 du tableau de signatures : « 1 byte for values 0-127 and 2-3 bytes for larger values » (transaction-structure.mdx@5b60365, l. 288-291, dépôt solana-foundation/solana-com) ; code anza-xyz/solana-sdk short-vec/src/lib.rs@916c242 (l. 27, tests l. 320-321 : 0x7f → 1 octet, 0x80 → 2 octets)."
 
 [tx.sig_count_prefix_max_signatures]
 value = 127
 unit = "count"
 provenance = "spec"
 source = "https://solana.com/docs/core/transactions/transaction-structure"
-retrieved = "2026-11-14"
-status = "to_verify"
-note = "Un compact-u16 tient sur 1 octet jusqu'à 127 ; au-delà le modèle refuse le calcul plutôt que de sous-estimer. Page de détail non relue."
+retrieved = "2026-12-07"
+status = "verified"
+note = "Un compact-u16 tient sur 1 octet jusqu'à 127 (mêmes sources que sig_count_prefix_bytes) ; au-delà le modèle refuse le calcul plutôt que de sous-estimer."
 
 [tx.transfer_message_bytes]
 value = 150
 unit = "bytes"
 provenance = "spec"
 source = "https://solana.com/docs/core/transactions/transaction-structure"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Message d'un transfert SOL simple (en-tête 3 + comptes 1+3×32 + blockhash 32 + instructions 18), soit une transaction de 215 o avec une signature Ed25519. Décompte fait à la main, page de détail non relue."
+retrieved = "2026-12-07"
+status = "verified"
+note = "Message legacy d'un transfert SOL simple : en-tête 3 + compact-u16 1 + 3×32 + blockhash 32 + compact-u16 1 + instruction 17 (index 1, nb comptes 1, indices 2, longueur 1, données 12) = 150 ; soit 215 o avec une signature Ed25519. Disposition legacy de transaction-structure.mdx@5b60365 (l. 293-316), données de l'exemple Rust (l. 940-975). Les formats versionnés ajoutent un préfixe de version."
 
 [propagation.fanout_factor_permille]
 value = 1000
@@ -109,15 +109,24 @@ value = 400000
 unit = "bytes"
 provenance = "paper"
 source = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary"
-retrieved = "2026-11-14"
-status = "to_verify"
-note = "« environ 400 kB » (prototype anza-xyz/cryptography, PR 10, d'après Baldimtsi, Chalkias et Roy, 2025) ; kB converti à 1000 o. Valeur approximative."
+retrieved = "2026-12-07"
+status = "verified"
+note = "Billet Anza : « a post-quantum-secure migration proof of roughly 400 kB in about 55ms » ; kB converti à 1000 o. Valeur arrondie du billet ; la PR anza-xyz/cryptography#10 (fusionnée, 0f7379c) donne proof_bytes 400848. Matériel non précisé."
 
 [migration.proof.anza-seed-proof.prove_ns]
 value = 55000000
 unit = "ns"
 provenance = "paper"
 source = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary"
-retrieved = "2026-11-14"
-status = "to_verify"
-note = "« environ 55 ms » pour PRODUIRE la preuve (côté utilisateur). Ce n'est pas un temps de vérification : aucun n'est publié, la charge CPU de vérification reste inconnue."
+retrieved = "2026-12-07"
+status = "verified"
+note = "« about 55ms » pour PRODUIRE la preuve (côté utilisateur) ; la PR anza-xyz/cryptography#10 donne proving_time_ms 55. Matériel non précisé."
+
+[migration.proof.anza-seed-proof.verify_ns]
+value = 13000000
+unit = "ns"
+provenance = "paper"
+source = "https://github.com/anza-xyz/cryptography/pull/10"
+retrieved = "2026-12-07"
+status = "verified"
+note = "Bloc « Performance » de la PR anza-xyz/cryptography#10 (fusionnée, 0f7379c) : verification_time_ms 13. Matériel non précisé. Relevé le 2026-12-07 ; auparavant noté comme non publié."

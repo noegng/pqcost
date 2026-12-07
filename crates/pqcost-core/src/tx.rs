@@ -172,7 +172,7 @@ pub fn verify_ns_per_signer(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provenance::Provenance;
+    use crate::provenance::{Provenance, Status};
 
     fn params() -> ParamSet {
         ParamSet::embedded().unwrap()
@@ -256,9 +256,14 @@ mod tests {
     #[test]
     fn trace_inherits_to_verify_and_weakest_label() {
         let r = tx_size(&params(), &input(1, &[("ed25519", PkTransport::Carried)])).unwrap();
-        // The default message size is still `to_verify`.
-        assert!(r.trace.to_verify);
+        // Every input of a simple Ed25519 transfer is now checked against
+        // its source; a `to_verify` parameter still marks the whole trace.
+        assert!(!r.trace.to_verify);
         assert_eq!(r.trace.weakest, Some(Provenance::Spec));
+        let mut p = params();
+        p.solana.transfer_message_bytes.status = Status::ToVerify;
+        let r = tx_size(&p, &input(1, &[("ed25519", PkTransport::Carried)])).unwrap();
+        assert!(r.trace.to_verify);
     }
 
     #[test]

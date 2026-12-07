@@ -9,7 +9,7 @@
 - Deux sujets : (1) perte de l'agrégation BLS dans les certificats de quorum (QC) des blockchains PoS ; (2) impact de la taille des signatures PQ sur Solana (MTU, bande passante, stockage).
 - Un seul modèle, écrit en Rust, compilé en WASM pour le dashboard et utilisé tel quel par les tests.
 - Auteur : Noé, solo, avec des agents IA. Il décide ; les agents proposent, implémentent et vérifient.
-- Langue : documentation et interface en **français** ; code, identifiants, messages de commit et noms de fichiers en **anglais**.
+- Langue : documentation et interface en **français**, avec une version anglaise de l'interface (bascule FR/EN, tout texte affiché a son équivalent anglais) ; code, identifiants, messages de commit et noms de fichiers en **anglais**.
 
 ## 2. Principes non négociables
 
@@ -88,6 +88,10 @@ pqcost/
 
 ## 8. Git
 
+- Deux lignes de rendu, décidées par Noé le 2026-12-07 :
+  - `main` : version **recherche** (projet personnel, périmètre élargi : autres chaînes, normes, paliers suivants). C'est elle que publie GitHub Pages.
+  - `ecole` : version du **rendu scolaire**, limitée au PRD v0.1 avec un état des lieux réduit à Solana. Jamais fusionnée dans `main`.
+  - Travail commun aux deux (ex. palier 4) : brancher depuis la base commune, `git switch -c palier-N-nom $(git merge-base main ecole)`, puis fusionner cette branche dans `main` **et** dans `ecole`. Ne jamais brancher depuis `ecole` (sa coupe de périmètre partirait dans `main`) ni fusionner `main` dans `ecole`.
 - Une branche par palier : `palier-N-nom-court`. Commits petits, messages en anglais à l'impératif (`add falcon-512 params with provenance`).
 - Jamais de gros binaires ni de clés dans le dépôt. `data/` ne contient que des JSON légers.
 - Pas de push sur la branche principale sans passage du `verifier` et `cargo test` vert.

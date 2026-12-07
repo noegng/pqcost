@@ -236,13 +236,26 @@ mod tests {
     }
 
     #[test]
-    fn verification_time_is_not_invented() {
+    fn verification_time_is_the_published_one() {
         let r = migration(&params(), &input("falcon-512", "ed25519")).unwrap();
+        // 13 ms from the merged Anza PR; the 55 ms figure is the proving
+        // time, reported apart.
+        assert_eq!(r.verify_ns_per_account, Some(13_000_000));
+        assert_eq!(r.verify_core_ns_total, Some(r.accounts * 13_000_000));
+        assert!(r.cpu_complete);
+        assert_eq!(r.prove_ns_per_account, Some(55_000_000));
+    }
+
+    #[test]
+    fn verification_time_is_not_invented() {
+        let mut p = params();
+        for proof in p.solana.migration.proofs.values_mut() {
+            proof.verify_ns = None;
+        }
+        let r = migration(&p, &input("falcon-512", "ed25519")).unwrap();
         assert_eq!(r.verify_ns_per_account, None);
         assert_eq!(r.verify_core_ns_total, None);
         assert!(!r.cpu_complete);
-        // The 55 ms figure is the proving time, reported apart.
-        assert_eq!(r.prove_ns_per_account, Some(55_000_000));
     }
 
     #[test]
