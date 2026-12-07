@@ -9,7 +9,7 @@
 - Deux sujets : (1) perte de l'agrégation BLS dans les certificats de quorum (QC) des blockchains PoS ; (2) impact de la taille des signatures PQ sur Solana (MTU, bande passante, stockage).
 - Un seul modèle, écrit en Rust, compilé en WASM pour le dashboard et utilisé tel quel par les tests.
 - Auteur : Noé, solo, avec des agents IA. Il décide ; les agents proposent, implémentent et vérifient.
-- Langue : documentation et interface en **français** ; code, identifiants, messages de commit et noms de fichiers en **anglais**.
+- Langue : documentation et interface en **français**, avec une version anglaise de l'interface (bascule FR/EN, tout texte affiché a son équivalent anglais) ; code, identifiants, messages de commit et noms de fichiers en **anglais**.
 
 ## 2. Principes non négociables
 

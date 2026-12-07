@@ -231,7 +231,7 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 - **Performance du dashboard** : réaction aux curseurs perçue comme instantanée sur un portable récent (objectif : < 100 ms par recalcul).
 - **Portabilité** : cœur sans dépendance système ; banc exécutable sous macOS (machine de développement) et Linux.
 - **Traçabilité** : `docs/sources.md` liste toutes les références ; `docs/journal.md` consigne les décisions et corrections de chiffres.
-- **Licence** : à trancher (voir §14).
+- **Licence** : MIT (fichier `LICENSE`), décidé le 2026-12-07 ; dépôt public.
 
 ## 11. Plan par paliers
 
@@ -276,8 +276,8 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 1. Heures disponibles par semaine et date de rendu (mémoire, soutenance) à laquelle les paliers 5 ou 6 doivent être terminés.
 2. Valeur de σ_agg pour BLS dans le modèle (96 o ou 192 o) : à trancher après lecture de la spec de consensus visée.
 3. Fournisseur RPC Solana pour le rejeu, et taille de l'échantillon.
-4. Licence et visibilité du dépôt (privé, ou public à terme).
-5. Nom public du projet (le nom `pqcost` est provisoire).
+4. ~~Licence et visibilité du dépôt~~ : tranché le 2026-12-07, licence MIT, dépôt public.
+5. ~~Nom public du projet~~ : tranché le 2026-12-07, le site s'appelle « Vers des blockchains post-quantiques » / « The road to post-quantum blockchains » ; `pqcost` reste le nom du dépôt et du modèle.
 6. Matériel de référence « validateur » pour la frontière de saturation (cœurs, RAM, disque, lien) : valeurs initiales à fixer à partir des exigences publiées par les opérateurs.
 7. Fable 5.2 : comportement exact vis-à-vis du quota du plan (à vérifier dans les paramètres du compte).
 

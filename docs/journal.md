@@ -385,3 +385,10 @@ Deuxième retour de lecture transmis par Noé, et demande sur l'en-tête.
 - En-tête : les liens État des lieux, Chronologie et Chiffres, redondants avec le sommaire, sont retirés ; reste un bouton plein vers l'autre page (« Explorer le modèle → », ou « ← État des lieux » depuis l'explorateur).
 - Hero (même jour, demande de Noé) : ligne des compteurs (mesures, relues, étapes, échéances) retirée. L'image est cadrée plus haut sur ordinateur : dessinée sur 94 % de la hauteur du hero à partir du haut, elle se fond dans le crème en dessous, et l'espace sous le texte passe de 13 à 9 rem. Téléphones : cadrage inchangé, ancré en bas.
 - Hero, retouche : sur ordinateur, le hero fait la hauteur de l'écran sous l'en-tête, image ancrée en bas (le ciel vide est rogné en haut) : l'Acropole est entière à l'arrivée sur le site (vérifié à 1024×768, 1280×800, 1440×900). Une bande sombre à gauche garde le texte lisible au-dessus de la ville. Remplace le cadrage précédent.
+
+## 2026-12-07 — Rangement
+
+Décisions de Noé :
+- Licence MIT confirmée (fichier `LICENSE`) ; PRD §8 et §14 alignés. Le nom public du site (« Vers des blockchains post-quantiques ») est aussi reporté dans le §14.
+- Image du hero : pas d'attribution nominative à ajouter ; l'auteur l'a partagée en autorisant l'usage libre (voir l'entrée « Publication sur GitHub Pages »).
+- CLAUDE.md §1 : l'interface a une version anglaise ; tout texte affiché a son équivalent anglais.

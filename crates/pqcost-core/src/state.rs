@@ -567,7 +567,7 @@ mod tests {
     #[test]
     fn read_claim_needs_a_url() {
         let broken = STATE.replacen(
-            "sources = [{ label = \"Solana Foundation, « quantum readiness » (2026-04-27)\", url = \"https://solana.com/news/quantum-readiness\" }]",
+            "sources = [{ label = \"Solana Foundation, « quantum readiness » (2026-04-27)\", label_en = \"Solana Foundation, “quantum readiness” (2026-04-27)\", url = \"https://solana.com/news/quantum-readiness\" }]",
             "sources = [{ label = \"Solana Foundation\" }]",
             1,
         );
