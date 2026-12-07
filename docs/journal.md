@@ -353,3 +353,8 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Diff `params/` et scénarios comparé ligne à ligne : seuls des champs anglais ajoutés, aucune valeur, provenance, URL, date ni statut changé. Chiffres et dates identiques entre FR et EN.
 - Corrigé : guillemets retirés de « more than two years » (le français était déjà une traduction, source HTTP 429) ; LaBRADOR : « pas entièrement résolu » porte sur les implications post-quantiques (source Anza), pas sur « l'analyse de sécurité », corrigé aussi en français ; nuances (« Anza notes », « the two teams », « a PQ scheme that has consensus ») ; message d'erreur des `label_en` de source vides ; test étendu à `question_en`, `label_en` de variante et de source ; espace avant les deux-points retirée en anglais.
 - Laissé ouvert : environ 28 libellés de sources sans `label_en` gardent les guillemets « » en anglais ; le contrôle FR-14 ne tourne qu'en français ; CLAUDE.md §1 dit « interface en français » (à Noé de reformuler, §10).
+
+## 2026-12-07 — Nom public du site
+
+- Décision de Noé : le site s'appelle « Vers des blockchains post-quantiques » / « The road to post-quantum blockchains » (en-tête et titre d'onglet, selon la langue). `pqcost` reste le nom du dépôt et du modèle de coûts.
+- L'astérisque ✳ (en-tête, pied de page, étiquettes de section) est retiré : il rappelait le logo de Claude.
