@@ -237,7 +237,8 @@ mod tests {
         assert_eq!(c.total_bytes, 96 + 125);
         let u = qc_size(&p, &spec(BlsEncoding::Uncompressed), 1000).unwrap();
         assert_eq!(u.total_bytes, 192 + 125);
-        assert!(c.trace.to_verify);
+        // Both BLS sizes are now checked against their source.
+        assert!(!c.trace.to_verify);
     }
 
     #[test]

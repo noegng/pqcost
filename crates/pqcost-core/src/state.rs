@@ -584,7 +584,7 @@ mod tests {
         );
         assert!(reason(&broken).contains("https"));
         let broken = STATE.replacen(
-            "sources = [{ label = \"Presse secondaire\", label_en = \"Secondary press\" }]",
+            "sources = [{ label = \"SIMD-0461 (PR fermée)\", label_en = \"SIMD-0461 (closed PR)\", url = \"https://github.com/solana-foundation/solana-improvement-documents/pull/461\" }]",
             "sources = []",
             1,
         );
@@ -708,7 +708,11 @@ mod tests {
             assert!(reason(&broken).contains("empty"), "{field}");
         }
         // A source's optional English label, when given, must not be empty.
-        let broken = STATE.replacen("label_en = \"Secondary press\"", "label_en = \" \"", 1);
+        let broken = STATE.replacen(
+            "label_en = \"SIMD-0461 (closed PR)\"",
+            "label_en = \" \"",
+            1,
+        );
         assert_ne!(broken, STATE);
         assert!(reason(&broken).contains("must not be empty"));
     }

@@ -138,14 +138,15 @@ showcases = ["key-transport"]
 id = "solana-falcon-syscall"
 chain = "solana"
 surface = "programs"
-level = "proposed"
-title = "Syscall de vérification Falcon dans le runtime"
-title_en = "Falcon verification syscall in the runtime"
-summary = "Proposition SIMD. Numéro incertain : SIMD-0461 selon le PRD, SIMD-0416 selon la presse. Absent du billet d'Anza du 3 décembre et de l'index du dépôt des SIMD."
-summary_en = "SIMD proposal. Number uncertain: SIMD-0461 per the PRD, SIMD-0416 per the press. Absent from Anza's December 3 post and from the SIMD repository index."
-status = "to_verify"
+level = "research"
+title = "Syscall de vérification Falcon (SIMD-0461), proposition fermée"
+title_en = "Falcon verification syscall (SIMD-0461), closed proposal"
+summary = "Proposée en février 2026, d'abord comme precompile puis comme syscall. Fermée sans fusion par son auteur le 17 juin 2026, faute de demande : la vérification Falcon tourne déjà comme programme on-chain, et Anza privilégie des syscalls d'opérations élémentaires avec une vérification en bibliothèque."
+summary_en = "Proposed in February 2026, first as a precompile, then as a syscall. Closed unmerged by its author on June 17, 2026 for lack of demand: Falcon verification already runs as an on-chain program, and Anza prefers primitive-operation syscalls with verification as a library."
+since = "2026-02-01"
+status = "read"
 retrieved = "2026-12-07"
-sources = [{ label = "Presse secondaire (KuCoin, Cointelegraph, BlockEden)", label_en = "Secondary press (KuCoin, Cointelegraph, BlockEden)" }]
+sources = [{ label = "SIMD-0461 (PR fermée)", label_en = "SIMD-0461 (closed PR)", url = "https://github.com/solana-foundation/solana-improvement-documents/pull/461" }]
 
 [[measure]]
 id = "solana-shred-authentication"
@@ -244,13 +245,13 @@ id = "nist-fips-206"
 chain = "nist"
 surface = "standards"
 level = "proposed"
-title = "FIPS 206 (FN-DSA / Falcon), brouillon"
-title_en = "FIPS 206 (FN-DSA / Falcon), draft"
-summary = "Aucune publication finale trouvée au relevé du 2026-12-07. Le schéma retenu par Solana pour ses transactions n'est donc pas encore une norme finale."
-summary_en = "No final publication found as of 2026-12-07. The scheme Solana chose for its transactions is therefore not yet a final standard."
-status = "to_verify"
+title = "FIPS 206 (FN-DSA / Falcon), en préparation"
+title_en = "FIPS 206 (FN-DSA / Falcon), in preparation"
+summary = "Ni version finale ni brouillon public trouvés au 2026-12-07. Le 28 septembre 2026, le NIST annonçait encore vouloir « produire un brouillon (puis une version finale) », avec une procédure de signature unique en virgule fixe."
+summary_en = "Neither a final version nor a public draft found as of 2026-12-07. On September 28, 2026, NIST still announced it would “produce a draft (and eventually a final version)”, with a single fixed-point signing procedure."
+status = "read"
 retrieved = "2026-12-07"
-sources = [{ label = "Anza (état en avril 2026)", label_en = "Anza (status in April 2026)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+sources = [{ label = "NIST, pqc-forum, « New plan for FN-DSA » (2026-09-28)", label_en = "NIST, pqc-forum, “New plan for FN-DSA” (2026-09-28)", url = "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ" }]
 
 # ---- Autres chaînes --------------------------------------------------------
 
@@ -290,14 +291,14 @@ id = "liquid-shrincs"
 chain = "liquid"
 surface = "accounts"
 level = "production"
-title = "Premières transactions à signature PQ à base de hachage (SHRINCS)"
-title_en = "First transactions with hash-based PQ signatures (SHRINCS)"
-summary = "Sidechain Bitcoin de Blockstream. Rapporté par la presse, à confirmer."
-summary_en = "Blockstream's Bitcoin sidechain. Reported by the press, to be confirmed."
-since = "2026-03"
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Presse secondaire", label_en = "Secondary press" }]
+title = "Premières transactions signées avec SHRINCS (signature PQ à base de hachage)"
+title_en = "First transactions signed with SHRINCS (hash-based PQ signature)"
+summary = "Sidechain Bitcoin de Blockstream. Deux transactions de démonstration sur le réseau principal, vérifiées par un contrat Simplicity, sans changement des règles de consensus. Blockstream précise que Liquid n'est pas pour autant entièrement résistant au quantique : l'ancrage à Bitcoin et la signature des blocs restent classiques."
+summary_en = "Blockstream's Bitcoin sidechain. Two demonstration transactions on mainnet, verified by a Simplicity contract, with no consensus rule change. Blockstream notes this does not make Liquid fully quantum-resistant: the Bitcoin peg and block signing remain classical."
+since = "2026-03-03"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Blockstream (2026-03-03)", url = "https://blog.blockstream.com/blockstream-research-demonstrates-quantum-resistant-transaction-signing-on-liquid-using-simplicity-smart-contracts/" }]
 
 [[measure]]
 id = "sui-pq-testnet"
@@ -356,13 +357,13 @@ id = "bitcoin-bip-361"
 chain = "bitcoin"
 surface = "accounts"
 level = "proposed"
-title = "BIP-361 : sort des comptes non migrés"
-title_en = "BIP-361: fate of unmigrated accounts"
-summary = "Débat cité par Anza. D'après la presse (décembre 2026), la section de déploiement a été retirée en attendant un schéma PQ qui fasse consensus. Source primaire non relue."
-summary_en = "Debate cited by Anza. According to the press (December 2026), the deployment section was removed pending a PQ scheme that has consensus. Primary source not read."
-status = "to_verify"
+title = "BIP-361 : abandon progressif des signatures classiques"
+title_en = "BIP-361: sunset of legacy signatures"
+summary = "BIP à l'état de brouillon, publié en avril 2026. Il s'appliquerait après l'arrivée d'un type de sortie post-quantique, encore à définir par un autre BIP. Phase A : plus d'envoi vers des adresses vulnérables. Phase B : dépenses ECDSA/Schnorr restreintes, avec un protocole de sauvetage. La section de déploiement a été retirée avant publication, jugée « not actionable »."
+summary_en = "Draft BIP, published April 2026. It would apply after a post-quantum output type exists, still to be defined by another BIP. Phase A: no more sends to vulnerable addresses. Phase B: ECDSA/Schnorr spends restricted, with a rescue protocol. The deployment section was removed before publication as “not actionable”."
+status = "read"
 retrieved = "2026-12-07"
-sources = [{ label = "Anza (citation)", label_en = "Anza (quoted)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+sources = [{ label = "BIP-361", url = "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki" }, { label = "bitcoin/bips PR 1895", url = "https://github.com/bitcoin/bips/pull/1895" }]
 showcases = ["account-migration"]
 
 # ---- Chronologie (dates relevées dans les sources) -------------------------

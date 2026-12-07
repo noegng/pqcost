@@ -22,19 +22,19 @@ note = "Voir quorum.numerator."
 value = 96
 unit = "bytes"
 provenance = "spec"
-source = "https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-bls-signature-05"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Signature dans G2 compressée (variante « minimal-pubkey-size »). Section des tailles non relue."
+source = "https://www.ietf.org/archive/id/draft-irtf-cfrg-bls-signature-05.txt"
+retrieved = "2026-12-07"
+status = "verified"
+note = "Variante minimal-pubkey-size (signature dans G2). §1.1 p. 4 : « 48 bytes of public keys and 96 bytes of signatures » ; annexe A : sérialisation compressée [ZCash]. Ethereum (consensus-specs, BLSSignature = Bytes96) et Alpenglow (SIMD-0387, BLS_SIGNATURE_COMPRESSED_SIZE = 96) utilisent cette variante."
 
 [bls.sig_uncompressed_bytes]
 value = 192
 unit = "bytes"
 provenance = "spec"
-source = "https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-bls-signature-05"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Signature dans G2 non compressée. Section des tailles non relue."
+source = "https://github.com/zkcrypto/bls12_381/blob/24f6b89ce9060303f0986ab0f22db423104927cf/src/notes/serialization.rs#L13-L16"
+retrieved = "2026-12-07"
+status = "verified"
+note = "« G2 elements occupy 192 bytes in uncompressed form, and 96 bytes in compressed form » (sérialisation ZCash citée par le draft CFRG, qui ne définit que la forme compressée). Le SDK Solana définit BLS_SIGNATURE_AFFINE_SIZE = 192."
 
 # --- Famille 1 : multi-signatures lattice synchronisées ---------------------
 
@@ -78,9 +78,9 @@ value = 728000
 unit = "bytes"
 provenance = "paper"
 source = "https://eprint.iacr.org/2026/1161"
-retrieved = "2026-11-13"
+retrieved = "2026-12-07"
 status = "to_verify"
-note = "Graine du PRD (~728 Ko à 128 bits). Chiffre et nombre de signataires non retrouvés dans le résumé : à lire dans le corps du papier."
+note = "Graine du PRD (~728 Ko). Non trouvée dans la source citée : le corps de l'ePrint n'a pas pu être lu. Les transparents des auteurs (NIST TCPT2, 2026-07-08, p. 7) donnent « 1M sigs → 380 KB (vs >728 KB Chipmunk) », soit 2^20 signataires et une borne inférieure ; leur Preview Writeup v0.2 (table 1) donne >831 Ko à 2^20. Nombre de signataires et valeur à trancher après lecture du papier."
 
 [aggregation.lemur]
 family = "sync_lattice_multisig"
@@ -136,7 +136,7 @@ provenance = "paper"
 source = "https://eprint.iacr.org/2026/2501"
 retrieved = "2026-11-13"
 status = "to_verify"
-note = "Valeur approximative : le résumé dit « about 66 KiB » si les signatures partagent un sel (modification du protocole de signature). Le rattachement aux 32768 signatures est une inférence, à confirmer dans le corps du papier."
+note = "Valeur approximative : le résumé dit « about 66 KiB » si les signatures partagent un sel (modification du protocole de signature). Le résumé, relu le 2026-12-07, rattache bien ce total au lot de 32768 signatures ; 66 × 1024 reste une approximation de « about », à lire dans le corps du papier."
 
 [aggregation.aerie-shared-salt.verify]
 signers = 32768
@@ -158,10 +158,10 @@ signers = 1550
 value = 346112
 unit = "bytes"
 provenance = "paper"
-source = "https://github.com/leanEthereum/leanVM"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Graine du PRD : 338 KiB. Non retrouvée : les tailles du README varient selon le commit et le taux WHIR (327 KiB relevés ailleurs). À figer sur un commit au palier 5."
+source = "https://github.com/leanEthereum/leanVM/blob/44635cabde097ac7e774297c22dcb447323e6adc/README.md#L30-L35"
+retrieved = "2026-12-07"
+status = "verified"
+note = "README l.35 : « 1/2 | 1319 XMSS/s - 338 KiB » (régime prouvé, taux WHIR 1/2), 1550 signatures (l.30) ; 338 × 1024 o. Valeur mesurée par les auteurs ; elle passe à 327 KiB à partir du commit 99df527 (2026-06-13)."
 
 [aggregation.leanvm-xmss-conjectured]
 family = "proof"
@@ -173,7 +173,7 @@ signers = 1550
 value = 180224
 unit = "bytes"
 provenance = "paper"
-source = "https://github.com/leanEthereum/leanVM"
-retrieved = "2026-11-13"
-status = "to_verify"
-note = "Graine du PRD : 176 KiB. Non retrouvée (171 KiB relevés ailleurs). À figer sur un commit au palier 5."
+source = "https://github.com/leanEthereum/leanVM/blob/44635cabde097ac7e774297c22dcb447323e6adc/README.md#L30-L35"
+retrieved = "2026-12-07"
+status = "verified"
+note = "README l.35 : « 1345 XMSS/s - 176 KiB » (Proximity Gaps Conjecture, taux 1/2), 1550 signatures ; 176 × 1024 o. Valeur mesurée par les auteurs ; 171 KiB à partir du commit 99df527."
