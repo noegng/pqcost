@@ -364,3 +364,10 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Demande de Noé : une barre de défilement plus soignée, qui montre le sommaire pendant le défilement.
 - Barre native fine aux couleurs du site (bordeaux, braise au survol). Page d'accueil : rail de repères carrés sur le bord droit, un par section (`web/src/toc.ts`) ; pendant le défilement, au survol ou au focus clavier, il s'ouvre sur les titres des sections, la section courante en orange, et se replie 1,2 s après l'arrêt. Clic : défilement doux sans toucher au routage par hash. Absent de l'explorateur et sous 760 px de large ; transitions coupées avec `prefers-reduced-motion`.
 - `check-rendered.mjs` : une entrée par section, chaque entrée a sa cible, aucun sommaire sur l'explorateur.
+
+- Retour de Noé (même jour) : le sommaire ne s'ouvre plus au défilement, seulement quand la souris atteint le bord droit (toute la hauteur sert de zone de survol) ou au focus clavier ; le défilement ne fait que déplacer le repère courant.
+
+## 2026-12-07 — Section Solana : la réponse d'abord
+
+- Retour de lecture transmis par Noé : l'introduction (« Les quatre surfaces sont celles qu'identifie Anza. ») supposait connus Anza et la notion de surface.
+- La section s'ouvre maintenant sur la question « Où en est Solana face au risque quantique ? », puis un bloc réponse tiré de l'état : ce qui est actif sur le mainnet (titre, date, résumé sourcé, lien vers la carte), les surfaces implémentées mais non activées, la prochaine échéance annoncée. Une phrase explique ensuite Anza et les surfaces avant la matrice, inchangée. Aucun chiffre écrit dans l'interface.
