@@ -3,11 +3,11 @@
 // (`validation`); they are shown, never corrected (CLAUDE.md §2.7).
 
 import { h, externalLink } from "../dom";
-import { formatBytes, formatDate, formatDeviation, formatFactor, formatNs } from "../format";
+import { formatBytes, formatDate, formatDeviation, formatFactor, formatInt, formatNs } from "../format";
 import { tr } from "../i18n";
 import { repoFile, withValues } from "../measured-model";
 import { paramBadgeModel, renderBadge, badgeModel } from "../provenance";
-import type { Gap, Validation } from "../types";
+import type { AggRow, AggValidation, Gap, SizeBasis, Validation } from "../types";
 
 type Labels = Readonly<Record<string, string>>;
 
@@ -160,6 +160,133 @@ function runFacts(v: Validation): HTMLElement {
   );
 }
 
+// Names of the measured aggregation constructions; the model's labels are
+// used when it knows the construction.
+const AGG_NAMES: Readonly<Record<string, readonly [string, string]>> = {
+  "leanvm-xmss": ["leanXMSS agrégé par leanVM (preuve, fonctions de hachage)", "leanXMSS aggregated by leanVM (proof, hash functions)"],
+  lemur: ["Lemur (multi-signature lattice synchronisée)", "Lemur (synchronized lattice multi-signature)"],
+  "falcon-labrador": ["Falcon-512 agrégé par LaBRADOR (preuve lattice)", "Falcon-512 aggregated by LaBRADOR (lattice proof)"],
+};
+
+const aggName = (id: string): string => {
+  const n = AGG_NAMES[id];
+  return n === undefined ? id : tr(n[0], n[1]);
+};
+
+function basisText(b: SizeBasis): string {
+  switch (b) {
+    case "published_point":
+      return tr("point publié", "published point");
+    case "interpolated":
+      return tr("interpolé entre deux points publiés", "interpolated between two published points");
+    case "upper_bound":
+      return tr("borne : plus petit point publié", "bound: smallest published point");
+    case "beyond_published_range":
+      return tr("au-delà des points publiés", "beyond the published points");
+    case "formula":
+      return tr("formule", "formula");
+  }
+}
+
+const paramCell = (p: AggRow["aggregate_bytes"], show: (v: AggRow["aggregate_bytes"]["value"]) => string): Array<Node | string> => [
+  show(p.value),
+  " ",
+  renderBadge(paramBadgeModel(p)),
+];
+
+function aggModelCell(r: AggRow): Array<Node | string> {
+  const m = r.model;
+  if (m === undefined) return [tr("aucune valeur publiée", "no published value")];
+  const gap =
+    m.deviation_permille === undefined || m.ratio_permille === undefined
+      ? ""
+      : ` ; ${tr("mesuré", "measured")} ${Math.abs(Number(m.deviation_permille)) < 500 ? formatDeviation(m.deviation_permille) : formatFactor(m.ratio_permille)}`;
+  return [formatBytes(m.bytes), " ", renderBadge(badgeModel(m.trace)), h("span", { class: "ci" }, ` (${basisText(m.basis)}${gap})`)];
+}
+
+function signersCell(r: AggRow): string {
+  const n = formatInt(r.n);
+  const rate = r.log_inv_rate === undefined ? "" : tr(`, taux 1/${2 ** Number(r.log_inv_rate)}`, `, rate 1/${2 ** Number(r.log_inv_rate)}`);
+  const distinct = Number(r.distinct_signers) === Number(r.n) ? "" : tr(` (${formatInt(r.distinct_signers)} distincts)`, ` (${formatInt(r.distinct_signers)} distinct)`);
+  const low = r.low_memory ? tr(", mode mémoire réduite", ", low-memory mode") : "";
+  return `${n}${distinct}${rate}${low}`;
+}
+
+function aggTable(construction: string, rows: AggRow[]): HTMLElement {
+  const cols = [
+    tr("Signatures", "Signatures"),
+    tr("Agrégat mesuré", "Measured aggregate"),
+    tr("Modèle au même n", "Model at the same n"),
+    tr("Agrégation (médiane)", "Aggregation (median)"),
+    tr("Vérification (médiane)", "Verification (median)"),
+    tr("Mémoire pic", "Peak memory"),
+  ] as const;
+  const body = rows.map((r) =>
+    h(
+      "tr",
+      null,
+      h("th", { scope: "row" }, signersCell(r)),
+      h("td", { "data-label": cols[1] }, ...paramCell(r.aggregate_bytes, formatBytes)),
+      h("td", { "data-label": cols[2] }, ...aggModelCell(r)),
+      h("td", { "data-label": cols[3] }, ...paramCell(r.aggregate_ns, formatNs)),
+      h("td", { "data-label": cols[4] }, ...paramCell(r.verify_ns, formatNs)),
+      h("td", { "data-label": cols[5] }, ...paramCell(r.peak_memory_bytes, formatBytes)),
+    ),
+  );
+  const first = rows[0];
+  const notes = [...new Set(rows.flatMap((r) => r.notes))];
+  return h(
+    "div",
+    null,
+    table(aggName(construction), cols, body),
+    first === undefined
+      ? null
+      : h(
+          "p",
+          { class: "field__help" },
+          tr("Implémentation : ", "Implementation: "),
+          externalLink(first.repo, first.library),
+          tr(". Limites notées par le banc (en anglais) : ", ". Limits recorded by the bench: "),
+          notes.join(" "),
+          " ",
+          tr("Fichiers : ", "Files: "),
+          ...rows.flatMap((r, i) => [i === 0 ? "" : ", ", externalLink(repoFile(r.source), `n=${formatInt(r.n)}${r.log_inv_rate === undefined ? "" : `/${String(r.log_inv_rate)}`}`)]),
+          ".",
+        ),
+  );
+}
+
+function aggregationSection(a: AggValidation): HTMLElement {
+  // The plan's order (docs/plan-palier-5.md), then any other construction.
+  const known = Object.keys(AGG_NAMES);
+  const rank = (c: string) => (known.includes(c) ? known.indexOf(c) : known.length);
+  const constructions = [...new Set(a.rows.map((r) => r.construction))].sort((x, y) => rank(x) - rank(y));
+  const e = a.env;
+  const commit = e.bench_commit.replace(/-dirty$/, "");
+  return h(
+    "section",
+    { "aria-labelledby": "agg-title" },
+    h("h2", { id: "agg-title" }, tr("Agrégation post-quantique : ce que coûte un certificat (RQ3)", "Post-quantum aggregation: what a certificate costs (RQ3)")),
+    h(
+      "p",
+      null,
+      tr(
+        "Trois familles mesurées sur notre machine, avec des implémentations de recherche publiques : celles des auteurs pour leanVM et Lemur, une implémentation tierce pour Falcon + LaBRADOR. Chaque agrégat mesuré a été vérifié, et un agrégat altéré d'un bit a été refusé. Le modèle n'a de taille publiée que pour leanVM et Lemur, chacune à un seul nombre de signataires : la colonne « Modèle » dit d'où vient son chiffre.",
+        "Three families measured on our machine, with public research implementations: the authors' own for leanVM and Lemur, a third-party one for Falcon + LaBRADOR. Every measured aggregate was verified, and an aggregate altered by one bit was refused. The model has a published size only for leanVM and Lemur, each at a single number of signers: the “Model” column says where its figure comes from.",
+      ),
+    ),
+    h(
+      "p",
+      { class: "field__help" },
+      tr(`Machine : ${e.cpu}, ${e.os}. Run du ${formatDate(e.date)}, commit du banc `, `Machine: ${e.cpu}, ${e.os}. Run of ${formatDate(e.date)}, bench commit `),
+      externalLink(`https://github.com/noegng/pqcost/commit/${commit}`, commit.slice(0, 7)),
+      e.bench_commit.endsWith("-dirty") ? tr(" (arbre modifié : à vérifier)", " (modified tree: to verify)") : "",
+      ".",
+    ),
+    ...constructions.map((c) => aggTable(c, a.rows.filter((r) => r.construction === c))),
+  );
+}
+
 function why(): HTMLElement {
   return h(
     "section",
@@ -203,7 +330,7 @@ function why(): HTMLElement {
   );
 }
 
-export function renderValidation(app: HTMLElement, v: Validation | null, labels: Labels): void {
+export function renderValidation(app: HTMLElement, v: Validation | null, labels: Labels, agg: AggValidation | null = null): void {
   const label = (id: string) => labels[id] ?? id;
   if (v === null) {
     app.replaceChildren(
@@ -225,6 +352,6 @@ export function renderValidation(app: HTMLElement, v: Validation | null, labels:
       " ",
       h("a", { href: measuredUrl }, tr("Voir le modèle avec les valeurs mesurées.", "See the model with the measured values.")),
     ),
-    h("div", { class: "validation-page" }, runFacts(v), timesTable(v, label), ratioTable(v, label), sizesTable(v, label), why()),
+    h("div", { class: "validation-page" }, runFacts(v), timesTable(v, label), ratioTable(v, label), sizesTable(v, label), why(), agg === null ? null : aggregationSection(agg)),
   );
 }

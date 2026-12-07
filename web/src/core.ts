@@ -3,7 +3,7 @@
 
 import init, * as wasm from "./wasm/pqcost_wasm.js";
 import { parseJson, stringifyJson } from "./json";
-import type { Envelope, Json, ProtocolState, ReplayResult, Validation } from "./types";
+import type { AggValidation, Envelope, Json, ProtocolState, ReplayResult, Validation } from "./types";
 
 /** Request/response shape this dashboard was written for. */
 export const EXPECTED_API_VERSION = 1;
@@ -17,7 +17,7 @@ export class CoreError extends Error {
   }
 }
 
-type Bindings = Pick<typeof wasm, "apiVersion" | "evaluate" | "migration" | "replay" | "validation" | "catalog" | "state">;
+type Bindings = Pick<typeof wasm, "apiVersion" | "evaluate" | "migration" | "replay" | "validation" | "aggregation_validation" | "catalog" | "state">;
 
 function unwrap<T>(raw: string): T {
   const env = parseJson(raw) as unknown as Envelope<T>;
@@ -30,6 +30,7 @@ export interface Core {
   migration(request: Json): Json;
   replay(request: Json): ReplayResult;
   validation(request: Json): Validation;
+  aggregationValidation(request: Json): AggValidation;
   catalog(): Json;
   state(): ProtocolState;
 }
@@ -49,6 +50,7 @@ export function makeCore(b: Bindings): Core {
     migration: (req) => unwrap<Json>(b.migration(stringifyJson(req))),
     replay: (req) => unwrap<ReplayResult>(b.replay(stringifyJson(req))),
     validation: (req) => unwrap<Validation>(b.validation(stringifyJson(req))),
+    aggregationValidation: (req) => unwrap<AggValidation>(b.aggregation_validation(stringifyJson(req))),
     catalog: () => unwrap<Json>(b.catalog()),
     state: () => (state ??= unwrap<ProtocolState>(b.state())),
   };

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::measured::{MeasuredRecord, Validation, validation};
+use crate::measured_agg::{AggRecord, AggValidation, aggregation_validation};
 use crate::migration::{MigrationInput, MigrationResult, migration};
 use crate::params::ParamSet;
 use crate::qc::{QcResult, QcSpec, qc_size};
@@ -199,6 +200,33 @@ pub fn validation_json(request: &str) -> String {
         let req: ValidationRequest =
             serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
         evaluate_validation(params, &req)
+    }))
+}
+
+/// Request of [`aggregation_validation_json`] (RQ3): one run of
+/// `data/measured/aggregation/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AggregationValidationRequest {
+    pub api_version: u32,
+    pub measured: Vec<AggRecord>,
+}
+
+pub fn evaluate_aggregation_validation(
+    params: &ParamSet,
+    req: &AggregationValidationRequest,
+) -> Result<AggValidation> {
+    check_version(req.api_version)?;
+    aggregation_validation(params, &req.measured)
+}
+
+/// RQ3: measured aggregates next to the model's sizes; same envelope as
+/// [`evaluate_json`].
+pub fn aggregation_validation_json(request: &str) -> String {
+    respond(embedded().and_then(|params| {
+        let req: AggregationValidationRequest =
+            serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
+        evaluate_aggregation_validation(params, &req)
     }))
 }
 

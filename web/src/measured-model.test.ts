@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as wasm from "./wasm/pqcost_wasm.js";
 import { makeCore } from "./core";
-import { latestRun, measuredField, runValidation, valuesMode, withValues } from "./measured-model";
-import type { Json, MeasuredRecord } from "./types";
+import { latestRun, measuredField, runAggregationValidation, runValidation, valuesMode, withValues } from "./measured-model";
+import type { AggRecord, Json, MeasuredRecord } from "./types";
 
 wasm.initSync({ module: readFileSync(new URL("./wasm/pqcost_wasm_bg.wasm", import.meta.url)) });
 const core = makeCore(wasm);
@@ -68,4 +68,22 @@ test("validation lists the gaps without correcting them", () => {
   expect([falcon?.model, falcon?.measured]).toEqual([250, 668]);
   expect(v?.gaps.filter((g) => g.unit === "bytes").every((g) => g.deviation_permille === 0)).toBe(true);
   expect(runValidation(core, [])).toBeNull();
+});
+
+const aggDir = new URL("../../data/measured/aggregation/", import.meta.url);
+const realAgg: AggRecord[] = readdirSync(aggDir)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(readFileSync(new URL(f, aggDir), "utf8")) as AggRecord);
+
+test("aggregation runs are shown next to the model where it has a size (RQ3)", () => {
+  const v = runAggregationValidation(core, latestRun(realAgg));
+  expect(v?.rows).toHaveLength(realAgg.length);
+  const constructions = new Set(v?.rows.map((r) => r.construction));
+  expect([...constructions].sort()).toEqual(["falcon-labrador", "leanvm-xmss", "lemur"]);
+  for (const r of v?.rows ?? []) {
+    expect(r.aggregate_bytes.provenance).toBe("measured");
+    const compared = (r.construction === "leanvm-xmss" && Number(r.log_inv_rate) === 1) || r.construction === "lemur";
+    expect(r.model !== undefined).toBe(compared);
+  }
+  expect(runAggregationValidation(core, [])).toBeNull();
 });

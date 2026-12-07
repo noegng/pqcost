@@ -1,0 +1,71 @@
+{
+  "altered_aggregate_rejected": true,
+  "construction": "leanvm-xmss",
+  "distinct_signers": 100,
+  "env": {
+    "arch": "aarch64",
+    "bench_commit": "836283f7e33dbe44f13bf4595b1ee6eae6ab9519",
+    "bench_profile": "release (lto thin, codegen-units 1, target-cpu=native)",
+    "cores": 10,
+    "cpu": "Apple M5",
+    "date": "2026-12-07",
+    "dep_commit": "see library.commit",
+    "export_profile": "release",
+    "memory_bytes": 25769803776,
+    "os": "Darwin 27.2.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "family": "proof",
+  "library": {
+    "commit": "4c68f7e51c1c7b2e2db780760c17c357a04300ca",
+    "name": "leanVM",
+    "repo": "https://github.com/leanEthereum/leanVM"
+  },
+  "n": 100,
+  "notes": [
+    "leanXMSS parameters are not final (leanVM README).",
+    "Keys pruned to 16 leaf indices, as leanVM's benchmark signers: the full key is too slow to generate; signatures and verification are unchanged."
+  ],
+  "peak_memory_bytes": 527089664,
+  "peak_memory_scope": "peak resident set of the whole process, signer generation included",
+  "provenance": "measured",
+  "scheme": "leanXMSS",
+  "settings": {
+    "cpu_tiers": false,
+    "log_inv_rate": 2,
+    "low_memory": false,
+    "prover": "experimental"
+  },
+  "sizes": {
+    "aggregate_bytes": 171920
+  },
+  "timings_ns": {
+    "aggregate": {
+      "max": 103258958,
+      "median": 99259125,
+      "min": 99002000,
+      "runs": [
+        99259125,
+        99060209,
+        99002000,
+        99584292,
+        103258958
+      ],
+      "samples": 5
+    },
+    "prepare": 122750750,
+    "verify": {
+      "max": 5149459,
+      "median": 5027708,
+      "min": 4967333,
+      "runs": [
+        5135041,
+        5021083,
+        4967333,
+        5027708,
+        5149459
+      ],
+      "samples": 5
+    }
+  }
+}

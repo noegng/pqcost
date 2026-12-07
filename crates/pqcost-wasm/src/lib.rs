@@ -36,6 +36,12 @@ pub fn validation(request: &str) -> String {
     pqcost_core::validation_json(request)
 }
 
+/// Measured aggregates next to the model's sizes (RQ3).
+#[wasm_bindgen]
+pub fn aggregation_validation(request: &str) -> String {
+    pqcost_core::aggregation_validation_json(request)
+}
+
 /// All parameters with their provenance.
 #[wasm_bindgen]
 pub fn catalog() -> String {
@@ -61,5 +67,6 @@ mod tests {
         assert!(migration("{}").contains("\"ok\":false"));
         assert!(replay("{}").contains("\"ok\":false"));
         assert!(validation("{}").contains("\"ok\":false"));
+        assert!(aggregation_validation("{}").contains("\"ok\":false"));
     }
 }

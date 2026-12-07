@@ -1,8 +1,9 @@
 //! `pqagg`: measures each aggregation construction at each n (FR-51) and
-//! writes one JSON per run to `data/measured/` (PRD §6.2, extended).
+//! writes one JSON per run to `data/measured/aggregation/` (PRD §6.2,
+//! extended).
 //!
 //! Usage, from `crates/pqagg` (its `.cargo/config.toml` sets the CPU flags):
-//!   cargo run --release -- export [--out ../../data/measured] [--only ID]
+//!   cargo run --release -- export [--out ../../data/measured/aggregation] [--only ID]
 //!
 //! `export` runs every measurement in a child process of its own
 //! (`pqagg measure ID N ...`), so each peak memory is that run's alone and a
@@ -89,7 +90,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Some("export") => {
-            let mut out = PathBuf::from("../../data/measured");
+            let mut out = PathBuf::from("../../data/measured/aggregation");
             let mut only = None;
             let mut rest = args[1..].iter();
             while let Some(a) = rest.next() {
@@ -195,28 +196,49 @@ fn export(out: &Path, only: Option<&str>) -> Result<()> {
     for p in plans().iter().filter(|p| only.is_none_or(|o| o == p.id)) {
         let label = format!("{} n={} rate={}", p.id, p.n, p.log_inv_rate);
         eprintln!("measuring {label}");
-        let mut child = Command::new(&exe);
-        child.args([
-            "measure",
-            p.id,
-            &p.n.to_string(),
-            &p.log_inv_rate.to_string(),
-        ]);
-        if p.low_memory {
-            child.arg("low-memory");
+        // A run that aborts is tried again, up to ATTEMPTS times; every
+        // failure is recorded in the JSON, never dropped.
+        let mut failed = Vec::new();
+        let mut record = None;
+        for _ in 0..ATTEMPTS {
+            let mut child = Command::new(&exe);
+            child
+                .args([
+                    "measure",
+                    p.id,
+                    &p.n.to_string(),
+                    &p.log_inv_rate.to_string(),
+                ])
+                .env("RUST_BACKTRACE", "1");
+            if p.low_memory {
+                child.arg("low-memory");
+            }
+            let output = child.output()?;
+            if output.status.success() {
+                // The record is the last line: a library may print progress before it.
+                let stdout = String::from_utf8(output.stdout)?;
+                let last = stdout.lines().rev().find(|l| !l.trim().is_empty());
+                record = Some(serde_json::from_str::<Value>(last.context("no record")?)?);
+                break;
+            }
+            let why = failure(&output.status, &String::from_utf8_lossy(&output.stderr));
+            eprintln!("  attempt failed: {why}");
+            failed.push(why);
         }
-        let output = child.output()?;
-        if !output.status.success() {
-            let why = String::from_utf8_lossy(&output.stderr);
-            let why = why.lines().last().unwrap_or("killed");
-            eprintln!("  failed ({}): {why}", output.status);
-            failures.push(format!("{label}: {} {why}", output.status));
+        let Some(mut record) = record else {
+            failures.push(format!("{label}: {}", failed.join(" | ")));
             continue;
+        };
+        record["attempts"] = json!(failed.len() + 1);
+        record["failed_attempts"] = json!(failed);
+        if let (Some(notes), false) = (record["notes"].as_array_mut(), failed.is_empty()) {
+            notes.push(json!(format!(
+                "{} of {} attempts aborted before this one succeeded: {}",
+                failed.len(),
+                failed.len() + 1,
+                failed.join(" | ")
+            )));
         }
-        // The record is the last line: a library may print progress before it.
-        let stdout = String::from_utf8(output.stdout)?;
-        let last = stdout.lines().rev().find(|l| !l.trim().is_empty());
-        let mut record: Value = serde_json::from_str(last.context("no record")?)?;
         record["env"] = env.clone();
         record["provenance"] = json!("measured");
         let rate = if p.log_inv_rate > 0 {
@@ -224,7 +246,7 @@ fn export(out: &Path, only: Option<&str>) -> Result<()> {
         } else {
             String::new()
         };
-        let path = out.join(format!("agg-{date}-{}{rate}-{}.json", p.id, p.n));
+        let path = out.join(format!("{date}-{}{rate}-{}.json", p.id, p.n));
         std::fs::write(&path, serde_json::to_string_pretty(&record)? + "\n")?;
         eprintln!("  wrote {}", path.display());
     }
@@ -232,6 +254,37 @@ fn export(out: &Path, only: Option<&str>) -> Result<()> {
         bail!("failed measurements:\n{}", failures.join("\n"));
     }
     Ok(())
+}
+
+/// Attempts per measurement before it is reported as failed.
+const ATTEMPTS: usize = 3;
+
+/// Why a child failed: its status, the panic message and the first frames
+/// of the measured libraries (the backtrace is on).
+fn failure(status: &std::process::ExitStatus, stderr: &str) -> String {
+    let lines: Vec<&str> = stderr.lines().map(str::trim).collect();
+    let mut parts = vec![status.to_string()];
+    if let Some(i) = lines.iter().position(|l| l.contains("panicked at")) {
+        parts.extend(lines.get(i + 1).map(|m| (*m).to_string()));
+    }
+    let frames = [
+        "aggregate_falcon::",
+        "labrador::",
+        "falcon_relation::",
+        "lemur_rs::",
+        "aggregation::",
+    ];
+    parts.extend(
+        lines
+            .iter()
+            .filter(|l| frames.iter().any(|f| l.contains(f)))
+            .take(3)
+            .map(|l| {
+                l.trim_start_matches(|c: char| c.is_ascii_digit() || c == ':' || c == ' ')
+                    .to_string()
+            }),
+    );
+    parts.join("; ")
 }
 
 /// As `pqbench`'s environment, plus the build flags of this crate.
