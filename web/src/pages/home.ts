@@ -297,7 +297,8 @@ function timelineSection(state: ProtocolState): HTMLElement {
         "Above the line: what has happened. Below it: the dates the projects have set themselves, which remain announcements until they are met.",
       ),
     ),
-    filters,
+    // One chain needs no filter.
+    ...(chains.length > 1 ? [filters] : []),
     list,
   );
 }
@@ -372,7 +373,8 @@ function elsewhereIntro(state: ProtocolState): string {
   );
 }
 
-function elsewhereSection(state: ProtocolState): HTMLElement {
+function elsewhereSection(state: ProtocolState): HTMLElement | null {
+  if (elsewhere(state).length === 0) return null;
   const cols = [tr("Acteur", "Actor"), tr("Mesure", "Measure"), tr("Niveau", "Level"), tr("Depuis", "Since"), tr("Statut", "Status")] as const;
   const rows = elsewhere(state).map((m) =>
     h(
@@ -441,13 +443,14 @@ function legend(): HTMLElement {
 
 export function renderHome(app: HTMLElement, state: ProtocolState): void {
   const news = recentSection(state);
+  const others = elsewhereSection(state);
   app.replaceChildren(
     hero(state),
     ...(news === null ? [] : [news]),
     solanaSection(state),
     timelineSection(state),
     figuresSection(state),
-    elsewhereSection(state),
+    ...(others === null ? [] : [others]),
     legend(),
   );
 }
