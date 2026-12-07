@@ -332,3 +332,10 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Les trois bloquants sont confirmés corrigés contre Anza (2026-12-03) et PQAI #0 ; aucune nouvelle affirmation non sourcée.
 - Réserves traitées : « revue en janvier 2027 » remplacé par les citations exactes (PQAI #0 : « January » sans année ; priorités de septembre : « non-negotiable at least until January 2027 ») ; étape PQAI #0 liée seulement à `ethereum-pq-deadline` (PQAI #0 ne cite pas leanXMSS) ; introduction « Ailleurs » limitée aux mesures de cette section ; tests des cas limites de `check_event` (échéance le jour ou le mois du relevé refusée, étape le jour du relevé acceptée) ; échéance datée au jour affichée « d'ici le 31 mars 2027 ».
 - Reste non vérifiable : billet de la Solana Foundation (HTTP 429), date de Devcon, activations effectives sur les mainnets de NEAR et de Sui.
+
+## 2026-12-07 — Publication sur GitHub Pages
+
+- Décision de Noé : dépôt rendu public, site publié sur GitHub Pages (https://noegng.github.io/pqcost/).
+- `ci.yml` : le job `check` téléverse `web/dist` comme artefact Pages, sur un push vers `main` seulement ; le job `deploy` (`actions/deploy-pages@v4`) publie après le succès de tous les contrôles. Pages configuré en mode « workflow ».
+- Image du hero (`web/public/img/acropole-trame*.webp`) : d'après Noé, son auteur l'a partagée en autorisant explicitement une utilisation gratuite. Nom de l'auteur et lien de partage à ajouter ici pour la traçabilité.
+- La licence du code reste à trancher (PRD §14) ; le dépôt contient déjà un fichier `LICENSE`.
