@@ -1,5 +1,6 @@
 {
   "name": "ML-DSA-44, deux signataires, QC Lemur",
+  "name_en": "ML-DSA-44, two signers, Lemur QC",
   "request": {
     "api_version": 1,
     "tx": {"signers": 2, "message_bytes": 182, "signature": [{"scheme": "ml-dsa-44"}]},

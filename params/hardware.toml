@@ -3,6 +3,7 @@
 
 [reference]
 label = "Validateur de référence (provisoire)"
+label_en = "Reference validator (provisional)"
 
 [reference.cores]
 value = 12

@@ -2,14 +2,15 @@
 // `renderBadge` turns it into DOM.
 
 import { formatBytes, formatInt } from "./format";
+import { dict, pick, tr } from "./i18n";
 import type { ClaimStatus, Param, Provenance, SourceRef, Trace } from "./types";
 
-export const PROVENANCE_HELP: Record<Provenance, string> = {
-  spec: "norme ou spécification",
-  paper: "publication",
-  measured: "mesuré sur notre banc",
-  assumption: "hypothèse",
-};
+export const PROVENANCE_HELP: Readonly<Record<Provenance, string>> = dict({
+  spec: ["norme ou spécification", "standard or specification"],
+  paper: ["publication", "publication"],
+  measured: ["mesuré sur notre banc", "measured on our bench"],
+  assumption: ["hypothèse", "assumption"],
+});
 
 export interface BadgeSource {
   id: string;
@@ -83,11 +84,11 @@ export function badgeModel(trace: Trace): BadgeModel {
   const kind = trace.weakest ?? "input";
   const help =
     kind === "input"
-      ? "valeur saisie, sans paramètre"
-      : `provenance la plus faible : ${PROVENANCE_HELP[kind]}`;
+      ? tr("valeur saisie, sans paramètre", "input value, no parameter")
+      : tr(`provenance la plus faible : ${PROVENANCE_HELP[kind]}`, `weakest provenance: ${PROVENANCE_HELP[kind]}`);
   return {
     kind,
-    text: trace.to_verify ? `${kind} · à vérifier` : kind,
+    text: trace.to_verify ? `${kind} · ${tr("à vérifier", "to verify")}` : kind,
     toVerify: trace.to_verify,
     help,
     sources: trace.params.map(toSource),
@@ -98,7 +99,7 @@ export function paramBadgeModel(p: Param): BadgeModel {
   return badgeModel({ weakest: p.provenance, to_verify: p.status === "to_verify", params: [p] });
 }
 
-export const CLAIM_TEXT: Record<ClaimStatus, string> = { read: "lu", to_verify: "à vérifier" };
+export const CLAIM_TEXT: Readonly<Record<ClaimStatus, string>> = dict({ read: ["lu", "read"], to_verify: ["à vérifier", "to verify"] });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -125,13 +126,14 @@ export function renderBadge(m: BadgeModel): HTMLElement {
   for (const src of m.sources) {
     const li = el("li");
     li.append(el("code", undefined, src.id), ` = ${src.value} · ${src.provenance}`);
-    if (src.toVerify) li.append(" · ", el("strong", undefined, "à vérifier"));
-    li.append(` · relevé le ${src.retrieved}`);
+    if (src.toVerify) li.append(" · ", el("strong", undefined, tr("à vérifier", "to verify")));
+    li.append(` · ${tr("relevé le", "retrieved")} ${src.retrieved}`);
     if (src.url !== undefined) li.append(" · ", link(src.url, "source"));
-    if (src.note !== undefined) li.append(el("p", "badge__note", src.note));
+    // Parameter notes live in params/ in French only.
+    if (src.note !== undefined) li.append(el("p", "badge__note", tr(src.note, `(note in French) ${src.note}`)));
     ul.append(li);
   }
-  if (m.sources.length === 0) ul.append(el("li", undefined, "Valeur saisie, aucun paramètre."));
+  if (m.sources.length === 0) ul.append(el("li", undefined, tr("Valeur saisie, aucun paramètre.", "Input value, no parameter.")));
   d.append(ul);
   return d;
 }
@@ -143,10 +145,11 @@ export function renderClaim(status: ClaimStatus, sources: SourceRef[], retrieved
   const ul = el("ul", "badge__sources");
   for (const s of sources) {
     const li = el("li");
-    li.append(s.url === undefined ? s.label : link(s.url, s.label));
+    const label = pick(s.label, s.label_en);
+    li.append(s.url === undefined ? label : link(s.url, label));
     ul.append(li);
   }
-  ul.append(el("li", undefined, `relevé le ${retrieved}`));
+  ul.append(el("li", undefined, `${tr("relevé le", "retrieved")} ${retrieved}`));
   d.append(ul);
   return d;
 }

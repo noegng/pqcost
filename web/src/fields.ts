@@ -1,7 +1,8 @@
 // Labels and display rules for the model fields shown on the pages.
 // Presentation only: values come from pqcost-core untouched.
 
-import { formatBytes, formatDuration, formatInt } from "./format";
+import { byteUnit, formatBytes, formatDecimal, formatDuration, formatInt } from "./format";
+import { tr } from "./i18n";
 import { pointer } from "./json";
 import type { Json, Trace } from "./types";
 
@@ -13,8 +14,9 @@ export interface Shown {
 }
 
 /** A label may need the result: transaction limits come from params/
- * through the core (`limit_bytes`), never from the UI. */
-type Label = string | ((result: Json | undefined) => string);
+ * through the core (`limit_bytes`), never from the UI. Labels are functions
+ * so that they follow the current language. */
+type Label = (result: Json | undefined) => string;
 
 interface Field {
   label: Label;
@@ -30,20 +32,20 @@ const count = (v: Json): Shown => (isInt(v) ? neutral(formatInt(v)) : missing(v)
 const tps = (v: Json): Shown => (isInt(v) ? neutral(`${formatInt(v)} TPS`) : missing(v));
 const duration = (v: Json): Shown => (isInt(v) ? neutral(formatDuration(v)) : missing(v));
 const margin = (v: Json): Shown =>
-  isInt(v) ? { text: `${Number(v) >= 0 ? "+" : ""}${formatInt(v)} o`, tone: Number(v) >= 0 ? "good" : "bad" } : missing(v);
+  isInt(v) ? { text: `${Number(v) >= 0 ? "+" : ""}${formatInt(v)} ${byteUnit()}`, tone: Number(v) >= 0 ? "good" : "bad" } : missing(v);
 const fits = (v: Json): Shown =>
-  v === true ? { text: "tient", tone: "good" } : v === false ? { text: "ne tient pas", tone: "bad" } : missing(v);
+  v === true ? { text: tr("tient", "fits"), tone: "good" } : v === false ? { text: tr("ne tient pas", "does not fit"), tone: "bad" } : missing(v);
 const known = (v: Json): Shown =>
-  v === true ? { text: "connue", tone: "good" } : v === false ? { text: "inconnue (non publiée)", tone: "warn" } : missing(v);
+  v === true ? { text: tr("connue", "known"), tone: "good" } : v === false ? { text: tr("inconnue (non publiée)", "unknown (not published)"), tone: "warn" } : missing(v);
 
-const BASIS: Record<string, Shown> = {
-  formula: neutral("formule"),
-  published_point: neutral("point publié"),
-  interpolated: neutral("interpolé"),
-  upper_bound: { text: "borne supérieure (sous le plus petit point publié)", tone: "warn" },
-  beyond_published_range: { text: "au-delà des points publiés", tone: "warn" },
+const BASIS: Record<string, () => Shown> = {
+  formula: () => neutral(tr("formule", "formula")),
+  published_point: () => neutral(tr("point publié", "published point")),
+  interpolated: () => neutral(tr("interpolé", "interpolated")),
+  upper_bound: () => ({ text: tr("borne supérieure (sous le plus petit point publié)", "upper bound (below the smallest published point)"), tone: "warn" }),
+  beyond_published_range: () => ({ text: tr("au-delà des points publiés", "beyond the published points"), tone: "warn" }),
 };
-const basis = (v: Json): Shown => (typeof v === "string" ? (BASIS[v] ?? neutral(v)) : missing(v));
+const basis = (v: Json): Shown => (typeof v === "string" ? (BASIS[v]?.() ?? neutral(v)) : missing(v));
 
 /** `null` from the core means "not applicable" or "unknown": never zero. */
 function missing(v: Json): Shown {
@@ -52,67 +54,66 @@ function missing(v: Json): Shown {
 }
 
 /** Per-plan fields of the migration model, under /legacy and /v1. */
-function planField(limit: string, what: string): Record<string, Field> {
+function planField(limit: string): Record<string, Field> {
   const p = `/${limit}`;
   const l = (r: Json | undefined) => limitText(r, `/${limit}/limit_bytes`);
   return {
-    [`${p}/txs_per_account`]: { label: (r) => `Transactions par compte (${l(r)})`, show: (v) => (v === null ? { text: "impossible : la partie fixe remplit le paquet", tone: "bad" } : count(v)) },
-    [`${p}/duration_s`]: { label: (r) => `Durée minimale (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : duration(v)) },
-    [`${p}/ledger_bytes`]: { label: (r) => `Ajout au ledger (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v)) },
-    [`${p}/total_bytes`]: { label: (r) => `${what} (${l(r)})`, show: bytes },
+    [`${p}/txs_per_account`]: { label: (r) => `${tr("Transactions par compte", "Transactions per account")} (${l(r)})`, show: (v) => (v === null ? { text: tr("impossible : la partie fixe remplit le paquet", "impossible: the fixed part fills the packet"), tone: "bad" } : count(v)) },
+    [`${p}/duration_s`]: { label: (r) => `${tr("Durée minimale", "Minimum duration")} (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : duration(v)) },
+    [`${p}/ledger_bytes`]: { label: (r) => `${tr("Ajout au ledger", "Added to the ledger")} (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v)) },
+    [`${p}/total_bytes`]: { label: (r) => `${tr("Octets au total", "Total bytes")} (${l(r)})`, show: bytes },
   };
 }
 
 export const FIELDS: Record<string, Field> = {
-  "/tx/total_bytes": { label: "Taille de la transaction", show: bytes },
-  "/tx/legacy/fits": { label: (r) => `Limite ${limitText(r, "/tx/legacy/limit_bytes")}`, show: fits },
-  "/tx/v1/fits": { label: (r) => `Limite ${limitText(r, "/tx/v1/limit_bytes")}`, show: fits },
-  "/tx/legacy/margin_bytes": { label: (r) => `Marge sous ${limitText(r, "/tx/legacy/limit_bytes")}`, show: margin },
-  "/tx/v1/margin_bytes": { label: (r) => `Marge sous ${limitText(r, "/tx/v1/limit_bytes")}`, show: margin },
-  "/ledger/bytes": { label: "Ledger sur la période", show: bytes },
-  "/bandwidth/tx_bytes_per_s": { label: "Débit entrant", show: (v) => (isInt(v) ? neutral(`${formatBytes(v)}/s`) : missing(v)) },
-  "/saturation/disk/max_tps": { label: "TPS max. (disque)", show: tps },
-  "/saturation/network/max_tps": { label: "TPS max. (réseau)", show: tps },
-  "/saturation/cpu/max_tps": { label: "TPS max. (CPU)", show: tps },
-  "/saturation/max_tps": { label: "TPS max.", show: tps },
-  "/qc/total_bytes": { label: "Taille du certificat", show: bytes },
-  "/qc/basis": { label: "Base du calcul", show: basis },
-  "/tx/auth_bytes": { label: "Dont authentification (signatures et clés)", show: bytes },
-  "/bandwidth/auth_bytes_per_s": { label: "Dont signatures et clés", show: (v) => (isInt(v) ? neutral(`${formatBytes(v)}/s`) : missing(v)) },
-  "/ledger/bytes_per_day": { label: "Ledger par jour", show: bytes },
-  "/cpu/verify_ns_per_tx": { label: "Vérification par transaction", show: (v) => (v === null ? { text: "inconnue (temps non publié)", tone: "warn" } : isInt(v) ? neutral(`${formatInt(v)} ns`) : missing(v)) },
-  "/bandwidth/tx_bits_per_s": { label: "Débit entrant (bits/s)", show: (v) => (isInt(v) ? neutral(`${formatInt(v)} bit/s`) : missing(v)) },
-  "/cpu/core_ns_per_s": { label: "Temps de cœur par seconde", show: (v) => (v === null ? { text: "inconnu", tone: "warn" } : isInt(v) ? neutral(`${formatInt(v)} ns/s`) : missing(v)) },
-  "/cpu/cores_busy": { label: "Cœurs occupés à vérifier", show: (v) => (v === null ? { text: "inconnu", tone: "warn" } : typeof v === "number" ? neutral(new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(v)) : missing(v)) },
-  "/qc/quorum": { label: "Quorum (signataires)", show: count },
-  "/qc/certificate_bytes": { label: "Dont certificat", show: bytes },
-  "/qc/bitmap_bytes": { label: "Dont bitmap des signataires", show: bytes },
-  "/qc/msgs/votes_per_node": { label: "Votes reçus par nœud", show: count },
-  "/qc/msgs/vote_bytes_per_node": { label: "Votes reçus par nœud (octets)", show: bytes },
-  "/qc/msgs/votes_network": { label: "Messages de vote sur le réseau", show: count },
-  "/saturation/limiting": { label: "Facteur limitant", show: (v) => (v === null ? { text: "aucun", tone: "neutral" } : neutral(({ network: "réseau", disk: "disque", cpu: "CPU" } as Record<string, string>)[String(v)] ?? String(v))) },
-  "/saturation/incomplete": { label: "Frontière complète", show: (v) => (v === true ? { text: "non : une contrainte est inconnue, le TPS max. est une borne", tone: "warn" } : v === false ? { text: "oui", tone: "good" } : missing(v)) },
-  "/payload_bytes_per_account": { label: "À publier par compte", show: bytes },
-  "/cpu_complete": { label: "Coût de vérification", show: known },
-  ...planField("legacy", "Octets au total"),
-  ...planField("v1", "Octets au total"),
+  "/tx/total_bytes": { label: () => tr("Taille de la transaction", "Transaction size"), show: bytes },
+  "/tx/legacy/fits": { label: (r) => `${tr("Limite", "Limit")} ${limitText(r, "/tx/legacy/limit_bytes")}`, show: fits },
+  "/tx/v1/fits": { label: (r) => `${tr("Limite", "Limit")} ${limitText(r, "/tx/v1/limit_bytes")}`, show: fits },
+  "/tx/legacy/margin_bytes": { label: (r) => `${tr("Marge sous", "Margin under")} ${limitText(r, "/tx/legacy/limit_bytes")}`, show: margin },
+  "/tx/v1/margin_bytes": { label: (r) => `${tr("Marge sous", "Margin under")} ${limitText(r, "/tx/v1/limit_bytes")}`, show: margin },
+  "/ledger/bytes": { label: () => tr("Ledger sur la période", "Ledger over the period"), show: bytes },
+  "/bandwidth/tx_bytes_per_s": { label: () => tr("Débit entrant", "Incoming throughput"), show: (v) => (isInt(v) ? neutral(`${formatBytes(v)}/s`) : missing(v)) },
+  "/saturation/disk/max_tps": { label: () => tr("TPS max. (disque)", "Max TPS (disk)"), show: tps },
+  "/saturation/network/max_tps": { label: () => tr("TPS max. (réseau)", "Max TPS (network)"), show: tps },
+  "/saturation/cpu/max_tps": { label: () => tr("TPS max. (CPU)", "Max TPS (CPU)"), show: tps },
+  "/saturation/max_tps": { label: () => tr("TPS max.", "Max TPS"), show: tps },
+  "/qc/total_bytes": { label: () => tr("Taille du certificat", "Certificate size"), show: bytes },
+  "/qc/basis": { label: () => tr("Base du calcul", "Basis of the figure"), show: basis },
+  "/tx/auth_bytes": { label: () => tr("Dont authentification (signatures et clés)", "Of which authentication (signatures and keys)"), show: bytes },
+  "/bandwidth/auth_bytes_per_s": { label: () => tr("Dont signatures et clés", "Of which signatures and keys"), show: (v) => (isInt(v) ? neutral(`${formatBytes(v)}/s`) : missing(v)) },
+  "/ledger/bytes_per_day": { label: () => tr("Ledger par jour", "Ledger per day"), show: bytes },
+  "/cpu/verify_ns_per_tx": { label: () => tr("Vérification par transaction", "Verification per transaction"), show: (v) => (v === null ? { text: tr("inconnue (temps non publié)", "unknown (time not published)"), tone: "warn" } : isInt(v) ? neutral(`${formatInt(v)} ns`) : missing(v)) },
+  "/bandwidth/tx_bits_per_s": { label: () => tr("Débit entrant (bits/s)", "Incoming throughput (bits/s)"), show: (v) => (isInt(v) ? neutral(`${formatInt(v)} bit/s`) : missing(v)) },
+  "/cpu/core_ns_per_s": { label: () => tr("Temps de cœur par seconde", "Core time per second"), show: (v) => (v === null ? { text: tr("inconnu", "unknown"), tone: "warn" } : isInt(v) ? neutral(`${formatInt(v)} ns/s`) : missing(v)) },
+  "/cpu/cores_busy": { label: () => tr("Cœurs occupés à vérifier", "Cores busy verifying"), show: (v) => (v === null ? { text: tr("inconnu", "unknown"), tone: "warn" } : typeof v === "number" ? neutral(formatDecimal(v, 3)) : missing(v)) },
+  "/qc/quorum": { label: () => tr("Quorum (signataires)", "Quorum (signers)"), show: count },
+  "/qc/certificate_bytes": { label: () => tr("Dont certificat", "Of which certificate"), show: bytes },
+  "/qc/bitmap_bytes": { label: () => tr("Dont bitmap des signataires", "Of which signer bitmap"), show: bytes },
+  "/qc/msgs/votes_per_node": { label: () => tr("Votes reçus par nœud", "Votes received per node"), show: count },
+  "/qc/msgs/vote_bytes_per_node": { label: () => tr("Votes reçus par nœud (octets)", "Votes received per node (bytes)"), show: bytes },
+  "/qc/msgs/votes_network": { label: () => tr("Messages de vote sur le réseau", "Vote messages on the network"), show: count },
+  "/saturation/limiting": { label: () => tr("Facteur limitant", "Limiting factor"), show: (v) => (v === null ? { text: tr("aucun", "none"), tone: "neutral" } : neutral(({ network: tr("réseau", "network"), disk: tr("disque", "disk"), cpu: "CPU" } as Record<string, string>)[String(v)] ?? String(v))) },
+  "/saturation/incomplete": { label: () => tr("Frontière complète", "Complete frontier"), show: (v) => (v === true ? { text: tr("non : une contrainte est inconnue, le TPS max. est une borne", "no: a constraint is unknown, the max TPS is a bound"), tone: "warn" } : v === false ? { text: tr("oui", "yes"), tone: "good" } : missing(v)) },
+  "/payload_bytes_per_account": { label: () => tr("À publier par compte", "To publish per account"), show: bytes },
+  "/cpu_complete": { label: () => tr("Coût de vérification", "Verification cost"), show: known },
+  ...planField("legacy"),
+  ...planField("v1"),
 };
 
 /** "1232 o (legacy)" from the result itself; the format name, never a number. */
 export function limitText(result: Json | undefined, path: string): string {
   const v = result === undefined ? undefined : pointer(result, path);
   const name = path.includes("legacy") ? "legacy" : "v1";
-  return isInt(v) ? `${formatInt(v)} o (${name})` : `limite ${name}`;
+  return isInt(v) ? `${formatInt(v)} ${byteUnit()} (${name})` : `${tr("limite", "limit")} ${name}`;
 }
 
 export function fieldLabel(path: string, result?: Json): string {
   const l = FIELDS[path]?.label;
-  if (l === undefined) return path;
-  return typeof l === "string" ? l : l(result);
+  return l === undefined ? path : l(result);
 }
 
 export function showField(path: string, value: Json | undefined): Shown {
-  if (value === undefined) return { text: "absent", tone: "warn" };
+  if (value === undefined) return { text: tr("absent", "missing"), tone: "warn" };
   const f = FIELDS[path];
   return f === undefined ? neutral(String(value)) : f.show(value);
 }

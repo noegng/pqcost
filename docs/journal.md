@@ -339,3 +339,17 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - `ci.yml` : le job `check` téléverse `web/dist` comme artefact Pages, sur un push vers `main` seulement ; le job `deploy` (`actions/deploy-pages@v4`) publie après le succès de tous les contrôles. Pages configuré en mode « workflow ».
 - Image du hero (`web/public/img/acropole-trame*.webp`) : d'après Noé, son auteur l'a partagée en autorisant explicitement une utilisation gratuite. Nom de l'auteur et lien de partage à ajouter ici pour la traçabilité.
 - Licence : le dépôt porte une licence MIT (fichier `LICENSE`), alors que le PRD §14 la liste encore comme question ouverte : à aligner. Déploiement vérifié en ligne le 2026-12-07 (accueil, chronologie, 64 cellules badgées, explorateur à 5 graphiques, aucune erreur).
+
+## 2026-12-07 — Bascule français / anglais sur le site
+
+- Demande de Noé : pouvoir passer le site en anglais. Boutons FR / EN dans l'en-tête ; français par défaut ; choix gardé dans `localStorage` (`pqcost-lang`) ; `?lang=en` force l'anglais (lien partageable). La bascule redessine la page courante à la même position ; l'explorateur garde le scénario affiché.
+- `web/src/i18n.ts` : `tr(fr, en)`, `pick(fr, en?)` (retombe sur le français si la donnée n'a pas d'anglais) et `dict` (tables dont les valeurs suivent la langue). Aucun chiffre n'en dépend : seuls les textes et la mise en forme changent (séparateurs `fr-FR` / `en-US`, octets « o, ko, Mo » / « B, kB, MB », « jours » / « days », dates « 3 décembre 2026 » / « December 3, 2026 »).
+- Données : `protocol_state.toml` porte `title_en` / `summary_en` (mesures), `title_en` (étapes), `title_en` / `question_en` (vitrines), `label_en` (variantes), et `label_en` facultatif sur les sources. `pqcost-core` les exige non vides (test `every_text_has_an_english_version`). Libellés anglais facultatifs (`label_en`) dans `consensus.toml`, `hardware.toml`, `solana.toml` ; `name_en` dans les 5 scénarios de référence. Aucune valeur, provenance ni statut modifié.
+- Reste en français : les notes des paramètres affichées dans les badges (préfixées « (note in French) ») et la documentation (`docs/`).
+- Contrôles : `check-rendered.mjs` ajoute un passage en anglais (explorateur traduit, 5/5 graphiques badgés, choix conservé au rechargement, 64/64 cellules et 19/19 étapes badgées, aucun texte français repéré, retour au français).
+
+### Passage du `verifier` (2026-12-07) : **OK avec réserves**, réserves traitées
+
+- Diff `params/` et scénarios comparé ligne à ligne : seuls des champs anglais ajoutés, aucune valeur, provenance, URL, date ni statut changé. Chiffres et dates identiques entre FR et EN.
+- Corrigé : guillemets retirés de « more than two years » (le français était déjà une traduction, source HTTP 429) ; LaBRADOR : « pas entièrement résolu » porte sur les implications post-quantiques (source Anza), pas sur « l'analyse de sécurité », corrigé aussi en français ; nuances (« Anza notes », « the two teams », « a PQ scheme that has consensus ») ; message d'erreur des `label_en` de source vides ; test étendu à `question_en`, `label_en` de variante et de source ; espace avant les deux-points retirée en anglais.
+- Laissé ouvert : environ 28 libellés de sources sans `label_en` gardent les guillemets « » en anglais ; le contrôle FR-14 ne tourne qu'en français ; CLAUDE.md §1 dit « interface en français » (à Noé de reformuler, §10).

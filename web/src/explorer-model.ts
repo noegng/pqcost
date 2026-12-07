@@ -5,6 +5,7 @@
 import { CoreError, type Core } from "./core";
 import { pointer } from "./json";
 import type { Int, Json, Trace } from "./types";
+import { dict, pick, tr } from "./i18n";
 
 export type PkMode = "carried" | "registered";
 
@@ -42,12 +43,13 @@ export interface SchemeInfo {
 export interface AggInfo {
   id: string;
   label: string;
+  label_en?: string;
   family: "sync_lattice_multisig" | "proof";
 }
 export interface Catalog {
   schemes: Record<string, SchemeInfo>;
   consensus: { aggregations: Record<string, AggInfo> };
-  hardware: Record<string, { id: string; label: string }>;
+  hardware: Record<string, { id: string; label: string; label_en?: string }>;
 }
 
 export interface QcOption {
@@ -57,20 +59,20 @@ export interface QcOption {
   spec: Json;
 }
 
-const FAMILY_TEXT: Record<AggInfo["family"], string> = {
-  sync_lattice_multisig: "Multi-signature synchronisée",
-  proof: "Agrégation par preuve",
-};
+const FAMILY_TEXT = dict<AggInfo["family"]>({
+  sync_lattice_multisig: ["Multi-signature synchronisée", "Synchronized multi-signature"],
+  proof: ["Agrégation par preuve", "Proof-based aggregation"],
+});
 
 /** Every certificate the model knows, as a flat list for one selector. */
 export function qcOptions(cat: Catalog): QcOption[] {
   const schemes = Object.values(cat.schemes);
   return [
-    { key: "bls:compressed", label: "BLS, encodage compressé", group: "BLS (référence pré-quantique)", spec: { family: "bls", encoding: "compressed" } },
-    { key: "bls:uncompressed", label: "BLS, encodage non compressé", group: "BLS (référence pré-quantique)", spec: { family: "bls", encoding: "uncompressed" } },
-    ...schemes.map((s) => ({ key: `individual:${s.id}`, label: `${s.label}, signatures individuelles`, group: "Sans agrégation", spec: { family: "individual", scheme: s.id } })),
-    ...Object.values(cat.consensus.aggregations).map((a) => ({ key: `agg:${a.id}`, label: a.label, group: FAMILY_TEXT[a.family], spec: { family: a.family, construction: a.id } })),
-    ...schemes.map((s) => ({ key: `certificateless:${s.id}`, label: `${s.label}, sans certificat (votes tous-vers-tous)`, group: "Sans certificat", spec: { family: "certificateless", scheme: s.id } })),
+    { key: "bls:compressed", label: tr("BLS, encodage compressé", "BLS, compressed encoding"), group: tr("BLS (référence pré-quantique)", "BLS (pre-quantum reference)"), spec: { family: "bls", encoding: "compressed" } },
+    { key: "bls:uncompressed", label: tr("BLS, encodage non compressé", "BLS, uncompressed encoding"), group: tr("BLS (référence pré-quantique)", "BLS (pre-quantum reference)"), spec: { family: "bls", encoding: "uncompressed" } },
+    ...schemes.map((s) => ({ key: `individual:${s.id}`, label: `${s.label}, ${tr("signatures individuelles", "individual signatures")}`, group: tr("Sans agrégation", "No aggregation"), spec: { family: "individual", scheme: s.id } })),
+    ...Object.values(cat.consensus.aggregations).map((a) => ({ key: `agg:${a.id}`, label: pick(a.label, a.label_en), group: FAMILY_TEXT[a.family], spec: { family: a.family, construction: a.id } })),
+    ...schemes.map((s) => ({ key: `certificateless:${s.id}`, label: `${s.label}, ${tr("sans certificat (votes tous-vers-tous)", "no certificate (all-to-all votes)")}`, group: tr("Sans certificat", "No certificate"), spec: { family: "certificateless", scheme: s.id } })),
   ];
 }
 
@@ -78,7 +80,7 @@ export function qcOptions(cat: Catalog): QcOption[] {
 
 export function buildRequest(c: Controls, cat: Catalog, apiVersion: number): Json {
   const qc = qcOptions(cat).find((o) => o.key === c.qc);
-  if (qc === undefined) throw new CoreError("request", `certificat inconnu : ${c.qc}`);
+  if (qc === undefined) throw new CoreError("request", tr(`certificat inconnu : ${c.qc}`, `unknown certificate: ${c.qc}`));
   const comps = c.secondary === null ? [c.primary] : [c.secondary, c.primary];
   const hardware: { [k: string]: Json } = { profile: c.profile };
   if (c.cores !== null) hardware["cores"] = c.cores;
@@ -171,7 +173,7 @@ export function qcSweep(core: Core, base: Json, options: QcOption[], grid: numbe
 }
 
 export type Constraint = "network" | "disk" | "cpu";
-export const CONSTRAINT_TEXT: Record<Constraint, string> = { network: "réseau", disk: "disque", cpu: "CPU" };
+export const CONSTRAINT_TEXT = dict<Constraint>({ network: ["réseau", "network"], disk: ["disque", "disk"], cpu: ["CPU", "CPU"] });
 
 export interface SatRow {
   scheme: string;

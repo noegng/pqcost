@@ -55,6 +55,7 @@ note = "Résumé : agrégat de 771 KB (1 KB = 1000 o supposé). Signature indivi
 [aggregation.chipmunk]
 family = "sync_lattice_multisig"
 label = "Chipmunk (112 bits annoncés)"
+label_en = "Chipmunk (112 bits claimed)"
 
 [[aggregation.chipmunk.points]]
 signers = 8192
@@ -69,6 +70,7 @@ note = "Résumé : ~136 KB pour 8192 signatures à 112 bits annoncés. Lemur (eP
 [aggregation.chipmunk-rectified]
 family = "sync_lattice_multisig"
 label = "Chipmunk (paramètres rectifiés par Lemur)"
+label_en = "Chipmunk (parameters corrected by Lemur)"
 
 [[aggregation.chipmunk-rectified.points]]
 signers = 8192
@@ -99,6 +101,7 @@ note = "Résumé : 380 KB pour 2^20 signataires (1 KB = 1000 o supposé)."
 [aggregation.aerie]
 family = "proof"
 label = "Aerie (Falcon-512, sels conservés)"
+label_en = "Aerie (Falcon-512, salts kept)"
 
 [[aggregation.aerie.points]]
 signers = 32768
@@ -123,6 +126,7 @@ note = "Résumé : vérification en 54 ms sur un cœur (Apple M4 Max) pour 32768
 [aggregation.aerie-shared-salt]
 family = "proof"
 label = "Aerie (Falcon-512, sel partagé)"
+label_en = "Aerie (Falcon-512, shared salt)"
 
 [[aggregation.aerie-shared-salt.points]]
 signers = 32768
@@ -147,6 +151,7 @@ note = "Résumé : 54 ms sur un cœur."
 [aggregation.leanvm-xmss]
 family = "proof"
 label = "XMSS agrégé par leanVM (régime prouvé)"
+label_en = "XMSS aggregated by leanVM (proven regime)"
 
 [[aggregation.leanvm-xmss.points]]
 signers = 1550
@@ -161,6 +166,7 @@ note = "Graine du PRD : 338 KiB. Non retrouvée : les tailles du README varient 
 [aggregation.leanvm-xmss-conjectured]
 family = "proof"
 label = "XMSS agrégé par leanVM (régime conjecturé)"
+label_en = "XMSS aggregated by leanVM (conjectured regime)"
 
 [[aggregation.leanvm-xmss-conjectured.points]]
 signers = 1550

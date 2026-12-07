@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { formatBytes, formatDuration, formatInt, formatDate } from "./format";
+import { setLang } from "./i18n";
 
 // Intl uses a narrow no-break space as the French group separator.
 const sp = (s: string) => s.replace(/[  ]/g, " ");
@@ -27,4 +28,18 @@ test("dates in French, day or month precision", () => {
   expect(formatDate("2027-03-31")).toBe("31 mars 2027");
   expect(formatDate("2026-12-01")).toBe("1 décembre 2026");
   expect(formatDate("2027-12")).toBe("décembre 2027");
+});
+
+test("English: grouping, byte units, days and dates follow the language", () => {
+  setLang("en");
+  try {
+    expect(formatInt(444347)).toBe("444,347");
+    expect(formatBytes(1714)).toBe("1,714 B");
+    expect(formatBytes(444347)).toBe("444.35 kB (444,347 B)");
+    expect(formatDuration(1316667)).toBe("15.2 days");
+    expect(formatDate("2027-03-31")).toBe("March 31, 2027");
+    expect(formatDate("2027-12")).toBe("December 2027");
+  } finally {
+    setLang("fr");
+  }
 });

@@ -134,6 +134,37 @@ try {
   check(files.length === 5 && missing === 0, `FR-14 page rendue : ${expected - missing}/${expected} attendus trouvés à l'identique (${files.length} scénarios)`);
   check(chartsOk === files.length, `explorateur : 5 graphiques badgés pour ${chartsOk}/${files.length} préréglages`);
 
+  // ---- English version: same badges, English texts, choice kept on reload ----
+  evalJs(`document.querySelector('.lang button[data-lang=en]').click(); "ok"`);
+  wait(800);
+  const enExplorer = evalJson(`JSON.stringify({
+    lang: document.documentElement.lang,
+    charts: document.querySelectorAll('figure.chart').length,
+    chartBadges: [...document.querySelectorAll('figure.chart')].filter(f => f.querySelector('figcaption .badge')).length,
+    title: document.querySelector('main h1')?.textContent,
+  })`);
+  check(enExplorer.lang === "en" && enExplorer.title === "Model explorer", `anglais : explorateur traduit (${enExplorer.title}, lang=${enExplorer.lang})`);
+  check(enExplorer.charts === 5 && enExplorer.chartBadges === 5, `anglais : ${enExplorer.chartBadges}/${enExplorer.charts} graphiques avec badge`);
+  ab("open", URL_);
+  wait(1500);
+  const enHome = evalJson(`JSON.stringify({
+    lang: document.documentElement.lang,
+    pressed: document.querySelector('.lang button[aria-pressed=true]')?.dataset.lang,
+    cells: document.querySelectorAll('.figures td').length,
+    cellsWithBadge: [...document.querySelectorAll('.figures td')].filter(td => td.querySelector('.badge')).length,
+    events: document.querySelectorAll('.timeline li.event').length,
+    eventsWithClaim: [...document.querySelectorAll('.timeline li.event')].filter(e => e.querySelector('[class*=badge--claim]')).length,
+    french: ['Relevé du', 'Voir la chronologie', 'échéance annoncée', 'Entrées d','Mesures concernées', 'à vérifier'].filter(w => document.querySelector('main').innerText.includes(w)),
+  })`);
+  check(enHome.lang === "en" && enHome.pressed === "en", `anglais : choix conservé au rechargement (lang=${enHome.lang})`);
+  check(enHome.cells > 0 && enHome.cells === enHome.cellsWithBadge, `anglais : ${enHome.cellsWithBadge}/${enHome.cells} cellules chiffrées avec badge`);
+  check(enHome.events > 0 && enHome.events === enHome.eventsWithClaim, `anglais : ${enHome.eventsWithClaim}/${enHome.events} étapes avec statut`);
+  check(enHome.french.length === 0, `anglais : aucun texte français repéré${enHome.french.length ? ` (${enHome.french.join(", ")})` : ""}`);
+  evalJs(`document.querySelector('.lang button[data-lang=fr]').click(); "ok"`);
+  wait(500);
+  const back = evalJs(`document.documentElement.lang + "|" + document.querySelector('#hero-title').textContent`);
+  check(back.startsWith("fr|Les blockchains"), `retour au français : ${back.slice(0, 40)}`);
+
   // ---- errors and hosts ----
   const errors = ab("errors");
   check(errors === "", `aucune erreur de page${errors ? ` (${errors})` : ""}`);
