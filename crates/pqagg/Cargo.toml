@@ -1,0 +1,49 @@
+[package]
+name = "pqagg"
+description = "Benchmarks of post-quantum signature aggregation (PRD §9.6, FR-50 to FR-52): aggregate size, aggregation and verification times, peak memory"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+# A workspace of its own (excluded from the root one): leanVM is dozens of
+# crates, and neither the main CI, `cargo test --workspace` nor the WASM build
+# should compile it. Research repositories are pinned on a commit
+# (CLAUDE.md §4, FR-52) and justified in docs/journal.md.
+[workspace]
+
+[dependencies]
+# leanVM (formerly leanMultisig): leanXMSS aggregation by a hash-based zkVM.
+aggregation = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca", features = ["signers-cache"] }
+claims = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+experimental_dispatch = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+isa = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+lean_xmss = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+allocator = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+bench_harness = { git = "https://github.com/leanEthereum/leanVM", rev = "4c68f7e51c1c7b2e2db780760c17c357a04300ca" }
+# Lemur: synchronized lattice multi-signatures (ePrint 2026/1161 artifact).
+lemur-rs = { git = "https://github.com/lemur-sig/lemur", rev = "0a32529de1b14dfc20af1065c38c075921e9044e" }
+# Falcon-512 aggregated by LaBRADOR (third-party research implementation).
+aggregate-falcon = { git = "https://github.com/partylikeits1983/aggregate-falcon-rs", rev = "c2e8e866d9fdec5a3f46e4f4ecb0079d588b5a76" }
+bincode = "=1.3.3"
+# Falcon-512 keys and signatures in the round-3 format aggregate-falcon-rs
+# decodes (PQClean, as its own tests use); fn-dsa 0.4.0 packs bits in another
+# order. Versions from aggregate-falcon-rs's Cargo.lock.
+pqcrypto-falcon = "=0.4.1"
+pqcrypto-traits = "=0.3.5"
+anyhow = "=1.0.105"
+thiserror = "=2.0.21"
+serde_json = "=1.0.154"
+
+[profile.release]
+# leanVM's own release settings.
+lto = "thin"
+codegen-units = 1
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
