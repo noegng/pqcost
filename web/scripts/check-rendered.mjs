@@ -80,6 +80,14 @@ try {
   })()`);
   check(filtered.visible > 0 && filtered.others === 0, `chronologie : filtre Solana, ${filtered.visible} étapes, ${filtered.others} d'une autre chaîne`);
 
+  // Table of contents: one marker per section, each pointing to it.
+  const toc = evalJson(`JSON.stringify({
+    items: document.querySelectorAll('.toc a').length,
+    sections: document.querySelectorAll('main section[id]').length,
+    broken: [...document.querySelectorAll('.toc a')].filter(a => !document.getElementById(a.hash.slice(1))).length,
+  })`);
+  check(toc.items > 0 && toc.items === toc.sections && toc.broken === 0, `sommaire : ${toc.items} entrées pour ${toc.sections} sections, ${toc.broken} sans cible`);
+
   // ---- explorer: FR-14 on the rendered page ----
   ab("open", `${URL_}#/explorateur`);
   wait(2500);
@@ -144,6 +152,7 @@ try {
     title: document.querySelector('main h1')?.textContent,
   })`);
   check(enExplorer.lang === "en" && enExplorer.title === "Model explorer", `anglais : explorateur traduit (${enExplorer.title}, lang=${enExplorer.lang})`);
+  check(evalJs(`document.querySelectorAll('.toc').length`) === 0, "sommaire absent de l'explorateur");
   check(enExplorer.charts === 5 && enExplorer.chartBadges === 5, `anglais : ${enExplorer.chartBadges}/${enExplorer.charts} graphiques avec badge`);
   ab("open", URL_);
   wait(1500);
