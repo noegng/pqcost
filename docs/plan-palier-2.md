@@ -1,6 +1,6 @@
 # Plan du palier 2 : banc de mesures de base (`pqbench`)
 
-> Statut : **proposé, à valider par Noé**. Exigences FR-20 à FR-22 (PRD §9.3), format §6.2, conventions CLAUDE.md §5.
+> Statut : **réalisé** (voir `docs/journal.md`, palier 2) ; **validé par Noé le 2026-12-07**, bibliothèques en Rust pur (fn-dsa, ml-dsa, slh-dsa), plus ed25519-dalek et blst. Exigences FR-20 à FR-22 (PRD §9.3), format §6.2, conventions CLAUDE.md §5.
 > Livré dans `main` et dans `ecole`, depuis la base commune (CLAUDE.md §8).
 
 ## 1. Ce qu'on livre
