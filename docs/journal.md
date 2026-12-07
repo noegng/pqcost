@@ -267,3 +267,62 @@ Réserves laissées à Noé :
 - Remarque traitée : un préréglage incomplet donne `NaN` (signalé par le formulaire) au lieu de 0.
 - Remarque laissée : valeurs de repli 3000 TPS et 1000 validateurs pour un préréglage sans ces champs (entrées, jamais atteintes avec les 5 scénarios).
 - Non vérifiable par le `verifier` : solana.com (HTTP 429), CI sur GitHub (rien n'est poussé).
+
+## 2026-12-07 — Palier 1b : refonte visuelle centrée sur l'état des lieux, relevé mis à jour
+
+Branche `palier-1b-etat-des-lieux`. Demande de Noé : un frontend dans le style d'une landing bordeaux et serif, avec son image tramée de l'Acropole, qui présente l'état des lieux et met en avant les évolutions des chaînes suivies, renforcé par les annonces des derniers jours.
+
+Décisions de Noé (2026-12-07) :
+- l'explorateur du modèle reste, en page secondaire (« Modèle » dans la navigation) et dans le nouveau style ;
+- les mesures « lu » dépassées par la réalité sont mises à jour, l'ancienne affirmation devient une étape datée de la chronologie, chaque changement est consigné ici.
+
+### Données (`params/protocol_state.toml`, relevé du 2026-12-07)
+
+- **Nouveau : chronologie** (`[[event]]`, 20 étapes) : `date`, `kind` (`done` ou `target`), chaîne, titre, statut, sources, mesures liées. Validée par `pqcost-core` comme les mesures (sources, URL https pour un `read`, dates, mesures liées existantes), triée par date. Ajout additif au JSON de `state` : `api_version` inchangée.
+- **Règle d'en-tête précisée** : « aucun chiffre du modèle ici ». Les titres de la chronologie citent des dates et des numéros de version ; le seul chiffre quantitatif cité (18 400 TPS du cluster prototype) reste dans `docs/etat-des-lieux.md`, présenté comme affirmation d'Anza, hors du TOML.
+- **Mesures mises à jour** (ancienne valeur → nouvelle) :
+  - `solana-three-phase-roadmap` (proposé, sans date) → remplacée par `solana-pq-roadmap` : phase 1 au 31 mars 2027, phase 2 (Quantumglow) fin 2027. La position d'avril (« no change is required today ») devient l'étape du 2026-04-27.
+  - `solana-shred-authentication` : lacune (`gap`, recherche) → implémenté (prototype) : shreds et gossip signés Falcon-512 dans le cluster d'Anza. Plus aucune lacune dans la matrice ; le test du cœur sur `gap` construit désormais son cas.
+  - `solana-quantumglow` : `to_verify` → `read` (Anza, 2026-12-03 ; date 2026-07-30 lue dans l'index du blog).
+  - `algorand-falcon`, `near-pq-keys`, `sui-pq-testnet` : `to_verify` → `read`, titres et résumés alignés sur les sources primaires (Algorand : LogicSig puis Falcon-1024 natif ; NEAR : ML-DSA-65 ; Sui : testnet + version mainnet non activée).
+  - `ethereum-leanxmss` : recherche, `to_verify` → proposé, `read` (EIP-8450, brouillon, PQAI #1).
+- **Mesures ajoutées** : `solana-pq-prototype-cluster`, `solana-pq-key-registry`, `solana-ax-votes`, `ethereum-pq-deadline`.
+- **Inchangées mais relues** : `nist-fips-206` (toujours brouillon, `to_verify`), `bitcoin-bip-361` (résumé complété d'après la presse, `to_verify`), `solana-falcon-syscall` (absent du billet d'Anza, `to_verify`).
+- Aucun paramètre de `params/` (schemes, solana, consensus, hardware) modifié.
+
+### Interface (`web/`)
+
+- Style repris d'une référence fournie par Noé, relevée dans `taste/nolito-landing/` (canevas `extract-taste` ; la capture `source.jpg` est ignorée par git). Bordeaux #440204 → braise #8b1102 → flamme #f94a14, fond crème #fde3d4, titres Newsreader bicolores, étiquettes IBM Plex Mono, angles nets.
+- Image du hero : `web/public/img/acropole-trame*.webp` (fournie par Noé, compressée de 14,6 Mo en PNG à 677 Ko et 190 Ko en WebP).
+- Accueil : hero, « Ce qui a bougé » (étapes des 30 jours précédant le relevé), matrice Solana, chronologie avec filtre par chaîne et trait « relevé du … » entre faits et échéances, chiffres du modèle, autres chaînes, méthode. L'explorateur hérite des couleurs ; le mode sombre automatique est retiré (thème unique, comme la référence).
+- **Dépendances ajoutées** (devDependencies, version exacte, OFL-1.1, polices auto-hébergées pour ne contacter aucun serveur tiers) : `@fontsource-variable/newsreader` 5.3.1, `@fontsource-variable/inter` 5.3.1, `@fontsource/ibm-plex-mono` 5.3.2.
+
+### Vérifications
+
+- `cargo test --workspace`, `clippy -D warnings`, `fmt` : verts. `npm run typecheck`, `vitest` (49 tests), `npm run build` : verts.
+- `web/scripts/check-rendered.mjs`, complété pour la chronologie (statut sur chaque étape, liens vers les mesures, échéances sous le trait, filtre) : tous les contrôles passent, dont FR-14 (62/62) et « hôtes contactés : localhost » seulement.
+- Captures desktop 1440 px et mobile 390 px relues.
+- **Pas encore de passage du `verifier`** sur ce palier.
+
+### `to_verify` après ce relevé
+
+- Mesures : `solana-falcon-syscall`, `nist-fips-206`, `liquid-shrincs`, `bitcoin-bip-361` (4, contre 9 au palier 1).
+- À relire : billet de la Solana Foundation du 3 décembre (HTTP 429), activation mainnet de Sui (protocole 145), tailles et sécurité d'Ax.
+
+### Passage du `verifier` (2026-12-07) : **bloquant**, corrigé
+
+Bloquants (affirmations `read` absentes des sources), corrigés :
+1. « Quantumglow = phase 2 » : Anza ne le rattache à aucune phase. Étape 2027-12 renommée « cryptographie du consensus remplacée sur le mainnet », liée à `solana-pq-roadmap` ; le rattachement à Quantumglow est présenté comme notre lecture.
+2. « Registre prévu dans la phase 1 » et « clés de secours » : absents de la source. Formulation reprise du billet (« securing assets ») ; le registre n'a pas d'échéance propre.
+3. Devcon daté du 2026-11-03 : date absente de PQAI #0. Étape supprimée, fusionnée dans celle de PQAI #0 (2026-11-23).
+
+Réserves traitées :
+- `etat-des-lieux.md` §2 aligné sur le TOML (prototype dans le tableau des surfaces, feuille de route d'avril barrée et marquée dépassée, Quantumglow `lu`).
+- NEAR : résumé précisant que seule la date de début du vote est relevée. Sui : « version publiée le 24 novembre », pas date d'activation.
+- `pqcost-core` refuse désormais une étape `done` postérieure au relevé et une échéance `target` antérieure ou égale (tests ajoutés). Le contrôle de rendu correspondant, tautologique, est retiré.
+- Cartes « Ce qui a bougé » : badge de statut ajouté, et contrôlé par `check-rendered.mjs`.
+- Introductions « Solana » et « Ailleurs » dérivées de l'état (mesures en production, surfaces implémentées, dernière échéance, liste des `to_verify`) au lieu d'un texte écrit à la main.
+- Échéance à la précision du mois affichée « d'ici fin mars 2027 » (Sui, T1 2027), plus « mars 2027 ».
+- 18 400 / « about 18,500 » TPS : écart interne au billet d'Anza signalé dans le §0. Ligne « Presse secondaire » de `sources.md` mise à jour.
+
+Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, activations effectives sur les mainnets de NEAR et de Sui.
