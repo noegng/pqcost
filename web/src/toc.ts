@@ -29,8 +29,16 @@ export function mountToc(app: HTMLElement): void {
     const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("a.toc__item");
     if (a === null) return;
     ev.preventDefault();
-    document.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    const target = document.getElementById(a.hash.slice(1));
+    if (target === null) return;
+    target.scrollIntoView({ behavior: "smooth" });
+    // Close the panel: focus moves to the section (keyboard users continue
+    // from there), and hover stays off until the pointer leaves the edge.
+    target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+    toc.classList.add("toc--rest");
   });
+  toc.addEventListener("pointerleave", () => toc.classList.remove("toc--rest"));
 
   // Current section: the last one whose top has passed a third of the screen.
   const mark = () => {

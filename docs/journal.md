@@ -371,3 +371,4 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 
 - Retour de lecture transmis par Noé : l'introduction (« Les quatre surfaces sont celles qu'identifie Anza. ») supposait connus Anza et la notion de surface.
 - La section s'ouvre maintenant sur la question « Où en est Solana face au risque quantique ? », puis un bloc réponse tiré de l'état : ce qui est actif sur le mainnet (titre, date, résumé sourcé, lien vers la carte), les surfaces implémentées mais non activées, la prochaine échéance annoncée. Une phrase explique ensuite Anza et les surfaces avant la matrice, inchangée. Aucun chiffre écrit dans l'interface.
+- Correctif (même jour) : après un clic dans le sommaire, le panneau se refermait mal (focus resté sur le lien, souris encore au bord). Le focus passe à la section visée, et le survol reste sans effet jusqu'à ce que la souris quitte le bord.
