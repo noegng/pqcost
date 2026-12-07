@@ -351,8 +351,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
 ::-webkit-scrollbar-thumb { background: var(--ember); border: 2px solid var(--wine-deep); }
 ::-webkit-scrollbar-thumb:hover { background: var(--flame); }
 
+/* The whole right edge is the hover zone; the rail sits in its middle. */
 .toc {
-  position: fixed; right: 0.75rem; top: 50%; transform: translateY(-50%); z-index: 20;
+  position: fixed; right: 0; top: 0; bottom: 0; z-index: 20;
+  display: flex; align-items: center; padding: 0 0.75rem 0 1.5rem;
   font: 400 0.75rem/1rem var(--mono);
 }
 .toc ol { list-style: none; margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
@@ -372,10 +374,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
   transition: opacity 200ms var(--ease), transform 200ms var(--ease);
 }
 .toc ol { transition: background 200ms var(--ease); }
-/* Open while scrolling, on hover or keyboard focus: the titles appear. */
+/* Open on hover of the right edge or keyboard focus: the titles appear. */
 .toc ol { outline: 1px solid transparent; }
-.toc--open ol, .toc:hover ol, .toc:focus-within ol { background: rgba(61, 1, 3, 0.94); outline-color: var(--line-dark); }
-.toc--open .toc__label, .toc:hover .toc__label, .toc:focus-within .toc__label { opacity: 1; transform: none; pointer-events: auto; }
+.toc:hover ol, .toc:focus-within ol { background: rgba(61, 1, 3, 0.94); outline-color: var(--line-dark); }
+.toc:hover .toc__label, .toc:focus-within .toc__label { opacity: 1; transform: none; pointer-events: auto; }
 .toc__item:hover .toc__label, .toc__item[aria-current] .toc__label { color: #fff; }
 .toc__item[aria-current] .toc__label { text-decoration: underline; text-decoration-color: var(--flame); text-underline-offset: 0.3em; }
 .toc__item:hover .toc__mark { background: var(--blush); }

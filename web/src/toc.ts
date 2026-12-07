@@ -1,11 +1,10 @@
 // Table of contents on the right edge of the home page: a rail of markers,
-// one per section, that opens into the section titles while the page scrolls
-// (or on hover and keyboard focus) and folds back once it stops.
+// one per section, that opens into the section titles when the pointer
+// reaches the right edge (or on keyboard focus). Scrolling only moves the
+// current marker.
 
 import { h } from "./dom";
 import { tr } from "./i18n";
-
-const IDLE_MS = 1200;
 
 let previous: AbortController | undefined;
 
@@ -43,20 +42,10 @@ export function mountToc(app: HTMLElement): void {
     links.forEach((a, i) => (i === current ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
   };
 
-  let idle: number | undefined;
-  const onScroll = () => {
-    if (!toc.isConnected) return unmountToc();
-    mark();
-    toc.classList.add("toc--open");
-    window.clearTimeout(idle);
-    idle = window.setTimeout(() => toc.classList.remove("toc--open"), IDLE_MS);
-  };
+  const onScroll = () => (toc.isConnected ? mark() : unmountToc());
   window.addEventListener("scroll", onScroll, { passive: true, signal: live.signal });
   window.addEventListener("resize", mark, { signal: live.signal });
-  live.signal.addEventListener("abort", () => {
-    window.clearTimeout(idle);
-    toc.remove();
-  });
+  live.signal.addEventListener("abort", () => toc.remove());
   mark();
 }
 

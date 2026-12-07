@@ -364,3 +364,5 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Demande de Noé : une barre de défilement plus soignée, qui montre le sommaire pendant le défilement.
 - Barre native fine aux couleurs du site (bordeaux, braise au survol). Page d'accueil : rail de repères carrés sur le bord droit, un par section (`web/src/toc.ts`) ; pendant le défilement, au survol ou au focus clavier, il s'ouvre sur les titres des sections, la section courante en orange, et se replie 1,2 s après l'arrêt. Clic : défilement doux sans toucher au routage par hash. Absent de l'explorateur et sous 760 px de large ; transitions coupées avec `prefers-reduced-motion`.
 - `check-rendered.mjs` : une entrée par section, chaque entrée a sa cible, aucun sommaire sur l'explorateur.
+
+- Retour de Noé (même jour) : le sommaire ne s'ouvre plus au défilement, seulement quand la souris atteint le bord droit (toute la hauteur sert de zone de survol) ou au focus clavier ; le défilement ne fait que déplacer le repère courant.
