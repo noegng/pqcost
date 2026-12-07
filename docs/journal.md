@@ -358,3 +358,9 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 
 - Décision de Noé : le site s'appelle « Vers des blockchains post-quantiques » / « The road to post-quantum blockchains » (en-tête et titre d'onglet, selon la langue). `pqcost` reste le nom du dépôt et du modèle de coûts.
 - L'astérisque ✳ (en-tête, pied de page, étiquettes de section) est retiré : il rappelait le logo de Claude.
+
+## 2026-12-07 — Barre de défilement et sommaire
+
+- Demande de Noé : une barre de défilement plus soignée, qui montre le sommaire pendant le défilement.
+- Barre native fine aux couleurs du site (bordeaux, braise au survol). Page d'accueil : rail de repères carrés sur le bord droit, un par section (`web/src/toc.ts`) ; pendant le défilement, au survol ou au focus clavier, il s'ouvre sur les titres des sections, la section courante en orange, et se replie 1,2 s après l'arrêt. Clic : défilement doux sans toucher au routage par hash. Absent de l'explorateur et sous 760 px de large ; transitions coupées avec `prefers-reduced-motion`.
+- `check-rendered.mjs` : une entrée par section, chaque entrée a sa cible, aucun sommaire sur l'explorateur.

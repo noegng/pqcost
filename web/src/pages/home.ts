@@ -65,7 +65,7 @@ function hero(state: ProtocolState): HTMLElement {
   const { done, targets } = timeline(state);
   return h(
     "section",
-    { class: "hero", "aria-labelledby": "hero-title" },
+    { id: "haut", class: "hero", "aria-labelledby": "hero-title" },
     h(
       "div",
       { class: "hero__copy" },

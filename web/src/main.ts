@@ -10,6 +10,7 @@ import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
 import { lang, setLang, tr, type Lang } from "./i18n";
 import { renderHome } from "./pages/home";
+import { mountToc, unmountToc } from "./toc";
 
 type Route = "home" | "explorer";
 
@@ -64,8 +65,13 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
   const r = route();
   if (r === previous) return r;
   // The explorer (and its chart library) is loaded only when visited.
-  if (r === "explorer") (await import("./pages/explorer")).renderExplorer(app, core);
-  else renderHome(app, core.state());
+  if (r === "explorer") {
+    unmountToc();
+    (await import("./pages/explorer")).renderExplorer(app, core);
+  } else {
+    renderHome(app, core.state());
+    mountToc(app);
+  }
   markNav(r);
   document.title =
     r === "explorer"
