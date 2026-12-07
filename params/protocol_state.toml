@@ -212,175 +212,10 @@ retrieved = "2026-11-14"
 sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", label_en = "Anza, “Securing Solana Against a Powerful Quantum Adversary” (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
 showcases = ["quorum-certificate"]
 
-# ---- Normes ----------------------------------------------------------------
-
-[[measure]]
-id = "nist-fips-204"
-chain = "nist"
-surface = "standards"
-level = "production"
-title = "FIPS 204 (ML-DSA), norme finale"
-title_en = "FIPS 204 (ML-DSA), final standard"
-summary = "Tailles ML-DSA-44/65/87 relues dans la table 2."
-summary_en = "ML-DSA-44/65/87 sizes read in table 2."
-status = "read"
-retrieved = "2026-11-13"
-sources = [{ label = "NIST FIPS 204", url = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf" }]
-
-[[measure]]
-id = "nist-fips-205"
-chain = "nist"
-surface = "standards"
-level = "production"
-title = "FIPS 205 (SLH-DSA), norme finale"
-title_en = "FIPS 205 (SLH-DSA), final standard"
-summary = "Tailles SLH-DSA-128s relues dans la table 2."
-summary_en = "SLH-DSA-128s sizes read in table 2."
-status = "read"
-retrieved = "2026-11-13"
-sources = [{ label = "NIST FIPS 205", url = "https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf" }]
-
-[[measure]]
-id = "nist-fips-206"
-chain = "nist"
-surface = "standards"
-level = "proposed"
-title = "FIPS 206 (FN-DSA / Falcon), en préparation"
-title_en = "FIPS 206 (FN-DSA / Falcon), in preparation"
-summary = "Ni version finale ni brouillon public trouvés au 2026-12-07. Le 28 septembre 2026, le NIST annonçait encore vouloir « produire un brouillon (puis une version finale) », avec une procédure de signature unique en virgule fixe."
-summary_en = "Neither a final version nor a public draft found as of 2026-12-07. On September 28, 2026, NIST still announced it would “produce a draft (and eventually a final version)”, with a single fixed-point signing procedure."
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "NIST, pqc-forum, « New plan for FN-DSA » (2026-09-28)", label_en = "NIST, pqc-forum, “New plan for FN-DSA” (2026-09-28)", url = "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ" }]
-
-# ---- Autres chaînes --------------------------------------------------------
-
-[[measure]]
-id = "algorand-falcon"
-chain = "algorand"
-surface = "accounts"
-level = "production"
-title = "Comptes Falcon : par LogicSig (nov. 2025), puis natifs Falcon-1024 (août 2026)"
-title_en = "Falcon accounts: via LogicSig (Nov. 2025), then native Falcon-1024 (Aug. 2026)"
-summary = "Premiers comptes Falcon sur le mainnet en novembre 2025, adossés à des LogicSignatures ; comptes natifs Falcon-1024 avec la mise à jour v5.0.0, active sur le mainnet en août 2026."
-summary_en = "First Falcon accounts on mainnet in November 2025, backed by LogicSignatures; native Falcon-1024 accounts with the v5.0.0 upgrade, live on mainnet in August 2026."
-since = "2025-11"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Algorand, « How Algorand uses post-quantum signatures » (2026-11-02)", label_en = "Algorand, “How Algorand uses post-quantum signatures” (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
-
-[[measure]]
-id = "near-pq-keys"
-chain = "near"
-surface = "accounts"
-level = "production"
-title = "Clés ML-DSA-65 (FIPS 204) sur le mainnet"
-title_en = "ML-DSA-65 keys (FIPS 204) on mainnet"
-summary = "nearcore 2.13.0 « stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme » ; vote de la mise à jour du protocole à partir du 20 juillet ; la date d'activation effective sur le mainnet n'est pas relevée. Première étape de la feuille de route de NEAR, présentée comme faite en août 2026."
-summary_en = "nearcore 2.13.0 “stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme”; protocol upgrade voting from July 20; the effective mainnet activation date is not recorded. First step of NEAR's roadmap, described as done in August 2026."
-since = "2026-07-20"
-status = "read"
-retrieved = "2026-12-07"
-sources = [
-  { label = "nearcore 2.13.0 (notes de version)", label_en = "nearcore 2.13.0 (release notes)", url = "https://github.com/near/nearcore/releases/tag/2.13.0" },
-  { label = "NEAR, « quantum-safe roadmap » (2026-08-24)", label_en = "NEAR, “quantum-safe roadmap” (2026-08-24)", url = "https://near.org/blog/near-quantum-safe-roadmap" },
-]
-
-[[measure]]
-id = "liquid-shrincs"
-chain = "liquid"
-surface = "accounts"
-level = "production"
-title = "Premières transactions signées avec SHRINCS (signature PQ à base de hachage)"
-title_en = "First transactions signed with SHRINCS (hash-based PQ signature)"
-summary = "Sidechain Bitcoin de Blockstream. Deux transactions de démonstration sur le réseau principal, vérifiées par un contrat Simplicity, sans changement des règles de consensus. Blockstream précise que Liquid n'est pas pour autant entièrement résistant au quantique : l'ancrage à Bitcoin et la signature des blocs restent classiques."
-summary_en = "Blockstream's Bitcoin sidechain. Two demonstration transactions on mainnet, verified by a Simplicity contract, with no consensus rule change. Blockstream notes this does not make Liquid fully quantum-resistant: the Bitcoin peg and block signing remain classical."
-since = "2026-03-03"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Blockstream (2026-03-03)", url = "https://blog.blockstream.com/blockstream-research-demonstrates-quantum-resistant-transaction-signing-on-liquid-using-simplicity-smart-contracts/" }]
-
-[[measure]]
-id = "sui-pq-testnet"
-chain = "sui"
-surface = "accounts"
-level = "implemented"
-title = "Signatures ML-DSA-65 des comptes : testnet, mainnet en préparation"
-title_en = "ML-DSA-65 account signatures: testnet, mainnet in preparation"
-summary = "Activées sur le testnet par le protocole 143 (version publiée le 24 novembre 2026). Une version du 6 décembre annonce le protocole 145 qui les active sur le mainnet : activation non constatée au relevé. Objectif affiché : mainnet au premier trimestre 2027."
-summary_en = "Enabled on testnet by protocol 143 (release published on November 24, 2026). A December 6 release announces protocol 145, which enables them on mainnet: activation not observed at survey time. Stated goal: mainnet in Q1 2027."
-since = "2026-11-24"
-status = "read"
-retrieved = "2026-12-07"
-sources = [
-  { label = "Sui, notes de version testnet-v1.85.1 et v1.85.3", label_en = "Sui, testnet-v1.85.1 and v1.85.3 release notes", url = "https://github.com/MystenLabs/sui/releases" },
-  { label = "Sui, « Making Sui quantum-ready » (mis à jour le 2026-12-03)", label_en = "Sui, “Making Sui quantum-ready” (updated 2026-12-03)", url = "https://www.sui.io/blog/making-sui-quantum-ready" },
-]
-
-[[measure]]
-id = "ethereum-leanxmss"
-chain = "ethereum"
-surface = "consensus"
-level = "proposed"
-title = "Registre de clés leanXMSS des validateurs (EIP-8450, brouillon)"
-title_en = "leanXMSS key registry for validators (EIP-8450, draft)"
-summary = "Chaque validateur enregistre une clé leanXMSS à base de hachage, dormante jusqu'à une fourche ultérieure. L'agrégation des signatures se fera dans leanVM, la zkVM retenue par l'EF."
-summary_en = "Each validator registers a hash-based leanXMSS key, dormant until a later fork. Signatures will be aggregated in leanVM, the zkVM chosen by the EF."
-since = "2026-10-15"
-status = "read"
-retrieved = "2026-12-07"
-sources = [
-  { label = "EIP-8450, « Post-Quantum Consensus Key Registry » (brouillon)", label_en = "EIP-8450, “Post-Quantum Consensus Key Registry” (draft)", url = "https://eips.ethereum.org/EIPS/eip-8450" },
-  { label = "Ethereum Foundation, « PQAI #1 » (2026-11-24)", label_en = "Ethereum Foundation, “PQAI #1” (2026-11-24)", url = "https://blog.ethereum.org/2026/11/24/pqai-1" },
-]
-showcases = ["quorum-certificate"]
-
-[[measure]]
-id = "ethereum-pq-deadline"
-chain = "ethereum"
-surface = "consensus"
-level = "proposed"
-title = "L1 résistant au quantique : échéance interne de l'EF en décembre 2029"
-title_en = "Quantum-resistant L1: the EF's internal deadline is December 2029"
-summary = "Exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, « non-negotiable at least until January 2027 » (priorités de septembre) ; PQAI #0 annonce une revue en janvier."
-summary_en = "Execution, consensus and data. Justin Drake proposed December 2028 at Devcon; 2029 remains the internal deadline, “non-negotiable at least until January 2027” (September priorities); PQAI #0 announces a review in January."
-since = "2026-09-07"
-status = "read"
-retrieved = "2026-12-07"
-sources = [
-  { label = "Ethereum Foundation, « Protocol: Current and Emerging Priorities » (2026-09-07)", label_en = "Ethereum Foundation, “Protocol: Current and Emerging Priorities” (2026-09-07)", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" },
-  { label = "Ethereum Foundation, « PQAI #0 » (2026-11-23)", label_en = "Ethereum Foundation, “PQAI #0” (2026-11-23)", url = "https://blog.ethereum.org/2026/11/23/pqai-0" },
-]
-
-[[measure]]
-id = "bitcoin-bip-361"
-chain = "bitcoin"
-surface = "accounts"
-level = "proposed"
-title = "BIP-361 : abandon progressif des signatures classiques"
-title_en = "BIP-361: sunset of legacy signatures"
-summary = "BIP à l'état de brouillon, publié en avril 2026. Il s'appliquerait après l'arrivée d'un type de sortie post-quantique, encore à définir par un autre BIP. Phase A : plus d'envoi vers des adresses vulnérables. Phase B : dépenses ECDSA/Schnorr restreintes, avec un protocole de sauvetage. La section de déploiement a été retirée avant publication, jugée « not actionable »."
-summary_en = "Draft BIP, published April 2026. It would apply after a post-quantum output type exists, still to be defined by another BIP. Phase A: no more sends to vulnerable addresses. Phase B: ECDSA/Schnorr spends restricted, with a rescue protocol. The deployment section was removed before publication as “not actionable”."
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "BIP-361", url = "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki" }, { label = "bitcoin/bips PR 1895", url = "https://github.com/bitcoin/bips/pull/1895" }]
-showcases = ["account-migration"]
-
 # ---- Chronologie (dates relevées dans les sources) -------------------------
 #
 # kind = "done"   : s'est produit à `date` ;
 # kind = "target" : échéance annoncée par l'acteur, pas un fait.
-
-[[event]]
-date = "2025-11"
-kind = "done"
-chain = "algorand"
-title = "Premiers comptes Falcon sur le mainnet d'Algorand (LogicSig)"
-title_en = "First Falcon accounts on Algorand mainnet (LogicSig)"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Algorand (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
-measures = ["algorand-falcon"]
 
 [[event]]
 date = "2026-04-27"
@@ -394,17 +229,6 @@ sources = [{ label = "Solana Foundation (2026-04-27)", url = "https://solana.com
 measures = ["solana-pq-roadmap"]
 
 [[event]]
-date = "2026-07-20"
-kind = "done"
-chain = "near"
-title = "NEAR : début du vote de la mise à jour qui stabilise ML-DSA-65"
-title_en = "NEAR: voting starts on the upgrade that stabilizes ML-DSA-65"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "nearcore 2.13.0", url = "https://github.com/near/nearcore/releases/tag/2.13.0" }]
-measures = ["near-pq-keys"]
-
-[[event]]
 date = "2026-07-30"
 kind = "done"
 chain = "solana"
@@ -416,28 +240,6 @@ sources = [{ label = "Anza, index du blog", label_en = "Anza, blog index", url =
 measures = ["solana-quantumglow"]
 
 [[event]]
-date = "2026-08"
-kind = "done"
-chain = "algorand"
-title = "Algorand v5.0.0 : comptes natifs Falcon-1024 sur le mainnet"
-title_en = "Algorand v5.0.0: native Falcon-1024 accounts on mainnet"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Algorand (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
-measures = ["algorand-falcon"]
-
-[[event]]
-date = "2026-09-07"
-kind = "done"
-chain = "ethereum"
-title = "Ethereum Foundation : L1 résistant au quantique visé pour décembre 2029"
-title_en = "Ethereum Foundation: quantum-resistant L1 targeted for December 2029"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EF, priorités du protocole", label_en = "EF, protocol priorities", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" }]
-measures = ["ethereum-pq-deadline"]
-
-[[event]]
 date = "2026-09-15"
 kind = "done"
 chain = "solana"
@@ -447,50 +249,6 @@ status = "read"
 retrieved = "2026-11-14"
 sources = [{ label = "Solana, « Larger Transaction Sizes »", label_en = "Solana, “Larger Transaction Sizes”", url = "https://solana.com/upgrades/larger-transaction-sizes" }]
 measures = ["solana-v1-tx-4096"]
-
-[[event]]
-date = "2026-10-15"
-kind = "done"
-chain = "ethereum"
-title = "EIP-8450 : registre de clés leanXMSS des validateurs (brouillon)"
-title_en = "EIP-8450: leanXMSS key registry for validators (draft)"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EIP-8450", url = "https://eips.ethereum.org/EIPS/eip-8450" }]
-measures = ["ethereum-leanxmss"]
-
-[[event]]
-date = "2026-11-23"
-kind = "done"
-chain = "ethereum"
-title = "EF, « PQAI #0 » : clés de validateurs à base de hachage ; 2028 proposé à Devcon par Justin Drake, 2029 reste l'échéance interne"
-title_en = "EF, “PQAI #0”: hash-based validator keys; 2028 proposed at Devcon by Justin Drake, 2029 remains the internal deadline"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EF, « PQAI #0 »", label_en = "EF, “PQAI #0”", url = "https://blog.ethereum.org/2026/11/23/pqai-0" }]
-measures = ["ethereum-pq-deadline"]
-
-[[event]]
-date = "2026-11-24"
-kind = "done"
-chain = "ethereum"
-title = "EF, « PQAI #1 » : Keccak-256 comme hachage unique, agrégation dans leanVM"
-title_en = "EF, “PQAI #1”: Keccak-256 as the single hash, aggregation in leanVM"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EF, « PQAI #1 »", label_en = "EF, “PQAI #1”", url = "https://blog.ethereum.org/2026/11/24/pqai-1" }]
-measures = ["ethereum-leanxmss"]
-
-[[event]]
-date = "2026-11-24"
-kind = "done"
-chain = "sui"
-title = "Sui publie testnet-v1.85.1, qui active ML-DSA-65 sur le testnet (protocole 143)"
-title_en = "Sui publishes testnet-v1.85.1, which enables ML-DSA-65 on testnet (protocol 143)"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Sui, testnet-v1.85.1", url = "https://github.com/MystenLabs/sui/releases" }]
-measures = ["sui-pq-testnet"]
 
 [[event]]
 date = "2026-12-01"
@@ -515,28 +273,6 @@ sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solan
 measures = ["solana-pq-roadmap", "solana-pq-key-registry"]
 
 [[event]]
-date = "2026-12-06"
-kind = "done"
-chain = "sui"
-title = "Sui publie la version qui active ML-DSA-65 sur le mainnet (protocole 145), activation non constatée"
-title_en = "Sui publishes the release that enables ML-DSA-65 on mainnet (protocol 145), activation not observed"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Sui, testnet-v1.85.3", url = "https://github.com/MystenLabs/sui/releases" }]
-measures = ["sui-pq-testnet"]
-
-[[event]]
-date = "2027-03"
-kind = "target"
-chain = "sui"
-title = "Sui : authentification post-quantique native des comptes sur le mainnet (T1 2027)"
-title_en = "Sui: native post-quantum account authentication on mainnet (Q1 2027)"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "Sui, « Making Sui quantum-ready »", label_en = "Sui, “Making Sui quantum-ready”", url = "https://www.sui.io/blog/making-sui-quantum-ready" }]
-measures = ["sui-pq-testnet"]
-
-[[event]]
 date = "2027-03-31"
 kind = "target"
 chain = "solana"
@@ -557,28 +293,6 @@ status = "read"
 retrieved = "2026-12-07"
 sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
 measures = ["solana-pq-roadmap"]
-
-[[event]]
-date = "2028-12"
-kind = "target"
-chain = "ethereum"
-title = "Ethereum : cible proposée par Justin Drake (non adoptée)"
-title_en = "Ethereum: target proposed by Justin Drake (not adopted)"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EF, « PQAI #0 »", label_en = "EF, “PQAI #0”", url = "https://blog.ethereum.org/2026/11/23/pqai-0" }]
-measures = ["ethereum-pq-deadline"]
-
-[[event]]
-date = "2029-12"
-kind = "target"
-chain = "ethereum"
-title = "Ethereum : échéance interne de l'EF pour un L1 résistant au quantique"
-title_en = "Ethereum: the EF's internal deadline for a quantum-resistant L1"
-status = "read"
-retrieved = "2026-12-07"
-sources = [{ label = "EF, priorités du protocole", label_en = "EF, protocol priorities", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" }]
-measures = ["ethereum-pq-deadline"]
 
 # ---- Showcases : chiffres du modèle reliés aux mesures (FR-16, FR-17) ------
 #

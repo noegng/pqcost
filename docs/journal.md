@@ -412,3 +412,15 @@ Relecture des sources primaires par le `verifier` (paramètres Solana et ratios 
   - Aerie (1 379 533 o et 67 584 o) : restent `to_verify` (valeurs dérivées du résumé ; corps de l'ePrint inaccessible, Cloudflare 403).
 - PRD §2.2 parle encore d'un « précompilé proposé (SIMD-0461) » : dépassé, la réalité l'emporte (proposition fermée).
 - `to_verify` restants : ratios Jump (2), hypothèses de matériel et de propagation (`assumption`, par nature), Chipmunk rectifié, Aerie (2), `verify_ns` d'Ed25519 (hypothèse, à remplacer par la mesure du palier 2).
+
+## 2026-12-07 — Branche `ecole` : périmètre du rendu scolaire
+
+**Décision de Noé** : deux lignes de rendu. `main` reste la version recherche, publiée sur GitHub Pages. `ecole` sert au rendu scolaire, limité à ce qui était défini au départ (PRD v0.1 : modèle, explorateur, banc, rejeu Solana, frontière de saturation), avec un état des lieux réduit à Solana. Le palier 4 ira dans les deux (voir CLAUDE.md §8).
+
+Sur `ecole` :
+- `params/protocol_state.toml` ne garde que Solana : 10 mesures retirées (FIPS 204 à 206, Algorand, NEAR, Liquid, Sui, deux d'Ethereum, BIP-361) et 12 étapes de chronologie (Algorand, NEAR, Ethereum, Sui).
+- Le site n'affiche donc plus la section « autres réseaux et organismes de normalisation » ni les filtres de la chronologie. Ce masquage dépend des données et vit aussi sur `main`, où il ne change rien.
+- Hero : « sur Solana » au lieu de « sur Solana et les autres réseaux ».
+- Tests : les fixtures Rust visent des entrées Solana ; un test web garantit qu'aucune autre chaîne ne revient dans les données.
+- `docs/etat-des-lieux.md` garde l'analyse complète : c'est un document de travail, non affiché.
+- Les certificats de quorum (sujet A du PRD v0.1) restent dans le modèle et l'explorateur : ils font partie du périmètre de départ.

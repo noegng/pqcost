@@ -495,7 +495,7 @@ mod tests {
     #[test]
     fn repository_state_loads() {
         let s = ProtocolState::embedded(&params()).unwrap();
-        assert!(s.measures.len() >= 15);
+        assert!(s.measures.len() >= 10);
         assert_eq!(s.showcases.len(), 4);
     }
 
@@ -593,9 +593,9 @@ mod tests {
 
     #[test]
     fn duplicate_ids_and_bad_dates_are_refused() {
-        let broken = STATE.replacen("id = \"near-pq-keys\"", "id = \"algorand-falcon\"", 1);
+        let broken = STATE.replacen("id = \"solana-winternitz-vault\"", "id = \"solana-v1-tx-4096\"", 1);
         assert!(reason(&broken).contains("duplicate"));
-        let broken = STATE.replacen("since = \"2026-07-20\"", "since = \"juillet 2026\"", 1);
+        let broken = STATE.replacen("since = \"2026-09-15\"", "since = \"septembre 2026\"", 1);
         assert!(reason(&broken).contains("since"));
     }
 
@@ -650,7 +650,7 @@ mod tests {
     #[test]
     fn events_are_sorted_and_checked() {
         let s = ProtocolState::embedded(&params()).unwrap();
-        assert!(s.events.len() >= 10);
+        assert!(s.events.len() >= 5);
         assert!(s.events.windows(2).all(|w| w[0].date <= w[1].date));
         assert!(s.events.iter().any(|e| e.kind == EventKind::Target));
         let broken = STATE.replacen(
@@ -667,8 +667,8 @@ mod tests {
         let broken = STATE.replacen("date = \"2027-03-31\"", "date = \"2026-12-01\"", 1);
         assert!(reason(&broken).contains("`target`"));
         let broken = STATE.replacen(
-            "date = \"2026-12-06\"\nkind = \"done\"",
-            "date = \"2027-01-06\"\nkind = \"done\"",
+            "date = \"2026-12-03\"\nkind = \"done\"",
+            "date = \"2027-01-03\"\nkind = \"done\"",
             1,
         );
         assert_ne!(broken, STATE);
@@ -680,7 +680,7 @@ mod tests {
             assert!(reason(&broken).contains("`target`"), "{date}");
         }
         let same_day = STATE.replacen(
-            "date = \"2026-12-06\"\nkind = \"done\"",
+            "date = \"2026-12-03\"\nkind = \"done\"",
             "date = \"2026-12-07\"\nkind = \"done\"",
             1,
         );
@@ -732,7 +732,7 @@ mod tests {
     fn unknown_fields_and_levels_are_refused() {
         let broken = STATE.replacen("level = \"research\"", "level = \"rumour\"", 1);
         assert!(matches!(load(&broken), Err(Error::ParamParse { .. })));
-        let broken = STATE.replacen("chain = \"sui\"", "chain = \"sui\"\ntypo = 1", 1);
+        let broken = STATE.replacen("chain = \"solana\"", "chain = \"solana\"\ntypo = 1", 1);
         assert!(matches!(load(&broken), Err(Error::ParamParse { .. })));
     }
 }

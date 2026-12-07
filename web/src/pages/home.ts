@@ -86,8 +86,8 @@ function hero(state: ProtocolState): HTMLElement {
         "p",
         { class: "lede lede--promise" },
         tr(
-          "Suivez ce qui fonctionne déjà sur Solana et les autres réseaux, ce qui est encore testé, et les sources qui permettent de faire la différence.",
-          "Follow what already works on Solana and the other networks, what is still being tested, and the sources that tell the two apart.",
+          "Suivez ce qui fonctionne déjà sur Solana, ce qui est encore testé, et les sources qui permettent de faire la différence.",
+          "Follow what already works on Solana, what is still being tested, and the sources that tell the two apart.",
         ),
       ),
       h(

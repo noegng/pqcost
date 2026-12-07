@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as wasm from "./wasm/pqcost_wasm.js";
 import { makeCore } from "./core";
-import { citing, elsewhere, furthest, inputs, LEVELS, matrix, recent, SURFACES, timeline, timelineChains } from "./home-model";
+import { citing, elsewhere, furthest, inputs, matrix, recent, SURFACES, timeline, timelineChains } from "./home-model";
 
 wasm.initSync({ module: readFileSync(new URL("./wasm/pqcost_wasm_bg.wasm", import.meta.url)) });
 const state = makeCore(wasm).state();
@@ -31,7 +31,7 @@ test("FR-15: the page layout shows every measure exactly once, whatever its chai
 test("FR-15: every deployed or implemented measure of the survey (§2.2, §2.3) is on the page", () => {
   // Ids written here on purpose: removing one from the TOML must fail.
   const ids = new Set(state.measures.map((m) => m.id));
-  for (const id of ["solana-v1-tx-4096", "solana-winternitz-vault", "solana-falcon-clients", "solana-account-migration-prototype", "nist-fips-204", "nist-fips-205"]) {
+  for (const id of ["solana-v1-tx-4096", "solana-winternitz-vault", "solana-falcon-clients", "solana-account-migration-prototype"]) {
     expect(ids.has(id), id).toBe(true);
   }
 });
@@ -48,12 +48,10 @@ test("a gap is never counted as a level reached", () => {
   expect(furthest(matrix([gap], "solana").programs)).toBeNull();
 });
 
-test("other chains come most advanced first", () => {
-  const e = elsewhere(state);
-  expect(e.every((x) => x.chain !== "solana")).toBe(true);
-  const ranks = e.map((x) => LEVELS.indexOf(x.level));
-  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-  expect(e[0]?.level).toBe("production");
+test("school scope: Solana only (PRD v0.1), no other chain or standards body", () => {
+  expect(elsewhere(state)).toEqual([]);
+  expect(state.measures.every((m) => m.chain === "solana")).toBe(true);
+  expect(state.events.every((e) => e.chain === "solana")).toBe(true);
 });
 
 test("timeline: steps taken and announced deadlines are kept apart", () => {
