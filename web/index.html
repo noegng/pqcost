@@ -3,21 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="État des protocoles post-quantiques des blockchains à haut débit, chiffré par le modèle pqcost." />
+    <meta name="description" content="État des lieux de la signature post-quantique sur les blockchains à haut débit : mesures, chronologie et chiffres du modèle pqcost." />
+    <meta name="theme-color" content="#3d0103" />
     <title>pqcost — où en sont les protocoles post-quantiques ?</title>
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="preload" as="image" href="./img/acropole-trame-1200.webp" media="(max-width: 1200px)" />
+    <link rel="preload" as="image" href="./img/acropole-trame.webp" media="(min-width: 1201px)" />
   </head>
   <body>
     <header class="site-header">
-      <p class="site-header__name">pqcost</p>
+      <a class="site-header__name" href="#/"><span aria-hidden="true">✳</span> pqcost</a>
       <nav aria-label="Pages">
-        <a href="#/" data-route="home" aria-current="page">Où en sont les protocoles</a>
-        <a href="#/explorateur" data-route="explorer">Explorateur du modèle</a>
+        <a href="#/" data-route="home" aria-current="page">État des lieux</a>
+        <a href="#chronologie">Chronologie</a>
+        <a href="#chiffres">Chiffres</a>
+        <a href="#/explorateur" data-route="explorer">Modèle</a>
       </nav>
     </header>
     <main id="app" aria-live="polite">
       <p class="status">Chargement du modèle…</p>
     </main>
+    <footer class="site-footer">
+      <p><span aria-hidden="true">✳</span> pqcost · modèle de coûts et état des lieux de la signature post-quantique. Sources dans <code>docs/sources.md</code>, décisions dans <code>docs/journal.md</code>.</p>
+    </footer>
     <noscript>Ce tableau de bord exécute le modèle pqcost dans le navigateur (WebAssembly) : JavaScript est nécessaire.</noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>

@@ -55,6 +55,19 @@ export interface Measure {
   gap: boolean;
 }
 
+export interface TimelineEvent {
+  /** `YYYY-MM-DD` or `YYYY-MM`. */
+  date: string;
+  /** `done`: happened; `target`: a date announced for the future. */
+  kind: "done" | "target";
+  chain: string;
+  title: string;
+  status: ClaimStatus;
+  retrieved: string;
+  sources: SourceRef[];
+  measures: string[];
+}
+
 export type Json = null | boolean | number | bigint | string | Json[] | { [key: string]: Json };
 
 export interface Variant {
@@ -75,5 +88,7 @@ export interface Showcase {
 export interface ProtocolState {
   meta: { retrieved: string; survey: string };
   measures: Measure[];
+  /** Sorted by date by the core, oldest first. */
+  events: TimelineEvent[];
   showcases: Record<string, Showcase>;
 }

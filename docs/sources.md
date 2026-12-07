@@ -40,4 +40,24 @@ Anza (« Securing Solana Against a Powerful Quantum Adversary », Quantumglow) ;
 |---|---|---|---|
 | Solana Foundation, « quantum readiness » (2026-04-27) | https://solana.com/news/quantum-readiness | coffre Winternitz, implémentations Falcon d'Anza et Firedancer, feuille de route en trois phases | 2026-11-14 |
 | Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27) | https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary | quatre surfaces exposées, prototype de migration (~400 kB, ~55 ms), pistes d'agrégation, estimation 3–5 % | 2026-11-14 (début du billet ; la fin n'a pas été relue) |
-| Presse secondaire (KuCoin, Cointelegraph, BlockEden, Crypto Briefing, Solana Compass) | — | SIMD du syscall Falcon, Quantumglow, Algorand, NEAR, Liquid, Sui, Ethereum | non : affirmations marquées « à vérifier » |
+| Presse secondaire (KuCoin, Cointelegraph, BlockEden, Crypto Briefing, Solana Compass) | — | SIMD du syscall Falcon, Liquid, BIP-361 (Quantumglow, Algorand, NEAR, Sui et Ethereum relus depuis dans leurs sources primaires, voir plus bas) | non : affirmations marquées « à vérifier » |
+
+## État des protocoles (relevé du 2026-12-07)
+
+Sources de `params/protocol_state.toml` et de `docs/etat-des-lieux.md` §0, lues dans le texte primaire. Aucune n'alimente un paramètre du modèle.
+
+| Référence | URL | Utilisée pour | Lu |
+|---|---|---|---|
+| Anza, « Solana's Post-Quantum Path In the AI Era » (Sam Kim, 2026-12-03) | https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era | échéances 31 mars 2027 / fin 2027, registre de clés PQ, cluster prototype | 2026-12-07 |
+| Solana Foundation, « Solana is Going Post-Quantum » (2026-12-03) | https://solana.com/news/solana-is-going-post-quantum | même annonce | non (HTTP 429) |
+| Anza, index du blog | https://www.anza.xyz/blog | date du billet Quantumglow (2026-07-30) | 2026-12-07 |
+| Ethereum Foundation, « Protocol: Current and Emerging Priorities » (2026-09-07) | https://blog.ethereum.org/2026/09/07/protocol-priorities | échéance décembre 2029 | 2026-12-07 |
+| Ethereum Foundation, « PQAI #0 » (2026-11-23) | https://blog.ethereum.org/2026/11/23/pqai-0 | clés de validateurs à base de hachage, 2028 proposé à Devcon | 2026-12-07 |
+| Ethereum Foundation, « PQAI #1 » (2026-11-24) | https://blog.ethereum.org/2026/11/24/pqai-1 | Keccak-256, agrégation dans leanVM | 2026-12-07 |
+| EIP-8450, « Post-Quantum Consensus Key Registry » (brouillon, 2026-10-15) | https://eips.ethereum.org/EIPS/eip-8450 | registre leanXMSS | 2026-12-07 |
+| Sui, notes de version testnet-v1.85.1 et v1.85.3 | https://github.com/MystenLabs/sui/releases | ML-DSA-65 testnet (protocole 143), version mainnet (protocole 145) | 2026-12-07 |
+| Sui, « Making Sui quantum-ready » (mis à jour le 2026-12-03) | https://www.sui.io/blog/making-sui-quantum-ready | objectif mainnet T1 2027 | 2026-12-07 |
+| nearcore 2.13.0 | https://github.com/near/nearcore/releases/tag/2.13.0 | ML-DSA-65 stabilisé, vote du 20 juillet | 2026-12-07 |
+| NEAR, « quantum-safe roadmap » (2026-08-24) | https://near.org/blog/near-quantum-safe-roadmap | première étape : ML-DSA | 2026-12-07 |
+| Algorand, « How Algorand uses post-quantum signatures » (2026-11-02) | https://algorand.co/blog/how-algorand-uses-post-quantum-signatures | comptes Falcon (LogicSig, nov. 2025 ; natifs Falcon-1024, août 2026) | 2026-12-07 |
+| CertiK, tracker post-quantique | https://www.certik.com/post-quantum | 12 projets sur 53 sur le mainnet (contexte, non repris) | 2026-12-07 |

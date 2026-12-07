@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as wasm from "./wasm/pqcost_wasm.js";
 import { makeCore } from "./core";
-import { citing, elsewhere, furthest, inputs, matrix, SURFACES } from "./home-model";
+import { citing, elsewhere, furthest, inputs, LEVELS, matrix, recent, SURFACES, timeline, timelineChains } from "./home-model";
 
 wasm.initSync({ module: readFileSync(new URL("./wasm/pqcost_wasm_bg.wasm", import.meta.url)) });
 const state = makeCore(wasm).state();
@@ -36,19 +36,49 @@ test("FR-15: every deployed or implemented measure of the survey (§2.2, §2.3) 
   }
 });
 
-test("furthest level per surface: accounts in production, propagation a gap", () => {
+test("furthest level per surface: accounts in production, propagation only in the prototype", () => {
   const m = matrix(state.measures, "solana");
   expect(furthest(m.accounts)).toBe("production");
-  // The only propagation entry is a gap: nothing is reached there.
-  expect(furthest(m.propagation)).toBeNull();
+  expect(furthest(m.propagation)).toBe("implemented");
   for (const s of SURFACES) expect(furthest(m[s])).not.toBeUndefined();
+});
+
+test("a gap is never counted as a level reached", () => {
+  const gap = { ...state.measures[0]!, id: "gap", surface: "programs" as const, level: "research" as const, gap: true };
+  expect(furthest(matrix([gap], "solana").programs)).toBeNull();
 });
 
 test("other chains come most advanced first", () => {
   const e = elsewhere(state);
   expect(e.every((x) => x.chain !== "solana")).toBe(true);
+  const ranks = e.map((x) => LEVELS.indexOf(x.level));
+  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
   expect(e[0]?.level).toBe("production");
-  expect(e.at(-1)?.level).toBe("research");
+});
+
+test("timeline: steps taken and announced deadlines are kept apart", () => {
+  const t = timeline(state);
+  expect(t.done.length + t.targets.length).toBe(state.events.length);
+  expect(t.targets.every((e) => e.kind === "target")).toBe(true);
+  // Solana's phase 1 is a deadline, not a fact.
+  expect(t.targets.some((e) => e.chain === "solana" && e.date === "2027-03-31")).toBe(true);
+  expect(t.done.some((e) => e.date === "2027-03-31")).toBe(false);
+});
+
+test("recent: steps of the last 30 days before the survey, newest first, no deadline", () => {
+  const r = recent(state, 30);
+  expect(r.length).toBeGreaterThan(0);
+  expect(r.every((e) => e.kind === "done" && e.date <= state.meta.retrieved)).toBe(true);
+  const dates = r.map((e) => e.date);
+  expect(dates).toEqual([...dates].sort().reverse());
+  const old = { ...state, events: [{ ...state.events[0]!, date: "2020-01-01", kind: "done" as const }] };
+  expect(recent(old, 30)).toEqual([]);
+});
+
+test("every chain of the timeline is listed once for the filter", () => {
+  const chains = timelineChains(state);
+  expect(new Set(chains).size).toBe(chains.length);
+  expect(chains).toContain("solana");
 });
 
 test("showcases list their illustrative inputs and the measures citing them", () => {

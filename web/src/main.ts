@@ -2,6 +2,10 @@
 //   #/ (default) → "Où en sont les protocoles"   #/explorateur → explorer
 // In-page anchors (#solana, #fig-…) stay on the home page.
 
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/inter";
+import "@fontsource/ibm-plex-mono/400.css";
+import "./style.css";
 import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
 import { renderHome } from "./pages/home";

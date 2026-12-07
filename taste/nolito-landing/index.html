@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · landing bordeaux et serif (référence de style pour pqcost)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-wine: #440204;
+    --taste-ember: #8b1102;
+    --taste-flame: #f94a14;
+    --taste-cream: #fde3d4;
+    --taste-blush: #f8c9b4;
+    --taste-ink-soft: rgba(68, 2, 4, .5);
+    --taste-line: rgba(68, 2, 4, .16);
+    --taste-line-dark: rgba(255, 255, 255, .3);
+    --taste-serif: "Newsreader", Georgia, serif;
+    --taste-sans: "Inter", system-ui, sans-serif;
+    --taste-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --taste-ease: cubic-bezier(.2, .8, .2, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · landing bordeaux et serif
+Source:   source.jpg, capture d'une landing page (3033×4096, ≈ 2,07× une page de 1464 px) · relevée le 2026-12-07
+          source.jpg is the reference: not committed, remove it before sharing
+Feels:    chaud et éditorial ; un ciel bordeaux qui s'embrase vers l'orange puis retombe en crème ; angles nets, aucune ombre
+Rules:    - Titres Newsreader 400 à 76/72 (hero) et 56/60 (section), tracking -0.02em ; la fin de phrase en second ton à 50 %
+          - Hero : #440204 en haut, #8b1102 vers 55 %, #f94a14 vers 80 %, puis fondu crème #fde3d4 ; trame de points de 3 px par-dessus
+          - Étiquettes IBM Plex Mono 400 13/16 sur pavé #f8c9b4, padding 8×14, précédées d'un astérisque ✳
+          - Rayon 0 partout ; boutons 44 de haut, filet 1px, primaire blanc à encre #1d1d1f, flèche → avant le libellé
+          - Panneaux #440204 sur crème, texte crème, padding 24 ; sections ≈ 120 d'écart, 3× l'écart interne
+          - Cadre : filet pointillé 1px à 30 % de blanc sous l'en-tête, petits carrés pleins de 6 px aux angles
+Swaps:    serif de la source (commerciale, type Tiempos) → Newsreader ; grotesque → Inter ; mono → IBM Plex Mono (toutes OFL)
+          Valeurs lues à l'œil (≈) : tailles des titres à ±4 px, opacité du second ton
+Avoid:    coins arrondis, ombres portées, dégradés hors du hero, serif en gras, couleurs froides
+-->
+
+<template id="source" data-name="Source · capture de la landing (référence, non publiée)" data-w="520">
+  <style>:host { display: block; background: #fff; } img { display: block; width: 100%; height: auto; } p { margin: 0; padding: 10px 14px; font: 12px/16px var(--taste-sans); color: #555; }</style>
+  <img src="source.jpg" alt="Capture de référence : hero bordeaux et orange avec statues, sections crème et cartes bordeaux">
+  <p>source.jpg · 3033×4096 · capture fournie par lien, gardée pour comparaison seulement</p>
+</template>
+
+<template id="palette" data-name="Palette · bordeaux, braise, flamme et crème" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-cream); color: var(--taste-wine); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 120px; }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 16px; margin-top: 20px; }
+    .keys i { display: block; width: 14px; height: 14px; margin-bottom: 8px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:45;background:#fde3d4"></div><div style="flex:20;background:#440204"></div><div style="flex:12;background:#f8c9b4"></div><div style="flex:10;background:#6c1410"></div><div style="flex:5;background:#8b1102"></div><div style="flex:4;background:#f94a14"></div><div style="flex:4;background:#ce987c"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#fde3d4"></i>#fde3d4<div class="role">fond crème · 45 %</div></div>
+      <div><i style="background:#440204"></i>#440204<div class="role">bordeaux · ciel, panneaux, encre</div></div>
+      <div><i style="background:#f8c9b4"></i>#f8c9b4<div class="role">pavé · étiquettes, fonds de carte</div></div>
+      <div><i style="background:#6c1410"></i>#6c1410<div class="role">bordeaux moyen · dégradé</div></div>
+      <div><i style="background:#8b1102"></i>#8b1102<div class="role">braise · milieu du hero</div></div>
+      <div><i style="background:#f94a14"></i>#f94a14<div class="role">flamme · lueur, puces actives</div></div>
+      <div><i style="background:#ce987c"></i>#ce987c<div class="role">pierre · images tramées</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · serif de titre, grotesque, mono" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-cream); color: var(--taste-wine); font-family: var(--taste-sans); }
+    .card { padding: 28px; }
+    .fam { display: grid; grid-template-columns: 120px 1fr; gap: 6px 20px; align-items: end; padding: 16px 0; border-bottom: 1px solid var(--taste-line); }
+    .aa { font-size: 84px; line-height: .85; }
+    .set { font-size: 14px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .w { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--taste-ink-soft); }
+    .serif { font-family: var(--taste-serif); } .mono { font-family: var(--taste-mono); }
+  </style>
+  <div class="card">
+    <div class="fam serif"><div class="aa">Aa</div><div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div><div class="w"><span>Newsreader 400 · titres, chiffres clés</span><span>remplace une serif commerciale</span></div></div>
+    <div class="fam"><div class="aa">Aa</div><div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div><div class="w"><span>Inter 400 texte · 500 boutons, titres de carte</span><span>grotesque neutre</span></div></div>
+    <div class="fam mono"><div class="aa" style="font-size:64px">Aa</div><div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div><div class="w"><span>IBM Plex Mono 400 · étiquettes, dates, navigation</span><span>chasse fixe</span></div></div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · du hero à la légende" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-cream); color: var(--taste-wine); font-family: var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .row { display: grid; grid-template-columns: 1fr 190px; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--taste-line); }
+    .label { font: 11px/14px var(--taste-mono); color: var(--taste-ink-soft); }
+    .soft { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="row"><span style="font: 400 76px/72px var(--taste-serif); letter-spacing: -0.02em">Quatre <span class="soft">surfaces</span></span><span class="label">hero · 400 · 76/72 · −0.02em</span></div>
+    <div class="row"><span style="font: 400 56px/60px var(--taste-serif); letter-spacing: -0.02em">Ce qui est daté <span class="soft">et ce qui ne l'est pas.</span></span><span class="label">section · 400 · 56/60 · −0.02em</span></div>
+    <div class="row"><span style="font: 500 22px/28px var(--taste-sans); letter-spacing: -0.01em">Registre de clés post-quantiques</span><span class="label">titre de carte · 500 · 22/28</span></div>
+    <div class="row"><span style="font: 400 18px/28px var(--taste-sans)">Un portefeuille engage la racine de ses clés une seule fois.</span><span class="label">chapô · 400 · 18/28</span></div>
+    <div class="row"><span style="font: 400 15px/24px var(--taste-sans)" class="soft">La clé n'a plus à voyager dans chaque transaction.</span><span class="label">texte · 400 · 15/24</span></div>
+    <div class="row"><span style="font: 400 13px/16px var(--taste-mono)">✳ État des lieux</span><span class="label">étiquette · mono 400 · 13/16</span></div>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · ciel bordeaux qui s'embrase, titre bicolore" data-w="960" data-h="560">
+  <style>
+    :host { display: block; height: 100%; position: relative; overflow: hidden; color: #fff; font-family: var(--taste-sans);
+      background: linear-gradient(180deg, #3d0103 0%, #440204 30%, #8b1102 58%, #f94a14 80%, #fbb08e 92%, #fde3d4 100%); }
+    .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(253,227,212,.22) 1px, transparent 1.6px); background-size: 6px 6px;
+      -webkit-mask-image: linear-gradient(180deg, transparent 10%, #000 70%); mask-image: linear-gradient(180deg, transparent 10%, #000 70%); }
+    .frame { position: absolute; left: 24px; right: 24px; top: 56px; border-top: 1px dashed var(--taste-line-dark); }
+    .frame::before, .frame::after { content: ""; position: absolute; top: -3px; width: 6px; height: 6px; background: #fff; }
+    .frame::before { left: -3px; } .frame::after { right: -3px; }
+    nav { position: absolute; top: 18px; left: 40px; right: 40px; display: flex; justify-content: space-between; font: 12px/20px var(--taste-mono); }
+    nav span + span { margin-left: 22px; }
+    .copy { position: absolute; left: 64px; top: 110px; width: 56%; }
+    .kick { font: 13px/16px var(--taste-mono); color: rgba(255,255,255,.7); }
+    h2 { margin: 18px 0 18px; font: 400 64px/62px var(--taste-serif); letter-spacing: -0.02em; }
+    h2 span { color: rgba(255,255,255,.38); }
+    p { margin: 0; font-size: 16px; line-height: 24px; color: rgba(255,255,255,.82); max-width: 420px; }
+    .hill { position: absolute; right: -20px; bottom: 0; width: 46%; height: 34%; }
+  </style>
+  <div class="dots"></div>
+  <nav><span>✳ pqcost</span><span><span>État des lieux</span><span>Chronologie</span><span>Modèle</span></span></nav>
+  <div class="frame"></div>
+  <div class="copy">
+    <div class="kick">Relevé du 7 décembre 2026</div>
+    <h2>Les blockchains passent au post-quantique, <span>surface par surface.</span></h2>
+    <p>Ce qui est déjà actif, ce qui est daté, ce qui reste à l'état de recherche.</p>
+  </div>
+  <svg class="hill" viewBox="0 0 440 190" role="img" aria-label="Colline tramée surmontée d'un temple à colonnes">
+    <defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.5" fill="#a71c07"/></pattern></defs>
+    <path d="M0 190 C40 120 90 110 130 96 L170 80 L420 74 L440 90 L440 190 Z" fill="#c2380f"/>
+    <path d="M0 190 C40 120 90 110 130 96 L170 80 L420 74 L440 90 L440 190 Z" fill="url(#ht)" opacity=".7"/>
+    <rect x="250" y="40" width="130" height="36" fill="#d4572a"/>
+    <path d="M244 40 L315 22 L386 40 Z" fill="#d4572a"/>
+    <g fill="#f6cab1" opacity=".7">
+      <rect x="258" y="44" width="4" height="30"/><rect x="270" y="44" width="4" height="30"/><rect x="282" y="44" width="4" height="30"/><rect x="294" y="44" width="4" height="30"/><rect x="306" y="44" width="4" height="30"/><rect x="318" y="44" width="4" height="30"/><rect x="330" y="44" width="4" height="30"/><rect x="342" y="44" width="4" height="30"/><rect x="354" y="44" width="4" height="30"/><rect x="366" y="44" width="4" height="30"/>
+    </g>
+  </svg>
+</template>
+
+<template id="buttons" data-name="Button · contour et plein, tous les états" data-w="560">
+  <style>
+    :host { display: block; background: #6c1410; font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 14px 16px; padding: 28px; align-items: center; }
+    .label { font: 11px/14px var(--taste-mono); color: rgba(255,255,255,.6); }
+    a { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; font: 500 15px/1 var(--taste-sans); text-decoration: none; cursor: pointer;
+        transition: background-color 160ms var(--taste-ease), color 160ms var(--taste-ease); }
+    a::before { content: "→"; transition: transform 160ms var(--taste-ease); }
+    .ghost { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
+    .ghost:hover, .ghost.is-hover { background: rgba(255,255,255,.1); }
+    .solid { color: #1d1d1f; background: #fff; }
+    .solid:hover, .solid.is-hover { background: var(--taste-cream); }
+    a:hover::before, a.is-hover::before { transform: translateX(3px); }
+    a:active, a.is-press { background: rgba(255,255,255,.2); }
+    .solid:active, .solid.is-press { background: var(--taste-blush); }
+    a:focus-visible, a.is-focus { outline: 2px solid var(--taste-flame); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { a, a::before { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">repos</span><span class="label">survol</span><span class="label">appui</span><span class="label">focus</span>
+    <a class="ghost" href="#">Sources</a><a class="ghost is-hover" href="#">Sources</a><a class="ghost is-press" href="#">Sources</a><a class="ghost is-focus" href="#">Sources</a>
+    <a class="solid" href="#">Lire</a><a class="solid is-hover" href="#">Lire</a><a class="solid is-press" href="#">Lire</a><a class="solid is-focus" href="#">Lire</a>
+  </div>
+</template>
+
+<template id="tag" data-name="Label · étiquette de section mono sur pavé" data-w="360">
+  <style>
+    :host { display: block; background: var(--taste-cream); padding: 28px; }
+    .tag { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--taste-blush); color: var(--taste-wine); font: 13px/16px var(--taste-mono); }
+    .tag + .tag { margin-top: 12px; }
+    .dark { background: rgba(255,255,255,.1); color: #fff; }
+    .row { display: block; }
+    .on-dark { margin-top: 16px; padding: 16px; background: var(--taste-wine); }
+  </style>
+  <span class="tag">✳ État des lieux</span>
+  <div class="on-dark"><span class="tag dark">✳ Chronologie</span></div>
+</template>
+
+<template id="panel" data-name="Card · panneau bordeaux sur crème" data-w="440">
+  <style>
+    :host { display: block; background: var(--taste-cream); padding: 24px; color: var(--taste-wine); font-family: var(--taste-sans); }
+    .panel { background: var(--taste-wine); color: var(--taste-cream); padding: 24px; height: 200px; display: flex; flex-direction: column; justify-content: space-between; }
+    .head { display: flex; justify-content: space-between; font: 12px/16px var(--taste-mono); color: rgba(253,227,212,.7); }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 80px; }
+    .bars i { flex: 1; background: rgba(253,227,212,.35); }
+    .bars i.hot { background: var(--taste-flame); }
+    h3 { margin: 18px 0 6px; font: 500 22px/28px var(--taste-sans); letter-spacing: -0.01em; }
+    p { margin: 0; font-size: 15px; line-height: 24px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="panel">
+    <div class="head"><span>Quatre surfaces</span><span>déc. 2026</span></div>
+    <div class="bars"><i style="height:30%"></i><i style="height:42%"></i><i style="height:55%"></i><i class="hot" style="height:90%"></i><i class="hot" style="height:76%"></i><i style="height:48%"></i><i style="height:36%"></i><i style="height:60%"></i><i class="hot" style="height:82%"></i><i style="height:24%"></i></div>
+  </div>
+  <h3>Comptes</h3>
+  <p>Transactions plus grandes, clés de secours datées.</p>
+</template>
+
+<template id="marks" data-name="Marks · trame de points et cadre pointillé" data-w="440" data-h="220">
+  <style>
+    :host { display: block; height: 100%; position: relative; background: linear-gradient(180deg, #8b1102, #f94a14 70%, #fde3d4); overflow: hidden; }
+    .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(253,227,212,.35) 1.1px, transparent 1.7px); background-size: 6px 6px; }
+    .frame { position: absolute; inset: 28px; border: 1px dashed var(--taste-line-dark); }
+    .frame i { position: absolute; width: 6px; height: 6px; background: #fff; }
+    .frame i:nth-child(1) { left: -3.5px; top: -3.5px; } .frame i:nth-child(2) { right: -3.5px; top: -3.5px; }
+    .frame i:nth-child(3) { left: -3.5px; bottom: -3.5px; } .frame i:nth-child(4) { right: -3.5px; bottom: -3.5px; }
+  </style>
+  <div class="dots"></div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</template>
+
+<template id="application" data-name="Application · ligne de chronologie, fait et échéance" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-cream); color: var(--taste-wine); font-family: var(--taste-sans); padding: 28px; }
+    ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--taste-line); }
+    li { position: relative; display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 14px 0 14px 22px; border-bottom: 1px solid var(--taste-line); }
+    li::before { content: ""; position: absolute; left: -4px; top: 21px; width: 7px; height: 7px; background: var(--taste-wine); }
+    li.target::before { background: transparent; box-shadow: inset 0 0 0 1px var(--taste-flame); }
+    time { font: 12px/20px var(--taste-mono); color: var(--taste-ink-soft); }
+    .chain { font: 12px/16px var(--taste-mono); color: var(--taste-ember); }
+    .t { font-size: 15px; line-height: 22px; margin-top: 2px; }
+    .target .chain::after { content: " · échéance annoncée"; color: var(--taste-flame); }
+  </style>
+  <ol>
+    <li><time>2026-09-15</time><div><div class="chain">Solana</div><div class="t">Transactions v1 de 4096 o actives sur le mainnet</div></div></li>
+    <li><time>2026-12-01</time><div><div class="chain">Solana</div><div class="t">Cluster prototype : propagation et gossip signés en Falcon-512</div></div></li>
+    <li class="target"><time>2027-03-31</time><div><div class="chain">Solana</div><div class="t">Actifs protégés par des clés post-quantiques</div></div></li>
+  </ol>
+</template>
+
+</body>
+</html>

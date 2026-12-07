@@ -3,7 +3,7 @@
 
 import { formatInt } from "./format";
 import { pointer } from "./json";
-import type { Json, Level, Measure, ProtocolState, Showcase, Surface } from "./types";
+import type { Json, Level, Measure, ProtocolState, Showcase, Surface, TimelineEvent } from "./types";
 
 export const LEVELS: readonly Level[] = ["production", "implemented", "proposed", "research"];
 export const SURFACES: readonly Surface[] = ["accounts", "propagation", "consensus", "programs"];
@@ -88,4 +88,28 @@ export function inputs(sc: Showcase): string[] {
     if (typeof v === "number" || typeof v === "bigint") out.push(`${formatInt(v)} ${unit}`);
   }
   return out;
+}
+
+/** Steps already taken (oldest first) and deadlines announced (soonest first). */
+export function timeline(state: ProtocolState): { done: TimelineEvent[]; targets: TimelineEvent[] } {
+  return {
+    done: state.events.filter((e) => e.kind === "done"),
+    targets: state.events.filter((e) => e.kind === "target"),
+  };
+}
+
+/** Steps taken within `days` before the survey date, newest first. */
+export function recent(state: ProtocolState, days: number): TimelineEvent[] {
+  const end = Date.parse(state.meta.retrieved);
+  const start = end - days * 86_400_000;
+  // A `YYYY-MM` date counts from the first of its month.
+  const at = (d: string) => Date.parse(d.length === 7 ? `${d}-01` : d);
+  return timeline(state)
+    .done.filter((e) => at(e.date) >= start && at(e.date) <= end)
+    .reverse();
+}
+
+/** Chains present in the timeline, in order of first appearance. */
+export function timelineChains(state: ProtocolState): string[] {
+  return [...new Set(state.events.map((e) => e.chain))];
 }
