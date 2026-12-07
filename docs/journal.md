@@ -374,3 +374,12 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Correctif (même jour) : après un clic dans le sommaire, le panneau se refermait mal (focus resté sur le lien, souris encore au bord). Le focus passe à la section visée, et le survol reste sans effet jusqu'à ce que la souris quitte le bord.
 - Correctif (même jour) : la zone de survol du sommaire couvrait les boutons FR/EN de l'en-tête ; elle commence maintenant sous l'en-tête et est plus étroite.
 - Correctif (même jour) : la zone de survol restait large parce que les titres masqués gardaient leur largeur. Fermés, ils n'en prennent plus ; la zone fait deux fois la distance entre les repères et le bord (repères à 29 px, zone de 59 px), repères au milieu.
+
+## 2026-12-07 — Passe éditoriale de l'accueil, en-tête
+
+Deuxième retour de lecture transmis par Noé, et demande sur l'en-tête.
+- Accueil : le paragraphe d'ouverture explique d'abord l'enjeu (une signature autorise une transaction ; un ordinateur quantique pourrait en falsifier certaines), puis la promesse du site en une ligne. Le titre est conservé. Hauteur du hero ajustée pour que le texte reste sur le ciel sombre.
+- Solana : la réponse « déjà actif » commence par le fait en mots simples, le nom de la mesure, la date et les SIMD passent sur une ligne de source avec le badge. Nouveau champ facultatif `lead` / `lead_en` dans `protocol_state.toml` (les deux ou aucun, non vides, contrôlé par `pqcost-core`), renseigné pour `solana-v1-tx-4096` ; sinon le résumé est affiché. Aucune valeur ni aucun statut changé.
+- Deux intitulés qui suggéraient une protection plus avancée que les données : « la partie du réseau qu'elle protège » devient « chaque ligne correspond à une partie exposée du réseau ; les colonnes indiquent où en sont les travaux » ; « Ailleurs, qui a déjà basculé » devient « Où en sont les autres réseaux et les organismes de normalisation ? ».
+- Chiffres : l'introduction liste d'abord les questions auxquelles répondent les tableaux (tirées des vitrines), la méthode de calcul vient ensuite.
+- En-tête : les liens État des lieux, Chronologie et Chiffres, redondants avec le sommaire, sont retirés ; reste un bouton plein vers l'autre page (« Explorer le modèle → », ou « ← État des lieux » depuis l'explorateur).

@@ -88,8 +88,16 @@ function hero(state: ProtocolState): HTMLElement {
         "p",
         { class: "lede" },
         tr(
-          "Ce que Solana et les autres chaînes ont déjà activé, implémenté, annoncé avec une date, ou laissent à la recherche. Chaque affirmation renvoie à sa source ; chaque chiffre vient du modèle pqcost.",
-          "What Solana and the other chains have already activated, implemented, announced with a date, or leave to research. Every claim links to its source; every figure comes from the pqcost model.",
+          "Aujourd'hui, une signature numérique permet au réseau de vérifier qu'une transaction a bien été autorisée. Un ordinateur quantique suffisamment puissant pourrait un jour permettre de falsifier certaines de ces signatures. Où en sont les blockchains dans la préparation de cette transition ?",
+          "Today, a digital signature lets the network check that a transaction was really authorized. A powerful enough quantum computer could one day make it possible to forge some of these signatures. How far along are blockchains in preparing for this transition?",
+        ),
+      ),
+      h(
+        "p",
+        { class: "lede lede--promise" },
+        tr(
+          "Suivez ce qui fonctionne déjà sur Solana et les autres réseaux, ce qui est encore testé, et les sources qui permettent de faire la différence.",
+          "Follow what already works on Solana and the other networks, what is still being tested, and the sources that tell the two apart.",
         ),
       ),
       h(
@@ -184,16 +192,17 @@ function solanaAnswer(state: ProtocolState): HTMLElement {
       tr("Déjà actif sur le mainnet", "Already live on mainnet"),
       ...(live.length === 0
         ? [tr("Rien pour l'instant.", "Nothing yet.")]
-        : live.map((m) =>
+        : live.flatMap((m) => [
+            h("p", null, m.lead === undefined ? pick(m.summary, m.summary_en) : pick(m.lead, m.lead_en)),
             h(
               "p",
-              null,
-              h("a", { href: `#m-${m.id}` }, h("strong", null, title(m))),
-              m.since === undefined ? null : ` (${tr("depuis le", "since")} ${formatDate(m.since)})`,
-              ". ",
-              pick(m.summary, m.summary_en),
+              { class: "answer__source" },
+              h("a", { href: `#m-${m.id}` }, title(m)),
+              m.since === undefined ? null : ` · ${tr("depuis le", "since")} ${formatDate(m.since)}`,
+              " · ",
+              renderClaim(m.status, m.sources, m.retrieved),
             ),
-          )),
+          ])),
     ),
     ...(built.length === 0
       ? []
@@ -252,8 +261,8 @@ function solanaSection(state: ProtocolState): HTMLElement {
       "p",
       { class: "intro" },
       tr(
-        "Le tableau détaille chaque mesure selon la partie du réseau qu'elle protège, les quatre « surfaces » exposées identifiées par Anza (qui développe le client principal de Solana), et selon son niveau : en production, implémentée, proposée ou à l'étude. Chaque carte renvoie à ses sources.",
-        "The table details each measure by the part of the network it protects, the four exposed “surfaces” identified by Anza (which develops Solana's main client), and by its level: in production, implemented, proposed or under research. Each card links to its sources.",
+        "Dans le tableau, chaque ligne correspond à une partie exposée du réseau, l'une des quatre « surfaces » identifiées par Anza (qui développe le client principal de Solana). Les colonnes indiquent où en sont les travaux : en production, implémenté, proposé ou à l'étude. Chaque carte renvoie à ses sources.",
+        "In the table, each row is an exposed part of the network, one of the four “surfaces” identified by Anza (which develops Solana's main client). The columns show how far the work has gone: in production, implemented, proposed or under research. Each card links to its sources.",
       ),
     ),
     h("div", { class: "matrix-wrap" }, table),
@@ -342,20 +351,23 @@ function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
 
 function figuresSection(state: ProtocolState): HTMLElement {
   const ids = [...SHOWCASE_ORDER, ...Object.keys(state.showcases).filter((id) => !SHOWCASE_ORDER.includes(id))];
+  const shown = ids.map((id) => state.showcases[id]).filter((s): s is Showcase => s !== undefined);
   return h(
     "section",
     { id: "chiffres", class: "band", "aria-labelledby": "chiffres-title" },
     tag(tr("Chiffré par le modèle", "Quantified by the model")),
     heading("chiffres-title", tr("Ce que chaque évolution change,", "What each change costs,"), tr("en octets et en transactions.", "in bytes and transactions.")),
+    h("p", { class: "intro" }, tr("Chaque tableau répond à une question :", "Each table answers one question:")),
+    h("ol", { class: "questions" }, ...shown.map((s) => h("li", null, h("a", { href: `#fig-${s.id}` }, pick(s.question, s.question_en))))),
     h(
       "p",
       { class: "intro" },
       tr(
-        "Chaque tableau est calculé à l'ouverture de la page par pqcost-core (WebAssembly), à partir des paramètres sourcés. Cliquez sur un badge pour voir les paramètres utilisés et leurs sources.",
-        "Each table is computed when the page opens by pqcost-core (WebAssembly), from the sourced parameters. Click a badge to see the parameters used and their sources.",
+        "Les tableaux sont calculés à l'ouverture de la page par le modèle pqcost-core (WebAssembly), à partir des paramètres sourcés. Cliquez sur un badge pour voir les paramètres utilisés et leurs sources.",
+        "The tables are computed when the page opens by the pqcost-core model (WebAssembly), from the sourced parameters. Click a badge to see the parameters used and their sources.",
       ),
     ),
-    ...ids.map((id) => state.showcases[id]).filter((s): s is Showcase => s !== undefined).map((s) => showcaseBlock(s, state)),
+    ...shown.map((s) => showcaseBlock(s, state)),
   );
 }
 
@@ -387,7 +399,7 @@ function elsewhereSection(state: ProtocolState): HTMLElement {
     "section",
     { id: "ailleurs", class: "band", "aria-labelledby": "ailleurs-title" },
     tag(tr("Normes et autres chaînes", "Standards and other chains")),
-    heading("ailleurs-title", tr("Ailleurs,", "Elsewhere,"), tr("qui a déjà basculé.", "who has already switched.")),
+    heading("ailleurs-title", tr("Où en sont les autres réseaux", "Where do the other networks stand,"), tr("et les organismes de normalisation ?", "and the standards bodies?")),
     h("p", { class: "intro" }, elsewhereIntro(state)),
     h(
       "div",
