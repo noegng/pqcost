@@ -194,6 +194,7 @@ mod tests {
     fn run(scheme: &str, days: u64, spec: HardwareSpec) -> Saturation {
         let p = ParamSet::embedded().unwrap();
         let input = TxInput {
+            version: Default::default(),
             signers: 1,
             message_bytes: None,
             signature: vec![SigComponent {

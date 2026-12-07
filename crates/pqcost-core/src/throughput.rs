@@ -124,6 +124,7 @@ mod tests {
     fn setup(scheme: &str) -> (ParamSet, TxInput, TxResult) {
         let p = ParamSet::embedded().unwrap();
         let input = TxInput {
+            version: Default::default(),
             signers: 1,
             message_bytes: None,
             signature: vec![SigComponent {

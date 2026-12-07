@@ -11,6 +11,7 @@ use crate::error::{Error, Result};
 use crate::migration::{MigrationInput, MigrationResult, migration};
 use crate::params::ParamSet;
 use crate::qc::{QcResult, QcSpec, qc_size};
+use crate::replay::{ReplayInput, ReplayResult, replay};
 use crate::saturation::{HardwareSpec, Saturation, resolve_hardware, saturation};
 use crate::state::ProtocolState;
 use crate::throughput::{Bandwidth, Cpu, Ledger, bandwidth, cpu, ledger};
@@ -73,6 +74,20 @@ fn check_version(version: u32) -> Result<()> {
             "unsupported api_version {version} (this build speaks {API_VERSION})"
         )))
     }
+}
+
+/// Request of [`replay_json`]: a replay sample and the variants to apply.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReplayRequest {
+    pub api_version: u32,
+    pub replay: ReplayInput,
+}
+
+/// Replays real transactions under each signature variant (FR-42).
+pub fn evaluate_replay(params: &ParamSet, req: &ReplayRequest) -> Result<ReplayResult> {
+    check_version(req.api_version)?;
+    replay(params, &req.replay)
 }
 
 /// Runs the migration model (FR-07).
@@ -168,6 +183,15 @@ pub fn migration_json(request: &str) -> String {
         let req: MigrationRequest =
             serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
         evaluate_migration(params, &req)
+    }))
+}
+
+/// Evaluates a JSON [`ReplayRequest`]; same envelope as [`evaluate_json`].
+pub fn replay_json(request: &str) -> String {
+    respond(embedded().and_then(|params| {
+        let req: ReplayRequest =
+            serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
+        evaluate_replay(params, &req)
     }))
 }
 

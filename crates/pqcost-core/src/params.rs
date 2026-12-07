@@ -45,6 +45,8 @@ pub struct Solana {
     pub sig_count_prefix_bytes: Param,
     /// Largest signature count the one-byte prefix can encode.
     pub sig_count_prefix_max_signatures: Param,
+    /// v1 transactions put their signatures last, with no count prefix.
+    pub v1_sig_count_prefix_bytes: Param,
     pub transfer_message_bytes: Param,
     pub fanout_factor_permille: Param,
     pub coding_overhead_permille: Param,
@@ -203,6 +205,7 @@ struct RawLimits {
 struct RawTx {
     sig_count_prefix_bytes: RawParam,
     sig_count_prefix_max_signatures: RawParam,
+    v1_sig_count_prefix_bytes: RawParam,
     transfer_message_bytes: RawParam,
 }
 
@@ -383,6 +386,7 @@ impl ParamSet {
             &so.network_headers_bytes,
             &so.sig_count_prefix_bytes,
             &so.sig_count_prefix_max_signatures,
+            &so.v1_sig_count_prefix_bytes,
             &so.transfer_message_bytes,
             &so.fanout_factor_permille,
             &so.coding_overhead_permille,
@@ -524,6 +528,10 @@ fn load_solana(text: &str) -> Result<Solana> {
             .tx
             .sig_count_prefix_max_signatures
             .validate("solana.tx.sig_count_prefix_max_signatures", Unit::Count)?,
+        v1_sig_count_prefix_bytes: r
+            .tx
+            .v1_sig_count_prefix_bytes
+            .validate("solana.tx.v1_sig_count_prefix_bytes", b)?,
         transfer_message_bytes: r
             .tx
             .transfer_message_bytes
