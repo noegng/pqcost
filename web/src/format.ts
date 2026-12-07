@@ -36,3 +36,13 @@ export function formatDuration(seconds: Int): string {
   if (s < 2 * 86_400) return `${nf1.format(s / 3600)} h`;
   return `${nf1.format(s / 86_400)} jours`;
 }
+
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+/** `YYYY-MM-DD` → « 3 décembre 2026 », `YYYY-MM` → « décembre 2026 ». */
+export function formatDate(d: string): string {
+  const [y, m, day] = d.split("-");
+  const month = MONTHS[Number(m) - 1];
+  if (y === undefined || month === undefined) return d;
+  return day === undefined ? `${month} ${y}` : `${Number(day)} ${month} ${y}`;
+}

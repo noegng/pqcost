@@ -58,6 +58,28 @@ try {
   check(home.cells > 0 && home.cells === home.cellsWithBadge, `accueil : ${home.cellsWithBadge}/${home.cells} cellules chiffrées avec badge`);
   check(home.measures > 0 && home.measures === home.measuresWithClaim, `accueil : ${home.measuresWithClaim}/${home.measures} mesures avec statut`);
 
+  // Timeline: every step carries its status; a link to a measure lands on one;
+  // deadlines stay below the survey line; the chain filter hides the others.
+  const tl = evalJson(`JSON.stringify({
+    events: document.querySelectorAll('.timeline li.event').length,
+    withClaim: [...document.querySelectorAll('.timeline li.event')].filter(e => e.querySelector('[class*=badge--claim]')).length,
+    brokenLinks: [...document.querySelectorAll('.event__link')].filter(a => !document.getElementById(a.getAttribute('href').slice(1))).length,
+    news: document.querySelectorAll('.news__card').length,
+    newsWithClaim: [...document.querySelectorAll('.news__card')].filter(c => c.querySelector('[class*=badge--claim]')).length,
+  })`);
+  check(tl.events > 0 && tl.events === tl.withClaim, `chronologie : ${tl.withClaim}/${tl.events} étapes avec statut`);
+  check(tl.brokenLinks === 0, `chronologie : ${tl.brokenLinks} lien(s) « voir la mesure » sans cible`);
+  // Deadlines after the survey date and steps before it: enforced by pqcost-core.
+  check(tl.news > 0 && tl.news === tl.newsWithClaim, `accueil : ${tl.newsWithClaim}/${tl.news} cartes « ce qui a bougé » avec statut`);
+  const filtered = evalJson(`(() => {
+    document.querySelector('.filter[data-chain=solana]').click();
+    const visible = [...document.querySelectorAll('.timeline li.event')].filter(li => !li.hidden);
+    const r = { visible: visible.length, others: visible.filter(li => li.dataset.chain !== 'solana').length };
+    document.querySelector('.filter[data-chain=all]').click();
+    return JSON.stringify(r);
+  })()`);
+  check(filtered.visible > 0 && filtered.others === 0, `chronologie : filtre Solana, ${filtered.visible} étapes, ${filtered.others} d'une autre chaîne`);
+
   // ---- explorer: FR-14 on the rendered page ----
   ab("open", `${URL_}#/explorateur`);
   wait(2500);
