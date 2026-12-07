@@ -1,5 +1,6 @@
 {
   "name": "Falcon-512, clé publique portée, QC de signatures individuelles",
+  "name_en": "Falcon-512, public key carried, QC of individual signatures",
   "request": {
     "api_version": 1,
     "tx": {"signers": 1, "signature": [{"scheme": "falcon-512", "pk": "carried"}]},

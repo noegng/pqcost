@@ -102,6 +102,7 @@ note = "Partie fixe du message d'une transaction de migration (hors charge utile
 
 [migration.proof.anza-seed-proof]
 label = "Anza : preuve PQ de connaissance de la graine Ed25519"
+label_en = "Anza: PQ proof of knowledge of the Ed25519 seed"
 
 [migration.proof.anza-seed-proof.proof_bytes]
 value = 400000

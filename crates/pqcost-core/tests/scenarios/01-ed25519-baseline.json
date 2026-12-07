@@ -1,5 +1,6 @@
 {
   "name": "Ed25519 aujourd'hui : transfert simple, QC BLS",
+  "name_en": "Ed25519 today: simple transfer, BLS QC",
   "request": {
     "api_version": 1,
     "tx": {"signers": 1, "signature": [{"scheme": "ed25519"}]},

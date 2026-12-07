@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
 import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
+import { lang, setLang, tr, type Lang } from "./i18n";
 import { renderHome } from "./pages/home";
 
 type Route = "home" | "explorer";
@@ -21,6 +22,40 @@ function markNav(r: Route): void {
   }
 }
 
+/** Texts of the static shell (index.html), in the current language. */
+function shell(): void {
+  const l = lang();
+  document.documentElement.lang = l;
+  const nav: Record<string, string> = {
+    "#/": tr("État des lieux", "State of play"),
+    "#chronologie": tr("Chronologie", "Timeline"),
+    "#chiffres": tr("Chiffres", "Figures"),
+    "#/explorateur": tr("Modèle", "Model"),
+  };
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(".site-header nav a")) {
+    const text = nav[a.getAttribute("href") ?? ""];
+    if (text !== undefined) a.textContent = text;
+  }
+  document.querySelector(".site-header nav")?.setAttribute("aria-label", tr("Pages", "Pages"));
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".lang button")) b.setAttribute("aria-pressed", String(b.dataset["lang"] === l));
+  const footer = document.getElementById("footer-text");
+  if (footer !== null)
+    footer.replaceChildren(
+      tr("pqcost · modèle de coûts et état des lieux de la signature post-quantique. Sources dans ", "pqcost · cost model and state of play of post-quantum signatures. Sources in "),
+      h("code", null, "docs/sources.md"),
+      tr(", décisions dans ", ", decisions in "),
+      h("code", null, "docs/journal.md"),
+      tr(" (en français).", " (in French)."),
+    );
+  document.querySelector('meta[name="description"]')?.setAttribute(
+    "content",
+    tr(
+      "État des lieux de la signature post-quantique sur les blockchains à haut débit : mesures, chronologie et chiffres du modèle pqcost.",
+      "State of play of post-quantum signatures on high-throughput blockchains: measures, timeline and figures from the pqcost model.",
+    ),
+  );
+}
+
 async function show(app: HTMLElement, core: Core, previous: Route | null): Promise<Route> {
   const r = route();
   if (r === previous) return r;
@@ -28,7 +63,10 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
   if (r === "explorer") (await import("./pages/explorer")).renderExplorer(app, core);
   else renderHome(app, core.state());
   markNav(r);
-  document.title = r === "explorer" ? "pqcost — explorateur du modèle" : "pqcost — où en sont les protocoles post-quantiques ?";
+  document.title =
+    r === "explorer"
+      ? tr("pqcost — explorateur du modèle", "pqcost — model explorer")
+      : tr("pqcost — où en sont les protocoles post-quantiques ?", "pqcost — where do protocols stand on post-quantum?");
   if (previous !== null) window.scrollTo(0, 0);
   // Anchor targets exist only after rendering.
   const id = location.hash.slice(1);
@@ -38,15 +76,31 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
 
 function fail(app: HTMLElement, e: unknown): void {
   const msg = e instanceof CoreError ? `${e.kind} : ${e.message}` : String(e);
-  app.replaceChildren(h("p", { class: "status status--error", role: "alert" }, `Le modèle n'a pas pu être chargé (${msg}).`));
+  app.replaceChildren(h("p", { class: "status status--error", role: "alert" }, `${tr("Le modèle n'a pas pu être chargé", "The model could not be loaded")} (${msg}).`));
   console.error(e);
 }
 
+shell();
 const app = document.getElementById("app");
 if (app !== null) {
   loadCore()
     .then(async (core) => {
       let current = await show(app, core, null);
+      // Switching language draws the current page again, at the same scroll.
+      document.querySelector(".lang")?.addEventListener("click", (ev) => {
+        const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-lang]");
+        const l = b?.dataset["lang"];
+        if ((l !== "fr" && l !== "en") || l === lang()) return;
+        setLang(l as Lang);
+        shell();
+        const y = window.scrollY;
+        show(app, core, null)
+          .then((r) => {
+            current = r;
+            window.scrollTo(0, y);
+          })
+          .catch((e: unknown) => fail(app, e));
+      });
       window.addEventListener("hashchange", () => {
         show(app, core, current)
           .then((r) => (current = r))

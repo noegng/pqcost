@@ -57,6 +57,9 @@ pub struct Solana {
 pub struct MigrationProof {
     pub id: String,
     pub label: String,
+    /// English label, for the dashboard's English version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_en: Option<String>,
     pub proof_bytes: Param,
     /// Time to produce the proof (user side), when published.
     pub prove_ns: Option<Param>,
@@ -98,6 +101,9 @@ pub struct Point {
 pub struct Aggregation {
     pub id: String,
     pub label: String,
+    /// English label, for the dashboard's English version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_en: Option<String>,
     pub family: AggFamily,
     /// Aggregate sizes, sorted by strictly increasing `signers`.
     pub points: Vec<Point>,
@@ -118,6 +124,9 @@ pub struct Consensus {
 pub struct HardwareProfile {
     pub id: String,
     pub label: String,
+    /// English label, for the dashboard's English version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_en: Option<String>,
     pub cores: Param,
     pub cpu_share_permille: Param,
     pub link_bps: Param,
@@ -173,6 +182,8 @@ struct RawMigration {
 #[serde(deny_unknown_fields)]
 struct RawMigrationProof {
     label: String,
+    #[serde(default)]
+    label_en: Option<String>,
     proof_bytes: RawParam,
     prove_ns: Option<RawParam>,
     verify_ns: Option<RawParam>,
@@ -236,6 +247,8 @@ struct RawBls {
 struct RawAggregation {
     family: AggFamily,
     label: String,
+    #[serde(default)]
+    label_en: Option<String>,
     points: Vec<RawPoint>,
     verify: Option<RawPoint>,
 }
@@ -277,6 +290,8 @@ impl RawPoint {
 #[serde(deny_unknown_fields)]
 struct RawProfile {
     label: String,
+    #[serde(default)]
+    label_en: Option<String>,
     cores: RawParam,
     cpu_share_permille: RawParam,
     link_bps: RawParam,
@@ -463,6 +478,7 @@ fn load_migration(r: RawMigration) -> Result<Migration> {
         };
         let proof = MigrationProof {
             label: p.label,
+            label_en: p.label_en,
             proof_bytes: p.proof_bytes.validate(&pid("proof_bytes"), Unit::Bytes)?,
             prove_ns: optional_ns(p.prove_ns, "prove_ns")?,
             verify_ns: optional_ns(p.verify_ns, "verify_ns")?,
@@ -573,6 +589,7 @@ fn load_consensus(text: &str) -> Result<Consensus> {
             Aggregation {
                 id,
                 label: a.label,
+                label_en: a.label_en,
                 family: a.family,
                 points,
                 verify,
@@ -601,6 +618,7 @@ fn load_hardware(text: &str) -> Result<BTreeMap<String, HardwareProfile>> {
         let pid = |field: &str| format!("hardware.{id}.{field}");
         let profile = HardwareProfile {
             label: r.label,
+            label_en: r.label_en,
             cores: r.cores.validate(&pid("cores"), Unit::Count)?,
             cpu_share_permille: r
                 .cpu_share_permille

@@ -5,6 +5,7 @@
 import { externalLink, h } from "../dom";
 import { fieldLabel, showField, traceFor } from "../fields";
 import { formatDate } from "../format";
+import { pick, tr } from "../i18n";
 import {
   CHAIN_TEXT,
   citing,
@@ -21,7 +22,7 @@ import {
   timelineChains,
 } from "../home-model";
 import { pointer } from "../json";
-import { badgeModel, PROVENANCE_HELP, renderBadge, renderClaim } from "../provenance";
+import { badgeModel, CLAIM_TEXT, PROVENANCE_HELP, renderBadge, renderClaim } from "../provenance";
 import type { Measure, ProtocolState, Provenance, Showcase, TimelineEvent } from "../types";
 
 // Order of the figures: from what is live today to what is still open.
@@ -45,16 +46,16 @@ function measureCard(m: Measure, state: ProtocolState): HTMLElement {
   return h(
     "article",
     { class: `measure measure--${m.gap ? "gap" : m.level}`, id: `m-${m.id}` },
-    h("h4", null, m.gap ? h("span", { class: "gap-tag" }, "Lacune · ") : null, m.title),
-    h("p", { class: "measure__meta" }, m.since === undefined ? "" : `depuis ${formatDate(m.since)} · `, renderClaim(m.status, m.sources, m.retrieved)),
-    h("p", { class: "measure__summary" }, m.summary),
+    h("h4", null, m.gap ? h("span", { class: "gap-tag" }, tr("Lacune · ", "Gap · ")) : null, title(m)),
+    h("p", { class: "measure__meta" }, m.since === undefined ? "" : `${tr("depuis", "since")} ${formatDate(m.since)} · `, renderClaim(m.status, m.sources, m.retrieved)),
+    h("p", { class: "measure__summary" }, pick(m.summary, m.summary_en)),
     figures.length === 0
       ? null
       : h(
           "p",
           { class: "measure__figures" },
-          "Chiffré : ",
-          ...figures.flatMap((s, i) => [i > 0 ? " · " : "", h("a", { href: `#fig-${s.id}` }, s.title)]),
+          tr("Chiffré : ", "Quantified: "),
+          ...figures.flatMap((s, i) => [i > 0 ? " · " : "", h("a", { href: `#fig-${s.id}` }, pick(s.title, s.title_en))]),
         ),
   );
 }
@@ -68,37 +69,47 @@ function hero(state: ProtocolState): HTMLElement {
     h(
       "div",
       { class: "hero__copy" },
-      h("p", { class: "kicker" }, `Relevé du ${formatDate(state.meta.retrieved)}`),
+      h("p", { class: "kicker" }, surveyOf(state)),
       h(
         "p",
         { class: "facts" },
-        `${state.measures.length} mesures · ${read} relues dans la source primaire · ${done.length} étapes datées · ${targets.length} échéances annoncées`,
+        tr(
+          `${state.measures.length} mesures · ${read} relues dans la source primaire · ${done.length} étapes datées · ${targets.length} échéances annoncées`,
+          `${state.measures.length} measures · ${read} read in the primary source · ${done.length} dated steps · ${targets.length} announced deadlines`,
+        ),
       ),
       h(
         "h1",
         { id: "hero-title", class: "display display--hero" },
-        "Les blockchains passent au post-quantique, ",
-        h("span", { class: "soft" }, "surface par surface."),
+        tr("Les blockchains passent au post-quantique, ", "Blockchains are going post-quantum, "),
+        h("span", { class: "soft" }, tr("surface par surface.", "surface by surface.")),
       ),
       h(
         "p",
         { class: "lede" },
-        "Ce que Solana et les autres chaînes ont déjà activé, implémenté, annoncé avec une date, ou laissent à la recherche. Chaque affirmation renvoie à sa source ; chaque chiffre vient du modèle pqcost.",
+        tr(
+          "Ce que Solana et les autres chaînes ont déjà activé, implémenté, annoncé avec une date, ou laissent à la recherche. Chaque affirmation renvoie à sa source ; chaque chiffre vient du modèle pqcost.",
+          "What Solana and the other chains have already activated, implemented, announced with a date, or leave to research. Every claim links to its source; every figure comes from the pqcost model.",
+        ),
       ),
       h(
         "p",
         { class: "actions" },
-        h("a", { class: "button button--solid", href: "#chronologie" }, "Voir la chronologie"),
-        h("a", { class: "button button--ghost", href: "#solana" }, "Solana, surface par surface"),
+        h("a", { class: "button button--solid", href: "#chronologie" }, tr("Voir la chronologie", "See the timeline")),
+        h("a", { class: "button button--ghost", href: "#solana" }, tr("Solana, surface par surface", "Solana, surface by surface")),
       ),
     ),
   );
 }
 
+const title = (x: { title: string; title_en: string }) => pick(x.title, x.title_en);
+const surveyOf = (state: ProtocolState) => `${tr("Relevé du", "Survey of")} ${formatDate(state.meta.retrieved)}`;
+
 /** A month-precision deadline means "by the end of that month". */
 function eventDate(e: TimelineEvent): string {
   if (e.kind === "done") return formatDate(e.date);
-  return e.date.length === 7 ? `d'ici fin ${formatDate(e.date)}` : `d'ici le ${formatDate(e.date)}`;
+  const d = formatDate(e.date);
+  return e.date.length === 7 ? tr(`d'ici fin ${d}`, `by end of ${d}`) : tr(`d'ici le ${d}`, `by ${d}`);
 }
 
 function eventLine(e: TimelineEvent): HTMLElement {
@@ -109,13 +120,13 @@ function eventLine(e: TimelineEvent): HTMLElement {
     h(
       "div",
       null,
-      h("p", { class: "event__chain" }, chainName(e.chain), e.kind === "target" ? h("span", { class: "event__kind" }, " · échéance annoncée") : null),
-      h("p", { class: "event__title" }, e.title),
+      h("p", { class: "event__chain" }, chainName(e.chain), e.kind === "target" ? h("span", { class: "event__kind" }, tr(" · échéance annoncée", " · announced deadline")) : null),
+      h("p", { class: "event__title" }, title(e)),
       h(
         "p",
         { class: "event__meta" },
         renderClaim(e.status, e.sources, e.retrieved),
-        e.measures[0] === undefined ? null : h("a", { href: `#m-${e.measures[0]}`, class: "event__link" }, "voir la mesure"),
+        e.measures[0] === undefined ? null : h("a", { href: `#m-${e.measures[0]}`, class: "event__link" }, tr("voir la mesure", "see the measure")),
       ),
     ),
   );
@@ -127,8 +138,8 @@ function recentSection(state: ProtocolState): HTMLElement | null {
   return h(
     "section",
     { id: "nouveau", class: "band", "aria-labelledby": "nouveau-title" },
-    tag("Depuis un mois"),
-    heading("nouveau-title", "Ce qui a bougé", `dans les ${RECENT_DAYS} jours avant le relevé.`),
+    tag(tr("Depuis un mois", "Past month")),
+    heading("nouveau-title", tr("Ce qui a bougé", "What moved"), tr(`dans les ${RECENT_DAYS} jours avant le relevé.`, `in the ${RECENT_DAYS} days before the survey.`)),
     h(
       "div",
       { class: "news" },
@@ -137,13 +148,16 @@ function recentSection(state: ProtocolState): HTMLElement | null {
           "article",
           { class: "news__card" },
           h("p", { class: "news__head" }, h("span", null, chainName(e.chain)), h("time", { datetime: e.date }, formatDate(e.date))),
-          h("h3", null, e.title),
+          h("h3", null, title(e)),
           h(
             "p",
             { class: "news__sources" },
             renderClaim(e.status, e.sources, e.retrieved),
             " ",
-            ...e.sources.flatMap((s, i) => [i > 0 ? " · " : "", s.url === undefined ? s.label : externalLink(s.url, s.label)]),
+            ...e.sources.flatMap((s, i) => {
+              const label = pick(s.label, s.label_en);
+              return [i > 0 ? " · " : "", s.url === undefined ? label : externalLink(s.url, label)];
+            }),
           ),
         ),
       ),
@@ -157,11 +171,15 @@ function solanaIntro(state: ProtocolState): string {
   const live = solana.filter((m) => m.level === "production" && m.surface !== "standards");
   const built = new Set(solana.filter((m) => m.level === "implemented").map((m) => SURFACE_TEXT[m.surface].toLowerCase()));
   const lastTarget = timeline(state).targets.filter((e) => e.chain === "solana").at(-1);
+  const plural = live.length > 1 ? "s" : "";
   return [
-    "Les quatre surfaces sont celles qu'identifie Anza.",
-    `Sur le mainnet : ${live.length} mesure${live.length > 1 ? "s" : ""} en production (${live.map((m) => m.title).join(" ; ")}).`,
-    built.size === 0 ? "" : `Implémenté, non activé : ${[...built].join(", ")}.`,
-    lastTarget === undefined ? "" : `Dernière échéance annoncée : ${eventDate(lastTarget)}.`,
+    tr("Les quatre surfaces sont celles qu'identifie Anza.", "The four surfaces are those Anza identifies."),
+    tr(
+      `Sur le mainnet : ${live.length} mesure${plural} en production (${live.map(title).join(" ; ")}).`,
+      `On mainnet: ${live.length} measure${plural} in production (${live.map(title).join("; ")}).`,
+    ),
+    built.size === 0 ? "" : `${tr("Implémenté, non activé : ", "Implemented, not activated: ")}${[...built].join(", ")}.`,
+    lastTarget === undefined ? "" : `${tr("Dernière échéance annoncée : ", "Latest announced deadline: ")}${eventDate(lastTarget)}.`,
   ]
     .filter((x) => x !== "")
     .join(" ");
@@ -172,7 +190,7 @@ function solanaSection(state: ProtocolState): HTMLElement {
   const table = h(
     "table",
     { class: "matrix" },
-    h("thead", null, h("tr", null, h("th", { scope: "col" }, "Surface exposée"), ...LEVELS.map((l) => h("th", { scope: "col" }, LEVEL_TEXT[l])))),
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, tr("Surface exposée", "Exposed surface")), ...LEVELS.map((l) => h("th", { scope: "col" }, LEVEL_TEXT[l])))),
     h(
       "tbody",
       null,
@@ -186,7 +204,7 @@ function solanaSection(state: ProtocolState): HTMLElement {
             "th",
             { scope: "row" },
             h("span", { class: "matrix__surface" }, SURFACE_TEXT[s]),
-            h("span", { class: `reach reach--${top ?? "none"}` }, top === null ? "rien de relevé" : `au plus : ${LEVEL_TEXT[top].toLowerCase()}`),
+            h("span", { class: `reach reach--${top ?? "none"}` }, top === null ? tr("rien de relevé", "nothing recorded") : `${tr("au plus : ", "at most: ")}${LEVEL_TEXT[top].toLowerCase()}`),
           ),
           ...LEVELS.map((l) =>
             h(
@@ -203,7 +221,7 @@ function solanaSection(state: ProtocolState): HTMLElement {
     "section",
     { id: "solana", class: "band", "aria-labelledby": "solana-title" },
     tag("Solana"),
-    heading("solana-title", "Quatre surfaces exposées,", "chacune à son niveau."),
+    heading("solana-title", tr("Quatre surfaces exposées,", "Four exposed surfaces,"), tr("chacune à son niveau.", "each at its own level.")),
     h("p", { class: "intro" }, solanaIntro(state)),
     h("div", { class: "matrix-wrap" }, table),
   );
@@ -217,16 +235,16 @@ function timelineSection(state: ProtocolState): HTMLElement {
     ...done.map(eventLine),
     h(
       "li",
-      { class: "timeline__now", "aria-label": `Date du relevé : ${formatDate(state.meta.retrieved)}` },
-      h("span", null, `Relevé du ${formatDate(state.meta.retrieved)}`),
+      { class: "timeline__now", "aria-label": `${tr("Date du relevé : ", "Survey date: ")}${formatDate(state.meta.retrieved)}` },
+      h("span", null, surveyOf(state)),
     ),
     ...targets.map(eventLine),
   );
   const chains = timelineChains(state);
   const buttons = ["all", ...chains].map((c) =>
-    h("button", { type: "button", class: "filter", "data-chain": c, "aria-pressed": c === "all" ? "true" : "false" }, c === "all" ? "Toutes" : chainName(c)),
+    h("button", { type: "button", class: "filter", "data-chain": c, "aria-pressed": c === "all" ? "true" : "false" }, c === "all" ? tr("Toutes", "All") : chainName(c)),
   );
-  const filters = h("div", { class: "filters", role: "group", "aria-label": "Filtrer par chaîne" }, ...buttons);
+  const filters = h("div", { class: "filters", role: "group", "aria-label": tr("Filtrer par chaîne", "Filter by chain") }, ...buttons);
   filters.addEventListener("click", (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button.filter");
     if (b === null) return;
@@ -237,12 +255,15 @@ function timelineSection(state: ProtocolState): HTMLElement {
   return h(
     "section",
     { id: "chronologie", class: "band band--dark", "aria-labelledby": "chronologie-title" },
-    tag("Chronologie"),
-    heading("chronologie-title", "Des annonces aux échéances,", "daté et sourcé."),
+    tag(tr("Chronologie", "Timeline")),
+    heading("chronologie-title", tr("Des annonces aux échéances,", "From announcements to deadlines,"), tr("daté et sourcé.", "dated and sourced.")),
     h(
       "p",
       { class: "intro" },
-      "Au-dessus du trait : ce qui s'est produit. En dessous : les dates que les projets se sont fixées, qui restent des annonces tant qu'elles ne sont pas tenues.",
+      tr(
+        "Au-dessus du trait : ce qui s'est produit. En dessous : les dates que les projets se sont fixées, qui restent des annonces tant qu'elles ne sont pas tenues.",
+        "Above the line: what has happened. Below it: the dates the projects have set themselves, which remain announcements until they are met.",
+      ),
     ),
     filters,
     list,
@@ -250,12 +271,12 @@ function timelineSection(state: ProtocolState): HTMLElement {
 }
 
 function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
-  const head = h("tr", null, h("th", { scope: "col" }, "Variante"), ...sc.highlight.map((p) => h("th", { scope: "col" }, fieldLabel(p, sc.variants[0]?.result))));
+  const head = h("tr", null, h("th", { scope: "col" }, tr("Variante", "Variant")), ...sc.highlight.map((p) => h("th", { scope: "col" }, fieldLabel(p, sc.variants[0]?.result))));
   const rows = sc.variants.map((v) =>
     h(
       "tr",
       null,
-      h("th", { scope: "row" }, v.label),
+      h("th", { scope: "row" }, pick(v.label, v.label_en)),
       ...sc.highlight.map((p) => {
         const shown = showField(p, pointer(v.result, p));
         const trace = traceFor(v.result, p);
@@ -273,15 +294,15 @@ function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
   return h(
     "article",
     { class: "figure-block", id: `fig-${sc.id}` },
-    h("h3", null, sc.title),
-    h("p", { class: "question" }, sc.question),
-    ins.length === 0 ? null : h("p", { class: "inputs" }, "Entrées d'illustration (saisies, ce ne sont pas des paramètres) : ", ins.join(" · "), "."),
+    h("h3", null, title(sc)),
+    h("p", { class: "question" }, pick(sc.question, sc.question_en)),
+    ins.length === 0 ? null : h("p", { class: "inputs" }, tr("Entrées d'illustration (saisies, ce ne sont pas des paramètres) : ", "Illustrative inputs (entered, not parameters): "), ins.join(" · "), "."),
     h("div", { class: "table-wrap" }, h("table", { class: "figures" }, h("thead", null, head), h("tbody", null, ...rows))),
     h(
       "p",
       { class: "measure__figures" },
-      "Mesures concernées : ",
-      ...measures.flatMap((m, i) => [i > 0 ? " · " : "", h("a", { href: `#m-${m.id}` }, `${chainName(m.chain)} — ${m.title}`)]),
+      tr("Mesures concernées : ", "Measures concerned: "),
+      ...measures.flatMap((m, i) => [i > 0 ? " · " : "", h("a", { href: `#m-${m.id}` }, `${chainName(m.chain)} — ${title(m)}`)]),
     ),
   );
 }
@@ -291,12 +312,15 @@ function figuresSection(state: ProtocolState): HTMLElement {
   return h(
     "section",
     { id: "chiffres", class: "band", "aria-labelledby": "chiffres-title" },
-    tag("Chiffré par le modèle"),
-    heading("chiffres-title", "Ce que chaque évolution change,", "en octets et en transactions."),
+    tag(tr("Chiffré par le modèle", "Quantified by the model")),
+    heading("chiffres-title", tr("Ce que chaque évolution change,", "What each change costs,"), tr("en octets et en transactions.", "in bytes and transactions.")),
     h(
       "p",
       { class: "intro" },
-      "Chaque tableau est calculé à l'ouverture de la page par pqcost-core (WebAssembly), à partir des paramètres sourcés. Cliquez sur un badge pour voir les paramètres utilisés et leurs sources.",
+      tr(
+        "Chaque tableau est calculé à l'ouverture de la page par pqcost-core (WebAssembly), à partir des paramètres sourcés. Cliquez sur un badge pour voir les paramètres utilisés et leurs sources.",
+        "Each table is computed when the page opens by pqcost-core (WebAssembly), from the sourced parameters. Click a badge to see the parameters used and their sources.",
+      ),
     ),
     ...ids.map((id) => state.showcases[id]).filter((s): s is Showcase => s !== undefined).map((s) => showcaseBlock(s, state)),
   );
@@ -304,27 +328,33 @@ function figuresSection(state: ProtocolState): HTMLElement {
 
 function elsewhereIntro(state: ProtocolState): string {
   const pending = elsewhere(state).filter((m) => m.status === "to_verify");
-  if (pending.length === 0) return "Toutes les affirmations ont été relues dans leur source primaire.";
-  return `Relu dans les annonces et notes de version des projets, sauf ${pending.length} mesure${pending.length > 1 ? "s" : ""} encore « à vérifier » : ${pending.map((m) => `${chainName(m.chain)}, ${m.title}`).join(" ; ")}.`;
+  if (pending.length === 0) return tr("Toutes les affirmations ont été relues dans leur source primaire.", "Every claim has been read in its primary source.");
+  const plural = pending.length > 1 ? "s" : "";
+  const list = pending.map((m) => `${chainName(m.chain)}, ${title(m)}`);
+  return tr(
+    `Relu dans les annonces et notes de version des projets, sauf ${pending.length} mesure${plural} encore « à vérifier » : ${list.join(" ; ")}.`,
+    `Read in the projects' announcements and release notes, except ${pending.length} measure${plural} still “to verify”: ${list.join("; ")}.`,
+  );
 }
 
 function elsewhereSection(state: ProtocolState): HTMLElement {
+  const cols = [tr("Acteur", "Actor"), tr("Mesure", "Measure"), tr("Niveau", "Level"), tr("Depuis", "Since"), tr("Statut", "Status")] as const;
   const rows = elsewhere(state).map((m) =>
     h(
       "tr",
       { id: `m-${m.id}` },
-      h("td", { "data-label": "Acteur" }, h("span", { class: "chain" }, chainName(m.chain))),
-      h("td", { "data-label": "Mesure" }, h("strong", null, m.title), h("br"), h("span", { class: "measure__summary" }, m.summary)),
-      h("td", { "data-label": "Niveau" }, h("span", { class: `level level--${m.level}` }, LEVEL_TEXT[m.level])),
-      h("td", { "data-label": "Depuis" }, m.since === undefined ? "—" : formatDate(m.since)),
-      h("td", { "data-label": "Statut" }, renderClaim(m.status, m.sources, m.retrieved)),
+      h("td", { "data-label": cols[0] }, h("span", { class: "chain" }, chainName(m.chain))),
+      h("td", { "data-label": cols[1] }, h("strong", null, title(m)), h("br"), h("span", { class: "measure__summary" }, pick(m.summary, m.summary_en))),
+      h("td", { "data-label": cols[2] }, h("span", { class: `level level--${m.level}` }, LEVEL_TEXT[m.level])),
+      h("td", { "data-label": cols[3] }, m.since === undefined ? "—" : formatDate(m.since)),
+      h("td", { "data-label": cols[4] }, renderClaim(m.status, m.sources, m.retrieved)),
     ),
   );
   return h(
     "section",
     { id: "ailleurs", class: "band", "aria-labelledby": "ailleurs-title" },
-    tag("Normes et autres chaînes"),
-    heading("ailleurs-title", "Ailleurs,", "qui a déjà basculé."),
+    tag(tr("Normes et autres chaînes", "Standards and other chains")),
+    heading("ailleurs-title", tr("Ailleurs,", "Elsewhere,"), tr("qui a déjà basculé.", "who has already switched.")),
     h("p", { class: "intro" }, elsewhereIntro(state)),
     h(
       "div",
@@ -332,7 +362,7 @@ function elsewhereSection(state: ProtocolState): HTMLElement {
       h(
         "table",
         { class: "elsewhere" },
-        h("thead", null, h("tr", null, ...["Acteur", "Mesure", "Niveau", "Depuis", "Statut"].map((t) => h("th", { scope: "col" }, t)))),
+        h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))),
         h("tbody", null, ...rows),
       ),
     ),
@@ -346,17 +376,31 @@ function legend(): HTMLElement {
   return h(
     "section",
     { id: "methode", class: "band", "aria-labelledby": "methode-title" },
-    tag("Méthode"),
-    heading("methode-title", "Lire les badges,", "et ce qu'ils garantissent."),
+    tag(tr("Méthode", "Method")),
+    heading("methode-title", tr("Lire les badges,", "Reading the badges,"), tr("et ce qu'ils garantissent.", "and what they guarantee.")),
     h(
       "ul",
       { class: "legend" },
       ...items,
-      h("li", null, h("span", { class: "chip badge--input" }, "input"), " valeur saisie, sans paramètre"),
-      h("li", null, h("span", { class: "chip chip--dashed" }, "· à vérifier"), " au moins un paramètre n'a pas encore été confirmé dans sa source primaire"),
-      h("li", null, h("span", { class: "chip badge--claim-read" }, "lu"), " / ", h("span", { class: "chip chip--dashed badge--claim-to_verify" }, "à vérifier"), " affirmation relue dans la source primaire, ou connue par une source secondaire"),
+      h("li", null, h("span", { class: "chip badge--input" }, "input"), tr(" valeur saisie, sans paramètre", " input value, no parameter")),
+      h("li", null, h("span", { class: "chip chip--dashed" }, `· ${CLAIM_TEXT.to_verify}`), tr(" au moins un paramètre n'a pas encore été confirmé dans sa source primaire", " at least one parameter is not yet confirmed in its primary source")),
+      h(
+        "li",
+        null,
+        h("span", { class: "chip badge--claim-read" }, CLAIM_TEXT.read),
+        " / ",
+        h("span", { class: "chip chip--dashed badge--claim-to_verify" }, CLAIM_TEXT.to_verify),
+        tr(" affirmation relue dans la source primaire, ou connue par une source secondaire", " claim read in the primary source, or known from a secondary source"),
+      ),
     ),
-    h("p", { class: "intro" }, "Un chiffre affiché porte la provenance la plus faible des paramètres dont il dépend. Aucun chiffre n'est écrit dans l'interface : tout vient du modèle."),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        "Un chiffre affiché porte la provenance la plus faible des paramètres dont il dépend. Aucun chiffre n'est écrit dans l'interface : tout vient du modèle.",
+        "A displayed figure carries the weakest provenance of the parameters it depends on. No figure is written in the interface: everything comes from the model.",
+      ),
+    ),
   );
 }
 

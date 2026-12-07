@@ -322,6 +322,7 @@ mod tests {
         let agg = Aggregation {
             id: "test".into(),
             label: "test".into(),
+            label_en: None,
             family: AggFamily::Proof,
             points: vec![point(100, 1000), point(200, 2000), point(400, 2001)],
             verify: None,

@@ -1,5 +1,6 @@
 {
   "name": "Falcon-512, clé publique enregistrée une fois, sans certificat",
+  "name_en": "Falcon-512, public key registered once, no certificate",
   "request": {
     "api_version": 1,
     "tx": {"signers": 1, "signature": [{"scheme": "falcon-512", "pk": "registered"}]},

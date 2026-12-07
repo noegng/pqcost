@@ -7,6 +7,7 @@ import * as Plot from "@observablehq/plot";
 import { h } from "./dom";
 import { CONSTRAINT_TEXT, type Constraint, type LoadPoint, type QcPoint, type SatRow } from "./explorer-model";
 import { formatBytes, formatInt } from "./format";
+import { dict, tr } from "./i18n";
 import { badgeModel, mergeTraces, renderBadge, traceText } from "./provenance";
 import type { Trace } from "./types";
 
@@ -20,13 +21,13 @@ export function palette(): string[] {
 
 const ink = () => ({ fg: css("--fg"), muted: css("--muted"), bg: css("--bg"), line: css("--line") });
 
-const BASIS_TEXT: Record<string, string> = {
-  formula: "formule",
-  published_point: "point publié",
-  interpolated: "interpolé",
-  upper_bound: "borne supérieure",
-  beyond_published_range: "au-delà des points publiés",
-};
+const BASIS_TEXT: Readonly<Record<string, string>> = dict({
+  formula: ["formule", "formula"],
+  published_point: ["point publié", "published point"],
+  interpolated: ["interpolé", "interpolated"],
+  upper_bound: ["borne supérieure", "upper bound"],
+  beyond_published_range: ["au-delà des points publiés", "beyond the published points"],
+});
 const isBound = (b: string) => b === "upper_bound" || b === "beyond_published_range";
 
 /** Every chart carries the provenance of all its points (CLAUDE.md §2.4, FR-12);
@@ -68,8 +69,8 @@ export function qcChart(title: string, caption: string, series: string[], pts: Q
   const last = reference.at(-1);
   const chart = Plot.plot({
     ...base(width),
-    x: { type: "log", label: "Validateurs (n)", labelAnchor: "center", labelOffset: 40, grid: true },
-    y: { type: "log", label: "Taille du certificat", grid: true, tickFormat: bytesTick },
+    x: { type: "log", label: tr("Validateurs (n)", "Validators (n)"), labelAnchor: "center", labelOffset: 40, grid: true },
+    y: { type: "log", label: tr("Taille du certificat", "Certificate size"), grid: true, tickFormat: bytesTick },
     color: { domain: series, range: palette().slice(0, series.length), legend: true },
     marks: [
       Plot.line(reference, { x: "n", y: "bytes", stroke: k.muted, strokeWidth: 2 }),
@@ -88,7 +89,7 @@ export function qcChart(title: string, caption: string, series: string[], pts: Q
   });
   const all = [...reference, ...pts];
   const rows = all.map((p) => [p.series, formatInt(p.n), formatBytes(p.bytes), BASIS_TEXT[p.basis] ?? p.basis, traceText(p.trace)]);
-  return figure(title, caption, chart, dataTable(["Série", "n", "Taille", "Base du calcul", "Provenance"], rows), all.map((p) => p.trace));
+  return figure(title, caption, chart, dataTable([tr("Série", "Series"), "n", tr("Taille", "Size"), tr("Base du calcul", "Basis"), "Provenance"], rows), all.map((p) => p.trace));
 }
 
 const CONSTRAINTS: Constraint[] = ["network", "disk", "cpu"];
@@ -109,7 +110,7 @@ export function saturationChart(rows: SatRow[], width: number): HTMLElement {
     ...base(width),
     height: 40 + schemes.length * 44,
     marginLeft: narrow ? 128 : 190,
-    x: { type: "log", label: "TPS maximal soutenable", labelAnchor: "center", labelOffset: 40, grid: true, ticks: narrow ? 3 : 5, tickFormat: (d: number) => formatInt(d) },
+    x: { type: "log", label: tr("TPS maximal soutenable", "Maximum sustainable TPS"), labelAnchor: "center", labelOffset: 40, grid: true, ticks: narrow ? 3 : 5, tickFormat: (d: number) => formatInt(d) },
     y: { domain: schemes, label: null, tickFormat: rowLabel },
     color: { domain, range: palette().slice(0, 3), legend: true },
     marks: [
@@ -122,10 +123,19 @@ export function saturationChart(rows: SatRow[], width: number): HTMLElement {
     ],
   });
   const table = dataTable(
-    ["Schéma", "Contrainte", "TPS max.", "Limitant", "Provenance"],
-    rows.map((r) => [r.scheme, CONSTRAINT_TEXT[r.constraint], r.maxTps === null ? (r.status === "unknown" ? "inconnu" : "non contraignant") : formatInt(r.maxTps), r.limiting ? "oui" : "", traceText(r.trace)]),
+    [tr("Schéma", "Scheme"), tr("Contrainte", "Constraint"), tr("TPS max.", "Max TPS"), tr("Limitant", "Limiting"), "Provenance"],
+    rows.map((r) => [r.scheme, CONSTRAINT_TEXT[r.constraint], r.maxTps === null ? (r.status === "unknown" ? tr("inconnu", "unknown") : tr("non contraignant", "not binding")) : formatInt(r.maxTps), r.limiting ? tr("oui", "yes") : "", traceText(r.trace)]),
   );
-  return figure("Frontière de saturation par schéma", "Un point par contrainte ; le point plein est le facteur limitant. « CPU ? » : temps de vérification non publié, la contrainte CPU est inconnue. Échelle logarithmique.", chart, table, rows.map((r) => r.trace));
+  return figure(
+    tr("Frontière de saturation par schéma", "Saturation frontier per scheme"),
+    tr(
+      "Un point par contrainte ; le point plein est le facteur limitant. « CPU ? » : temps de vérification non publié, la contrainte CPU est inconnue. Échelle logarithmique.",
+      "One dot per constraint; the filled dot is the limiting factor. “CPU ?”: verification time not published, the CPU constraint is unknown. Logarithmic scale.",
+    ),
+    chart,
+    table,
+    rows.map((r) => r.trace),
+  );
 }
 
 /** One measure (bandwidth or ledger) as a function of TPS, per scheme. */
@@ -143,6 +153,6 @@ export function loadChart(pts: LoadPoint[], series: string[], field: "bandwidthB
     ],
   });
   const traceOf = (p: LoadPoint) => (field === "bandwidthBytesPerS" ? p.bandwidthTrace : p.ledgerTrace);
-  const table = dataTable(["Schéma", "TPS", title, "Provenance"], pts.map((p) => [p.series, formatInt(p.tps), formatBytes(p[field]), traceText(traceOf(p))]));
-  return figure(title, `Le trait vertical marque le TPS choisi.${note}`, chart, table, pts.map(traceOf));
+  const table = dataTable([tr("Schéma", "Scheme"), "TPS", title, "Provenance"], pts.map((p) => [p.series, formatInt(p.tps), formatBytes(p[field]), traceText(traceOf(p))]));
+  return figure(title, `${tr("Le trait vertical marque le TPS choisi.", "The vertical line marks the chosen TPS.")}${note}`, chart, table, pts.map(traceOf));
 }

@@ -36,6 +36,7 @@ export type ClaimStatus = "read" | "to_verify";
 
 export interface SourceRef {
   label: string;
+  label_en?: string;
   url?: string;
 }
 
@@ -45,7 +46,9 @@ export interface Measure {
   surface: Surface;
   level: Level;
   title: string;
+  title_en: string;
   summary: string;
+  summary_en: string;
   since?: string;
   status: ClaimStatus;
   retrieved: string;
@@ -62,6 +65,7 @@ export interface TimelineEvent {
   kind: "done" | "target";
   chain: string;
   title: string;
+  title_en: string;
   status: ClaimStatus;
   retrieved: string;
   sources: SourceRef[];
@@ -72,6 +76,7 @@ export type Json = null | boolean | number | bigint | string | Json[] | { [key: 
 
 export interface Variant {
   label: string;
+  label_en: string;
   request: Json;
   result: Json;
 }
@@ -80,7 +85,9 @@ export interface Showcase {
   id: string;
   kind: "evaluate" | "migration";
   title: string;
+  title_en: string;
   question: string;
+  question_en: string;
   highlight: string[];
   variants: Variant[];
 }

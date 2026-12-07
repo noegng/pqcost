@@ -47,6 +47,9 @@ pub enum ClaimStatus {
 #[serde(deny_unknown_fields)]
 pub struct SourceRef {
     pub label: String,
+    /// English label, when the French one carries words to translate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_en: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }
@@ -59,7 +62,9 @@ pub struct Measure {
     pub surface: Surface,
     pub level: Level,
     pub title: String,
+    pub title_en: String,
     pub summary: String,
+    pub summary_en: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub since: Option<String>,
     pub status: ClaimStatus,
@@ -91,6 +96,7 @@ pub struct Event {
     pub kind: EventKind,
     pub chain: String,
     pub title: String,
+    pub title_en: String,
     pub status: ClaimStatus,
     pub retrieved: String,
     pub sources: Vec<SourceRef>,
@@ -111,6 +117,7 @@ pub enum ShowcaseKind {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Variant {
     pub label: String,
+    pub label_en: String,
     /// The full request, ready to be sent again to the matching entry point.
     pub request: Value,
     pub result: Value,
@@ -121,7 +128,9 @@ pub struct Showcase {
     pub id: String,
     pub kind: ShowcaseKind,
     pub title: String,
+    pub title_en: String,
     pub question: String,
+    pub question_en: String,
     /// JSON pointers into `result`, resolved in every variant.
     pub highlight: Vec<String>,
     pub variants: Vec<Variant>,
@@ -161,7 +170,9 @@ struct RawState {
 struct RawShowcase {
     kind: ShowcaseKind,
     title: String,
+    title_en: String,
     question: String,
+    question_en: String,
     highlight: Vec<String>,
     base: Map<String, Value>,
     variant: Vec<RawVariant>,
@@ -171,6 +182,7 @@ struct RawShowcase {
 #[serde(deny_unknown_fields)]
 struct RawVariant {
     label: String,
+    label_en: String,
     replace: Map<String, Value>,
 }
 
@@ -192,10 +204,20 @@ fn is_month_or_date(s: &str) -> bool {
 
 fn check_measure(m: &Measure) -> Result<()> {
     let id = m.id.as_str();
-    if blank(id) || blank(&m.chain) || blank(&m.title) || blank(&m.summary) {
+    if [
+        id,
+        &m.chain,
+        &m.title,
+        &m.title_en,
+        &m.summary,
+        &m.summary_en,
+    ]
+    .iter()
+    .any(|s| blank(s))
+    {
         return Err(invalid(
             id,
-            "id, chain, title and summary must not be empty",
+            "id, chain, title, title_en, summary and summary_en must not be empty",
         ));
     }
     if !is_iso_date(&m.retrieved) {
@@ -218,8 +240,11 @@ fn check_sources(id: &str, status: ClaimStatus, sources: &[SourceRef]) -> Result
         return Err(invalid(id, "at least one source is required"));
     }
     for s in sources {
-        if blank(&s.label) {
-            return Err(invalid(id, "a source needs a label"));
+        if blank(&s.label) || s.label_en.as_deref().is_some_and(blank) {
+            return Err(invalid(
+                id,
+                "a source label (and label_en, when given) must not be empty",
+            ));
         }
         if let Some(url) = &s.url
             && !url.starts_with("https://")
@@ -240,8 +265,8 @@ fn check_sources(id: &str, status: ClaimStatus, sources: &[SourceRef]) -> Result
 /// before it, an announced deadline after it.
 fn check_event(e: &Event, measures: &BTreeSet<&str>, survey: &str) -> Result<()> {
     let id = format!("event {} {}", e.date, e.chain);
-    if blank(&e.chain) || blank(&e.title) {
-        return Err(invalid(&id, "chain and title must not be empty"));
+    if blank(&e.chain) || blank(&e.title) || blank(&e.title_en) {
+        return Err(invalid(&id, "chain, title and title_en must not be empty"));
     }
     if !is_month_or_date(&e.date) {
         return Err(invalid(&id, "`date` must be YYYY-MM-DD or YYYY-MM"));
@@ -316,8 +341,14 @@ fn run(params: &ParamSet, kind: ShowcaseKind, request: &Value) -> Result<Value> 
 }
 
 fn load_showcase(params: &ParamSet, id: &str, raw: RawShowcase) -> Result<Showcase> {
-    if blank(&raw.title) || blank(&raw.question) {
-        return Err(invalid(id, "title and question must not be empty"));
+    if [&raw.title, &raw.title_en, &raw.question, &raw.question_en]
+        .iter()
+        .any(|s| blank(s))
+    {
+        return Err(invalid(
+            id,
+            "title, question and their English versions must not be empty",
+        ));
     }
     if raw.variant.is_empty() || raw.highlight.is_empty() {
         return Err(invalid(
@@ -327,8 +358,11 @@ fn load_showcase(params: &ParamSet, id: &str, raw: RawShowcase) -> Result<Showca
     }
     let mut variants = Vec::with_capacity(raw.variant.len());
     for v in &raw.variant {
-        if blank(&v.label) {
-            return Err(invalid(id, "a variant needs a label"));
+        if blank(&v.label) || blank(&v.label_en) {
+            return Err(invalid(
+                id,
+                "a variant label and label_en must not be empty",
+            ));
         }
         let request = build_request(id, raw.kind, &raw.base, v)?;
         let result = run(params, raw.kind, &request)
@@ -343,6 +377,7 @@ fn load_showcase(params: &ParamSet, id: &str, raw: RawShowcase) -> Result<Showca
         }
         variants.push(Variant {
             label: v.label.clone(),
+            label_en: v.label_en.clone(),
             request,
             result,
         });
@@ -351,7 +386,9 @@ fn load_showcase(params: &ParamSet, id: &str, raw: RawShowcase) -> Result<Showca
         id: id.to_owned(),
         kind: raw.kind,
         title: raw.title,
+        title_en: raw.title_en,
         question: raw.question,
+        question_en: raw.question_en,
         highlight: raw.highlight,
         variants,
     })
@@ -530,7 +567,7 @@ mod tests {
         );
         assert!(reason(&broken).contains("https"));
         let broken = STATE.replacen(
-            "sources = [{ label = \"Presse secondaire\" }]",
+            "sources = [{ label = \"Presse secondaire\", label_en = \"Secondary press\" }]",
             "sources = []",
             1,
         );
@@ -632,6 +669,31 @@ mod tests {
         );
         assert_ne!(same_day, STATE);
         assert!(load(&same_day).is_ok());
+    }
+
+    #[test]
+    fn every_text_has_an_english_version() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert!(
+            s.measures
+                .iter()
+                .all(|m| !blank(&m.title_en) && !blank(&m.summary_en))
+        );
+        assert!(s.events.iter().all(|e| !blank(&e.title_en)));
+        // An empty translation is refused like an empty text.
+        let broken = STATE.replacen("summary_en = \"", "summary_en = \" \" # \"", 1);
+        assert_ne!(broken, STATE);
+        assert!(load(&broken).is_err());
+        for field in ["title_en", "question_en", "label_en"] {
+            let from = format!("\n{field} = \"");
+            let broken = STATE.replacen(&from, &format!("\n{field} = \"\" # \""), 1);
+            assert_ne!(broken, STATE, "{field} absent from the state");
+            assert!(reason(&broken).contains("empty"), "{field}");
+        }
+        // A source's optional English label, when given, must not be empty.
+        let broken = STATE.replacen("label_en = \"Secondary press\"", "label_en = \" \"", 1);
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("must not be empty"));
     }
 
     #[test]

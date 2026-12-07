@@ -1,5 +1,6 @@
 {
   "name": "Hybride Ed25519 + Falcon-512 (clé enregistrée), QC par preuve Aerie",
+  "name_en": "Hybrid Ed25519 + Falcon-512 (registered key), Aerie proof QC",
   "request": {
     "api_version": 1,
     "tx": {

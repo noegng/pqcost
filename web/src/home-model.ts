@@ -2,26 +2,27 @@
 // computed here: the figures come from the evaluated showcases.
 
 import { formatInt } from "./format";
+import { dict } from "./i18n";
 import { pointer } from "./json";
 import type { Json, Level, Measure, ProtocolState, Showcase, Surface, TimelineEvent } from "./types";
 
 export const LEVELS: readonly Level[] = ["production", "implemented", "proposed", "research"];
 export const SURFACES: readonly Surface[] = ["accounts", "propagation", "consensus", "programs"];
 
-export const LEVEL_TEXT: Record<Level, string> = {
-  production: "En production",
-  implemented: "Implémenté, non activé",
-  proposed: "Proposé",
-  research: "Recherche",
-};
+export const LEVEL_TEXT: Readonly<Record<Level, string>> = dict({
+  production: ["En production", "In production"],
+  implemented: ["Implémenté, non activé", "Implemented, not activated"],
+  proposed: ["Proposé", "Proposed"],
+  research: ["Recherche", "Research"],
+});
 
-export const SURFACE_TEXT: Record<Surface, string> = {
-  accounts: "Comptes et transactions",
-  propagation: "Propagation des blocs",
-  consensus: "Consensus",
-  programs: "Programmes",
-  standards: "Normes",
-};
+export const SURFACE_TEXT: Readonly<Record<Surface, string>> = dict({
+  accounts: ["Comptes et transactions", "Accounts and transactions"],
+  propagation: ["Propagation des blocs", "Block propagation"],
+  consensus: ["Consensus", "Consensus"],
+  programs: ["Programmes", "Programs"],
+  standards: ["Normes", "Standards"],
+});
 
 export const CHAIN_TEXT: Record<string, string> = {
   solana: "Solana",
@@ -69,14 +70,14 @@ export function citing(state: ProtocolState, showcase: string): Measure[] {
   return state.measures.filter((m) => m.showcases.includes(showcase));
 }
 
-const INPUTS: Record<string, string> = {
-  "/tps": "TPS",
-  "/validators": "validateurs",
-  "/retention_days": "jours de rétention",
-  "/migration/accounts": "comptes",
-  "/migration/tps": "TPS",
-  "/migration/reserved_share_permille": "‰ du débit réservés",
-};
+const INPUTS = dict({
+  "/tps": ["TPS", "TPS"],
+  "/validators": ["validateurs", "validators"],
+  "/retention_days": ["jours de rétention", "days of retention"],
+  "/migration/accounts": ["comptes", "accounts"],
+  "/migration/tps": ["TPS", "TPS"],
+  "/migration/reserved_share_permille": ["‰ du débit réservés", "‰ of throughput reserved"],
+});
 
 /** Illustrative user inputs of a showcase (not parameters): shown as such. */
 export function inputs(sc: Showcase): string[] {

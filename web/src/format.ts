@@ -1,48 +1,61 @@
-// Display formatting only (French locale). No model computation here.
+// Display formatting only (French or English). No model computation here.
 
+import { lang, tr } from "./i18n";
 import type { Int } from "./types";
 
-const nf = new Intl.NumberFormat("fr-FR");
-const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const nf2 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const locale = () => (lang() === "en" ? "en-US" : "fr-FR");
+const nf = (digits = 0) => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits });
 
-/** Exact integer with French digit grouping. */
+/** Exact integer with the language's digit grouping. */
 export function formatInt(v: Int): string {
-  return nf.format(v);
+  return nf().format(v);
 }
 
+/** A decimal number (ratios, cores busy). */
+export function formatDecimal(v: number, digits: number): string {
+  return nf(digits).format(v);
+}
+
+/** Unit of a byte count: « o » in French, « B » in English. */
+export const byteUnit = (): string => tr("o", "B");
+
 // Decimal units, as in params/ (KB = 1000 bytes).
-const BYTE_UNITS = ["o", "ko", "Mo", "Go", "To", "Po", "Eo"] as const;
+const BYTE_UNITS = { fr: ["o", "ko", "Mo", "Go", "To", "Po", "Eo"], en: ["B", "kB", "MB", "GB", "TB", "PB", "EB"] } as const;
 
 /** Bytes: exact below 10 000, otherwise a decimal unit plus the exact value. */
 export function formatBytes(v: Int): string {
   const n = Number(v);
-  if (Math.abs(n) < 10_000) return `${formatInt(v)} o`;
+  const units = BYTE_UNITS[lang()];
+  if (Math.abs(n) < 10_000) return `${formatInt(v)} ${units[0]}`;
   let i = 0;
   let x = Math.abs(n);
-  while (x >= 1000 && i < BYTE_UNITS.length - 1) {
+  while (x >= 1000 && i < units.length - 1) {
     x /= 1000;
     i += 1;
   }
   const sign = n < 0 ? "-" : "";
-  return `${sign}${nf2.format(x)} ${BYTE_UNITS[i]} (${formatInt(v)} o)`;
+  return `${sign}${nf(2).format(x)} ${units[i]} (${formatInt(v)} ${units[0]})`;
 }
 
 /** Durations given in seconds by the core. */
 export function formatDuration(seconds: Int): string {
   const s = Number(seconds);
   if (s < 120) return `${formatInt(seconds)} s`;
-  if (s < 3600) return `${nf1.format(s / 60)} min`;
-  if (s < 2 * 86_400) return `${nf1.format(s / 3600)} h`;
-  return `${nf1.format(s / 86_400)} jours`;
+  if (s < 3600) return `${nf(1).format(s / 60)} min`;
+  if (s < 2 * 86_400) return `${nf(1).format(s / 3600)} h`;
+  return `${nf(1).format(s / 86_400)} ${tr("jours", "days")}`;
 }
 
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MONTHS = {
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+} as const;
 
-/** `YYYY-MM-DD` → « 3 décembre 2026 », `YYYY-MM` → « décembre 2026 ». */
+/** `YYYY-MM-DD` → « 3 décembre 2026 » / "December 3, 2026"; `YYYY-MM` → month and year. */
 export function formatDate(d: string): string {
   const [y, m, day] = d.split("-");
-  const month = MONTHS[Number(m) - 1];
+  const month = MONTHS[lang()][Number(m) - 1];
   if (y === undefined || month === undefined) return d;
-  return day === undefined ? `${month} ${y}` : `${Number(day)} ${month} ${y}`;
+  if (day === undefined) return `${month} ${y}`;
+  return lang() === "en" ? `${month} ${Number(day)}, ${y}` : `${Number(day)} ${month} ${y}`;
 }
