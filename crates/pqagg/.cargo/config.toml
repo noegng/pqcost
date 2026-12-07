@@ -1,0 +1,4 @@
+# leanVM is tuned for, and benchmarked with, the host CPU (its .cargo/config.toml).
+# Applied to the whole build, so all three families get the same flags.
+[target.'cfg(all())']
+rustflags = ["-C", "target-cpu=native"]

@@ -9,7 +9,7 @@
 //     (presets), every integer expected by the core's test appears on the page.
 //  2. Every figure cell of the home page and every chart carries a badge.
 //  3. FR-30: the explorer's values switch; FR-31: every value of the
-//     validation page carries a badge.
+//     validation page carries a badge, aggregation runs (RQ3) included.
 //  4. No page error, no console error or warning, no host other than the local server.
 //  FR-14 compares exact numbers (not substrings), the fits verdicts and the
 //  worded values (limiting factor, size basis).
@@ -185,12 +185,19 @@ try {
     tables: document.querySelectorAll('table.validation').length,
     rows: document.querySelectorAll('table.validation tbody tr').length,
     valueCells: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).length,
-    valueCellsOk: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).filter(td => td.querySelector('.badge') || /aucune valeur publiée|signature|clé publique/.test(td.textContent)).length,
+    valueCellsOk: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).filter(td => td.querySelector('.badge') || /aucune valeur publiée|pas de valeur dans le modèle|signature|clé publique/.test(td.textContent)).length,
     current: document.querySelector('.nav-validation')?.getAttribute('aria-current'),
+    aggTables: document.querySelectorAll('#agg-title ~ div table.validation').length,
+    aggRows: document.querySelectorAll('#agg-title ~ div table.validation tbody tr').length,
+    aggCells: [...document.querySelectorAll('#agg-title ~ div table.validation tbody td')].length,
+    aggCellsOk: [...document.querySelectorAll('#agg-title ~ div table.validation tbody td')].filter(td => td.querySelector('.badge') || /pas de valeur dans le modèle/.test(td.textContent)).length,
   })`);
-  check(val.tables === 3 && val.rows > 0, `validation : ${val.tables} tableaux, ${val.rows} lignes`);
+  check(val.tables === 3 + val.aggTables && val.rows > 0, `validation : ${val.tables} tableaux, ${val.rows} lignes`);
   check(val.valueCells === val.valueCellsOk, `validation : ${val.valueCellsOk}/${val.valueCells} valeurs avec badge (ou sans valeur publiée)`);
   check(val.current === "page", "validation : lien de l'en-tête marqué comme page courante");
+  // RQ3 (palier 5): one table per measured aggregation construction.
+  check(val.aggTables === 3 && val.aggRows > 0, `agrégation : ${val.aggTables} tableaux, ${val.aggRows} lignes`);
+  check(val.aggCells === val.aggCellsOk, `agrégation : ${val.aggCellsOk}/${val.aggCells} valeurs avec badge (ou sans valeur dans le modèle)`);
   ab("open", `${URL_}#/explorateur`);
   wait(1500);
 

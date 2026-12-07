@@ -1,0 +1,72 @@
+{
+  "altered_aggregate_rejected": true,
+  "attempts": 1,
+  "construction": "falcon-labrador",
+  "distinct_signers": 100,
+  "env": {
+    "arch": "aarch64",
+    "bench_commit": "f6d8750275ed7ff436877f61f4e086be4ae48e46",
+    "bench_profile": "release (lto thin, codegen-units 1, target-cpu=native)",
+    "cores": 10,
+    "cpu": "Apple M5",
+    "date": "2026-12-07",
+    "dep_commit": "see library.commit",
+    "export_profile": "release",
+    "memory_bytes": 25769803776,
+    "os": "Darwin 27.2.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "failed_attempts": [],
+  "family": "proof",
+  "library": {
+    "commit": "c2e8e866d9fdec5a3f46e4f4ecb0079d588b5a76",
+    "name": "aggregate-falcon-rs",
+    "repo": "https://github.com/partylikeits1983/aggregate-falcon-rs"
+  },
+  "n": 100,
+  "notes": [
+    "Third-party research implementation, not audited; its README lists loose recursive norm bounds as unresolved.",
+    "Verification is not succinct: it rebuilds the Falcon relation, so it grows with n.",
+    "Memory limits n: the implementation's own README reports failure at n = 512."
+  ],
+  "peak_memory_bytes": 15350120448,
+  "peak_memory_scope": "peak resident set of the whole process, signer generation included",
+  "provenance": "measured",
+  "scheme": "Falcon-512",
+  "settings": {
+    "falcon": "Falcon-512 round 3 (pqcrypto-falcon 0.4.1, PQClean), fresh random keys",
+    "proof_encoding": "bincode, per-signature 40-byte salts included"
+  },
+  "sizes": {
+    "aggregate_bytes": 82291
+  },
+  "timings_ns": {
+    "aggregate": {
+      "max": 14782293958,
+      "median": 14537384833,
+      "min": 12421741250,
+      "runs": [
+        12421741250,
+        13218795459,
+        14537384833,
+        14732614125,
+        14782293958
+      ],
+      "samples": 5
+    },
+    "prepare": 335801791,
+    "verify": {
+      "max": 11659643833,
+      "median": 11192261250,
+      "min": 10678929791,
+      "runs": [
+        10678929791,
+        11659643833,
+        11192261250,
+        11228706041,
+        11035558875
+      ],
+      "samples": 5
+    }
+  }
+}

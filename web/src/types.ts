@@ -198,3 +198,38 @@ export interface Validation {
   runs: Array<{ scheme: string; parameter_set?: string; library: string; source: string }>;
   gaps: Gap[];
 }
+
+/** One run of pqagg (`data/measured/aggregation/`), as the core reads it. */
+export interface AggRecord {
+  construction: string;
+  n: number;
+  env: MeasuredRecord["env"];
+  [field: string]: unknown;
+}
+
+/** Basis of a size taken from published points (pqcost-core `SizeBasis`). */
+export type SizeBasis = "formula" | "published_point" | "interpolated" | "upper_bound" | "beyond_published_range";
+
+export interface AggRow {
+  construction: string;
+  family: string;
+  scheme: string;
+  library: string;
+  repo: string;
+  source: string;
+  n: Int;
+  distinct_signers: Int;
+  log_inv_rate?: Int;
+  low_memory: boolean;
+  aggregate_bytes: Param;
+  aggregate_ns: Param;
+  verify_ns: Param;
+  peak_memory_bytes: Param;
+  model?: { bytes: Int; basis: SizeBasis; trace: Trace; ratio_permille?: Int; deviation_permille?: Int };
+  notes: string[];
+}
+
+export interface AggValidation {
+  env: MeasuredRecord["env"];
+  rows: AggRow[];
+}

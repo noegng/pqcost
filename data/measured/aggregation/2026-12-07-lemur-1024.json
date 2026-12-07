@@ -1,0 +1,72 @@
+{
+  "altered_aggregate_rejected": true,
+  "attempts": 1,
+  "construction": "lemur",
+  "distinct_signers": 2,
+  "env": {
+    "arch": "aarch64",
+    "bench_commit": "f6d8750275ed7ff436877f61f4e086be4ae48e46",
+    "bench_profile": "release (lto thin, codegen-units 1, target-cpu=native)",
+    "cores": 10,
+    "cpu": "Apple M5",
+    "date": "2026-12-07",
+    "dep_commit": "see library.commit",
+    "export_profile": "release",
+    "memory_bytes": 25769803776,
+    "os": "Darwin 27.2.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "failed_attempts": [],
+  "family": "sync_lattice_multisig",
+  "library": {
+    "commit": "0a32529de1b14dfc20af1065c38c075921e9044e",
+    "name": "lemur-rs",
+    "repo": "https://github.com/lemur-sig/lemur"
+  },
+  "n": 1024,
+  "notes": [
+    "2 distinct signers, replicated up to n, as the authors' benchmark does: a key takes minutes to generate (2^20 slots)."
+  ],
+  "peak_memory_bytes": 1326481408,
+  "peak_memory_scope": "peak resident set of the whole process, signer generation included",
+  "provenance": "measured",
+  "scheme": "Lemur",
+  "settings": {
+    "profile": "d256_k4",
+    "profile_signers": 1024,
+    "slot": 0,
+    "tau": 20
+  },
+  "sizes": {
+    "aggregate_bytes": 190782
+  },
+  "timings_ns": {
+    "aggregate": {
+      "max": 1020781792,
+      "median": 998088209,
+      "min": 990323625,
+      "runs": [
+        1020781792,
+        997236541,
+        990323625,
+        998345084,
+        998088209
+      ],
+      "samples": 5
+    },
+    "prepare": 1218907000,
+    "verify": {
+      "max": 14148584,
+      "median": 13804209,
+      "min": 13769542,
+      "runs": [
+        14148584,
+        13769750,
+        13804209,
+        14015542,
+        13769542
+      ],
+      "samples": 5
+    }
+  }
+}
