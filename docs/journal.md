@@ -412,3 +412,23 @@ Relecture des sources primaires par le `verifier` (paramètres Solana et ratios 
   - Aerie (1 379 533 o et 67 584 o) : restent `to_verify` (valeurs dérivées du résumé ; corps de l'ePrint inaccessible, Cloudflare 403).
 - PRD §2.2 parle encore d'un « précompilé proposé (SIMD-0461) » : dépassé, la réalité l'emporte (proposition fermée).
 - `to_verify` restants : ratios Jump (2), hypothèses de matériel et de propagation (`assumption`, par nature), Chipmunk rectifié, Aerie (2), `verify_ns` d'Ed25519 (hypothèse, à remplacer par la mesure du palier 2).
+
+## 2026-12-07 — Palier 4 : rejeu Solana
+
+Plan validé par Noé (`docs/plan-palier-4.md`) : RPC public sans clé, 300 blocs répartis sur la dernière epoch complète. Branche `palier-4-solana-replay`, partie de la base commune et destinée à `main` et à `ecole`.
+
+### Modèle
+- `pqcost-core::replay` : pour chaque variante de signature, part des transactions réelles au-dessus de 1232 et 4096 o (votes inclus et exclus) et quantiles de taille. Chaque entrée de l'histogramme passe par `tx_size` : aucune formule de taille propre au rejeu. API `replay_json`, binding WASM `replay`.
+- Format v1 (SIMD-0385) : signatures en fin de transaction, sans préfixe de comptage. Nouveau paramètre `solana.tx.v1_sig_count_prefix_bytes = 0` (`spec`, `verified`, SIMD-0385@6cc1753 l. 54-71, constaté sur un bloc réel) et champ optionnel `version` de `TxInput` (défaut legacy : rien ne change pour les appels existants). La migration des comptes garde le préfixe d'un octet pour ses deux limites (surestimation d'un octet en v1, sans effet sur le nombre de transactions à l'arrondi près).
+
+### Collecteur `solana-replay`
+- Décodeur maison des formats legacy, v0 et v1, testé sur trois transactions réelles de l'epoch 1107 dont les valeurs ont été relues indépendamment (`encoding: json`). Pas de SDK Solana.
+- Lecture seule : `getEpochSchedule`, `getEpochInfo`, `getBlock` ; une requête toutes les 3 s, pauses doublées sur HTTP 429.
+- Dépendances ajoutées, épinglées, binaire seulement (jamais dans `pqcost-core` ni le WASM) :
+  - `ureq =3.6.0` : client HTTP bloquant, léger, TLS en Rust ; suffit pour des appels séquentiels lents.
+  - `base64 =0.23.1` : décodage des transactions renvoyées par `getBlock`.
+  - `anyhow =1.0.105` : erreurs du binaire (CLAUDE.md §4).
+
+### Premiers constats sur un bloc (epoch 1107, avant la collecte)
+- 160 transactions sur 358 au format v1 ; certaines dépassent déjà 1232 o (2451 o).
+- Aucune transaction de vote dans le bloc : cohérent avec Alpenglow, qui sort les votes des blocs. Le rejeu le mesurera sur tout l'échantillon ; l'affirmation « Alpenglow actif sur mainnet » de l'état des lieux reste `to_verify` tant qu'une source primaire ne l'a pas confirmée.
