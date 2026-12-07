@@ -106,29 +106,30 @@ main > h1 { font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.05 var(--serif); letter-spac
 .hero {
   position: relative;
   min-height: clamp(36rem, 56.25vw, 52rem);
-  /* Room under the text, so the copy stays on the dark sky above the city. */
-  padding: 3.5rem var(--gutter) 13rem;
+  /* Room under the text, so the copy stays on the dark sky above the city.
+     The image fills the top 94% of the hero and fades into the cream below:
+     the city sits higher than the bottom edge. */
+  padding: 3.5rem var(--gutter) 9rem;
   color: #fff;
   background:
     linear-gradient(180deg, var(--wine-deep) 0%, rgba(68, 2, 4, 0.95) 34%, rgba(110, 12, 4, 0.85) 58%, rgba(139, 17, 2, 0.5) 72%, rgba(200, 61, 33, 0) 84%),
-    linear-gradient(180deg, transparent 88%, var(--cream) 100%),
-    url("/img/acropole-trame.webp") 78% 100% / cover no-repeat,
-    #c83d21;
+    linear-gradient(180deg, transparent 80%, var(--cream) 94%),
+    url("/img/acropole-trame.webp") 78% 0% / auto 94% no-repeat,
+    var(--cream);
 }
 @media (max-width: 1200px) {
   .hero {
     background:
       linear-gradient(180deg, var(--wine-deep) 0%, rgba(68, 2, 4, 0.95) 30%, rgba(110, 12, 4, 0.82) 54%, rgba(139, 17, 2, 0.45) 68%, rgba(200, 61, 33, 0) 80%),
-      linear-gradient(180deg, transparent 88%, var(--cream) 100%),
-      url("/img/acropole-trame-1200.webp") 80% 100% / cover no-repeat,
-      #c83d21;
+      linear-gradient(180deg, transparent 80%, var(--cream) 94%),
+      url("/img/acropole-trame-1200.webp") 80% 0% / auto 94% no-repeat,
+      var(--cream);
   }
 }
 .hero__copy { max-width: 44rem; }
 .kicker { margin: 0; font: 400 0.8125rem/1rem var(--mono); color: rgba(255, 255, 255, 0.72); }
 .hero .lede { font-size: 1.125rem; line-height: 1.6; color: rgba(255, 255, 255, 0.86); max-width: 40rem; margin: 0 0 2rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 1.5rem; }
-.facts { margin: 0.5rem 0 0; font: 400 0.75rem/1.25rem var(--mono); color: rgba(255, 255, 255, 0.6); }
 
 .button {
   display: inline-flex; align-items: center; gap: 0.625rem; height: 2.75rem; padding: 0 1.125rem;
@@ -279,7 +280,15 @@ thead th { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
 
 /* ---- Narrow screens: tables become stacked cards ------------------------ */
 @media (max-width: 760px) {
-  .hero { padding: 2.5rem var(--gutter) 17rem; min-height: 0; background-size: auto, auto, 260% auto, auto; background-position: 0 0, 0 0, 85% 100%, 0 0; }
+  /* Phones: the city under the text, anchored to the bottom edge. */
+  .hero {
+    padding: 2.5rem var(--gutter) 17rem; min-height: 0;
+    background:
+      linear-gradient(180deg, var(--wine-deep) 0%, rgba(68, 2, 4, 0.95) 30%, rgba(110, 12, 4, 0.82) 54%, rgba(139, 17, 2, 0.45) 68%, rgba(200, 61, 33, 0) 80%),
+      linear-gradient(180deg, transparent 88%, var(--cream) 100%),
+      url("/img/acropole-trame-1200.webp") 85% 100% / 260% auto no-repeat,
+      #c83d21;
+  }
   .band { padding-top: 4rem; }
   .event { grid-template-columns: 1fr; gap: 0.25rem; }
   .matrix { min-width: 0; table-layout: auto; border-top: 0; }

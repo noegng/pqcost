@@ -61,8 +61,6 @@ function measureCard(m: Measure, state: ProtocolState): HTMLElement {
 }
 
 function hero(state: ProtocolState): HTMLElement {
-  const read = state.measures.filter((m) => m.status === "read").length;
-  const { done, targets } = timeline(state);
   return h(
     "section",
     { id: "haut", class: "hero", "aria-labelledby": "hero-title" },
@@ -70,14 +68,6 @@ function hero(state: ProtocolState): HTMLElement {
       "div",
       { class: "hero__copy" },
       h("p", { class: "kicker" }, surveyOf(state)),
-      h(
-        "p",
-        { class: "facts" },
-        tr(
-          `${state.measures.length} mesures · ${read} relues dans la source primaire · ${done.length} étapes datées · ${targets.length} échéances annoncées`,
-          `${state.measures.length} measures · ${read} read in the primary source · ${done.length} dated steps · ${targets.length} announced deadlines`,
-        ),
-      ),
       h(
         "h1",
         { id: "hero-title", class: "display display--hero" },
