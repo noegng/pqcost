@@ -18,9 +18,10 @@ import {
   type QcOption,
 } from "../explorer-model";
 import { fieldLabel, limitText, showField, traceFor } from "../fields";
-import { formatBytes } from "../format";
+import { formatBytes, formatDate } from "../format";
 import { pick, tr } from "../i18n";
 import { parseJson, pointer } from "../json";
+import { latestRun, measuredField, valuesMode, withValues, type Values } from "../measured-model";
 import { badgeModel, renderBadge } from "../provenance";
 import type { Json } from "../types";
 
@@ -115,7 +116,36 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   const link = numberInput("link", 1, fromProfile);
   const disk = numberInput("disk", 1, fromProfile);
 
+  // FR-30: published values or values measured on our bench.
+  const run = latestRun();
+  const machine = run[0]?.env;
+  const valuesRadio = (v: Values, label: string) =>
+    h(
+      "label",
+      { class: "choice" },
+      h("input", { type: "radio", name: "values", value: v, ...(valuesMode() === v ? { checked: "" } : {}) }),
+      label,
+    );
   form.append(
+    h(
+      "fieldset",
+      null,
+      h("legend", null, tr("Valeurs", "Values")),
+      valuesRadio("paper", tr("Publications et hypothèses (par défaut)", "Publications and assumptions (default)")),
+      valuesRadio(
+        "measured",
+        machine === undefined
+          ? tr("Mesurées (aucune mesure chargée)", "Measured (no measurement loaded)")
+          : tr(`Mesurées sur notre banc (${machine.cpu}, ${formatDate(machine.date)})`, `Measured on our bench (${machine.cpu}, ${formatDate(machine.date)})`),
+      ),
+      h(
+        "p",
+        { class: "field__help" },
+        tr("Seuls les temps de vérification changent : les tailles restent celles des normes. Écarts entre les deux : ", "Only verification times change: sizes stay those of the standards. Gaps between the two: "),
+        h("a", { href: "#/validation" }, tr("page Validation", "Validation page")),
+        ".",
+      ),
+    ),
     h(
       "fieldset",
       null,
@@ -320,7 +350,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     let r: Json;
     try {
       c = read();
-      req = buildRequest(c, cat, EXPECTED_API_VERSION);
+      req = { ...(buildRequest(c, cat, EXPECTED_API_VERSION) as { [k: string]: Json }), ...measuredField(valuesMode()) };
       r = core.evaluate(req);
     } catch (e) {
       alert.hidden = false;
@@ -341,6 +371,12 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   }
 
   form.addEventListener("input", (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === "values") {
+      history.replaceState(null, "", withValues(t.value === "measured" ? "measured" : "paper"));
+      update();
+      return;
+    }
     if (e.target === preset) {
       const p = PRESETS.find((x) => x.id === preset.value);
       if (p !== undefined) fill(fromRequest(p.request));
