@@ -1,6 +1,6 @@
 # Plan du palier 4 : rejeu Solana
 
-> Statut : **proposé, à valider par Noé**. Répond à RQ2 (PRD §5) : quelle part des transactions Solana réelles dépasserait 1232 ou 4096 octets avec Falcon ou ML-DSA ?
+> Statut : **validé par Noé le 2026-12-07** (RPC public sans clé, 300 blocs répartis sur la dernière epoch complète). Répond à RQ2 (PRD §5) : quelle part des transactions Solana réelles dépasserait 1232 ou 4096 octets avec Falcon ou ML-DSA ?
 > Livré dans les deux branches (`main` et `ecole`), depuis la base commune (CLAUDE.md §8).
 
 ## 1. Ce qu'on livre
