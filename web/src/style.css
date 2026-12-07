@@ -351,10 +351,11 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
 ::-webkit-scrollbar-thumb { background: var(--ember); border: 2px solid var(--wine-deep); }
 ::-webkit-scrollbar-thumb:hover { background: var(--flame); }
 
-/* The whole right edge is the hover zone; the rail sits in its middle. */
+/* The right edge, below the header (its FR/EN buttons stay clickable), is
+   the hover zone; the rail sits in its middle. */
 .toc {
-  position: fixed; right: 0; top: 0; bottom: 0; z-index: 20;
-  display: flex; align-items: center; padding: 0 0.75rem 0 1.5rem;
+  position: fixed; right: 0; top: 5.5rem; bottom: 1rem; z-index: 20;
+  display: flex; align-items: center; padding: 0 0.75rem 0 0.75rem;
   font: 400 0.75rem/1rem var(--mono);
 }
 .toc ol { list-style: none; margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
