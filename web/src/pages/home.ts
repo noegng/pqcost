@@ -31,8 +31,8 @@ const RECENT_DAYS = 30;
 
 const chainName = (c: string) => CHAIN_TEXT[c] ?? c;
 
-/** Section label: mono text on a tinted block, after an asterisk. */
-const tag = (text: string) => h("p", { class: "tag" }, h("span", { "aria-hidden": "true" }, "✳"), text);
+/** Section label: mono text on a tinted block. */
+const tag = (text: string) => h("p", { class: "tag" }, text);
 
 /** Two-tone heading: the second part in the softer ink. */
 function heading(id: string, strong: string, soft: string): HTMLElement {

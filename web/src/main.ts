@@ -22,10 +22,14 @@ function markNav(r: Route): void {
   }
 }
 
+const siteName = () => tr("Vers des blockchains post-quantiques", "The road to post-quantum blockchains");
+
 /** Texts of the static shell (index.html), in the current language. */
 function shell(): void {
   const l = lang();
   document.documentElement.lang = l;
+  const name = document.querySelector(".site-header__name");
+  if (name !== null) name.textContent = siteName();
   const nav: Record<string, string> = {
     "#/": tr("État des lieux", "State of play"),
     "#chronologie": tr("Chronologie", "Timeline"),
@@ -41,7 +45,7 @@ function shell(): void {
   const footer = document.getElementById("footer-text");
   if (footer !== null)
     footer.replaceChildren(
-      tr("pqcost · modèle de coûts et état des lieux de la signature post-quantique. Sources dans ", "pqcost · cost model and state of play of post-quantum signatures. Sources in "),
+      tr("Modèle de coûts pqcost et état des lieux de la signature post-quantique. Sources dans ", "pqcost cost model and state of play of post-quantum signatures. Sources in "),
       h("code", null, "docs/sources.md"),
       tr(", décisions dans ", ", decisions in "),
       h("code", null, "docs/journal.md"),
@@ -65,8 +69,8 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
   markNav(r);
   document.title =
     r === "explorer"
-      ? tr("pqcost — explorateur du modèle", "pqcost — model explorer")
-      : tr("pqcost — où en sont les protocoles post-quantiques ?", "pqcost — where do protocols stand on post-quantum?");
+      ? `${siteName()} — ${tr("explorateur du modèle", "model explorer")}`
+      : siteName();
   if (previous !== null) window.scrollTo(0, 0);
   // Anchor targets exist only after rendering.
   const id = location.hash.slice(1);
