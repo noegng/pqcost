@@ -351,16 +351,20 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
 ::-webkit-scrollbar-thumb { background: var(--ember); border: 2px solid var(--wine-deep); }
 ::-webkit-scrollbar-thumb:hover { background: var(--flame); }
 
-/* The right edge, below the header (its FR/EN buttons stay clickable), is
-   the hover zone; the rail sits in its middle. */
+/* Hover zone: a strip on the right edge, below the header (its FR/EN
+   buttons stay clickable), as wide as twice the distance from the markers'
+   centre to the edge, so the markers sit in its middle. That distance is the
+   right padding of .toc, of the list and of an item, plus half a marker. */
 .toc {
+  --to-mark: calc(0.75rem + 0.5rem + 0.4rem + 3px);
   position: fixed; right: 0; top: 5.5rem; bottom: 1rem; z-index: 20;
-  display: flex; align-items: center; padding: 0 0.75rem 0 0.75rem;
+  width: calc(2 * var(--to-mark)); box-sizing: border-box; padding-right: 0.75rem;
+  display: flex; align-items: center; justify-content: flex-end;
   font: 400 0.75rem/1rem var(--mono);
 }
 .toc ol { list-style: none; margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
 .toc__item {
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem;
+  display: flex; align-items: center; justify-content: flex-end;
   padding: 0.3rem 0.4rem; text-decoration: none; color: var(--cream);
 }
 /* At rest, only the markers: 6px squares, readable on cream and on wine. */
@@ -370,15 +374,17 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
   transition: background 160ms var(--ease), transform 160ms var(--ease);
 }
 .toc__item[aria-current] .toc__mark { background: var(--flame); transform: scale(1.5); }
+/* Closed, the titles take no width: the list stays inside the strip. */
 .toc__label {
-  white-space: nowrap; opacity: 0; transform: translateX(0.5rem); pointer-events: none;
-  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+  white-space: nowrap; max-width: 0; overflow: hidden; margin-right: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 200ms var(--ease);
 }
 .toc ol { transition: background 200ms var(--ease); }
 /* Open on hover of the right edge or keyboard focus: the titles appear. */
 .toc ol { outline: 1px solid transparent; }
 .toc:not(.toc--rest):hover ol, .toc:focus-within ol { background: rgba(61, 1, 3, 0.94); outline-color: var(--line-dark); }
-.toc:not(.toc--rest):hover .toc__label, .toc:focus-within .toc__label { opacity: 1; transform: none; pointer-events: auto; }
+.toc:not(.toc--rest):hover .toc__label, .toc:focus-within .toc__label { max-width: 24rem; margin-right: 0.6rem; opacity: 1; pointer-events: auto; }
 .toc__item:hover .toc__label, .toc__item[aria-current] .toc__label { color: #fff; }
 .toc__item[aria-current] .toc__label { text-decoration: underline; text-decoration-color: var(--flame); text-underline-offset: 0.3em; }
 .toc__item:hover .toc__mark { background: var(--blush); }
