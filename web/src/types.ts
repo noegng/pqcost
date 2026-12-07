@@ -165,3 +165,36 @@ export interface ReplayResult {
   variants: ReplayVariant[];
   trace: Trace;
 }
+
+// ---- measurements (data/measured, pqbench) ---------------------------------
+
+/** One `data/measured/*.json`; the core reads the fields it needs. */
+export interface MeasuredRecord {
+  scheme: string;
+  parameter_set?: string;
+  env: { cpu: string; os: string; arch?: string; rustc: string; bench_commit: string; bench_profile?: string; date: string };
+  [field: string]: unknown;
+}
+
+export type Quantity = "sig_bytes" | "pk_bytes" | "verify_ns" | "verify_ratio";
+
+export interface Gap {
+  scheme: string;
+  quantity: Quantity;
+  unit: Param["unit"];
+  /** `null`: the model has no figure for it. */
+  model: Int | null;
+  trace: Trace;
+  measured: Int;
+  /** The measured value with its label, source and status (from the core). */
+  measured_param: Param;
+  measured_ci95?: [Int, Int];
+  ratio_permille?: Int;
+  deviation_permille?: Int;
+}
+
+export interface Validation {
+  env: MeasuredRecord["env"];
+  runs: Array<{ scheme: string; parameter_set?: string; library: string; source: string }>;
+  gaps: Gap[];
+}

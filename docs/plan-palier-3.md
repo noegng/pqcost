@@ -1,6 +1,6 @@
 # Plan du palier 3 : lien et calibration (mesures dans le modèle et le site)
 
-> Statut : **proposé, à valider par Noé**. Exigences FR-30 et FR-31 (PRD §9.4). Livré dans `main` et dans `ecole`, depuis la base commune (CLAUDE.md §8).
+> Statut : **validé par Noé le 2026-12-07** (publications par défaut ; ratios de Jump inchangés dans `params/`) ; **réalisé**, voir `docs/journal.md`, palier 3. Exigences FR-30 et FR-31 (PRD §9.4). Livré dans `main` et dans `ecole`, depuis la base commune (CLAUDE.md §8).
 
 ## 1. Ce qu'on livre
 

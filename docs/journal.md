@@ -530,3 +530,63 @@ Les 9 variantes produisent exactement les tailles de `params/schemes.toml` (tout
 - R10 : Ed25519 en `verify_strict`, comme Solana (vérifié dans `solana-signature` 3.4.1).
 - R11 (non traité) : la clé publique BLS de 48 o n'a pas de paramètre dans `params/consensus.toml` à comparer ; à ajouter avec le palier 3 si le modèle en a besoin.
 - Non vérifié par le `verifier` : les chiffres de Jump eux-mêmes (restent `to_verify`), et la charge de la machine pendant le run.
+
+## Palier 3 : lien et calibration (FR-30, FR-31), 2026-12-07
+
+Plan : `docs/plan-palier-3.md`, validé par Noé le 2026-12-07. Décisions : le site s'ouvre sur les valeurs des publications ; les ratios de Jump restent `paper` / `to_verify` dans `params/`, sans note ajoutée.
+
+### Livré
+
+- `pqcost-core::measured` :
+  - `MeasuredRecord` lit un JSON de `data/measured/` (temps arrondis à la nanoseconde entière) ;
+  - `ParamSet::with_measured` remplace le coût de vérification de chaque schéma mesuré par un temps absolu `measured`, dont la source est le fichier ;
+  - `validation` calcule les écarts (`Gap` : valeur du modèle et sa trace, valeur mesurée, IC95, `ratio_permille`, `deviation_permille`).
+- Règles :
+  - les tailles ne sont jamais remplacées ; une taille différente de la spec est une erreur ;
+  - les enregistrements doivent venir d'un seul run (même CPU et même commit du banc) ;
+  - un run `-dirty` reste `to_verify` ;
+  - les schémas hors du modèle (BLS, SLH-DSA-128f) sont listés, sans écart calculé.
+- API : champ facultatif `measured` de `Request`. Vide, le modèle rend exactement les résultats d'avant ; tous les tests existants passent sans changement. Nouveau point d'entrée `validation_json` (`ValidationRequest`), binding WASM `validation`.
+- Site :
+  - `measured-model.ts` embarque `data/measured/*.json`, garde le dernier run et lit le mode dans l'adresse (`?valeurs=mesurees`) ;
+  - l'explorateur gagne la bascule « Valeurs » ;
+  - nouvelle page `#/validation`, avec son lien dans l'en-tête ;
+  - les sources `data/…` des badges deviennent des liens vers le fichier sur GitHub.
+- Tests :
+  - cœur : 8 tests dans `measured`, 2 dans `api` ;
+  - smoke test WASM ;
+  - `measured-model.test.ts`, formatage des durées et des écarts ;
+  - `check-rendered.mjs` : bascule (adresse, badges `measured`, retour aux publications) et page Validation (60/60 valeurs avec badge).
+
+### Ce que montre la page Validation (run du 2026-12-07, Apple M5)
+
+- Ed25519 : 40 µs supposés (`assumption`), 39,0 µs mesurés, soit −2,6 %.
+- Falcon-512 : 0,25× publié (Jump), 0,67× mesuré. ML-DSA-44 : 0,80× publié, 2,76× mesuré.
+- Falcon-1024, ML-DSA-65 et -87, SLH-DSA-128s : aucun temps publié dans `params/`. Mesurés, ils reçoivent en mode mesuré un temps de vérification, donc une charge CPU et une frontière de saturation complètes.
+- Tailles : les 7 schémas du modèle sont identiques à la norme (FR-22).
+
+### Vérification visuelle (agent-browser)
+
+Défauts trouvés et corrigés :
+- tableaux hors de la colonne de texte ;
+- lien d'en-tête sans style ;
+- boutons radio empilés au-dessus de leur texte sur mobile ;
+- liste des bibliothèques en anglais sur la page française ;
+- tableau des tailles sur 14 lignes au lieu de 7.
+
+### `to_verify` restants
+
+Inchangés : les ratios de Jump et le temps Ed25519 supposé (40 µs) restent `to_verify`. La page Validation les met face à la mesure.
+
+### Passage du `verifier` (2026-12-07) : OK avec réserves, toutes traitées
+
+- R1 : le statut du badge mesuré était codé en dur à « vérifié » dans le TypeScript. Le cœur fournit désormais `Gap.measured_param` (provenance, statut, source, note) ; un run `-dirty` est `to_verify` sur la page aussi (test ajouté).
+- R2 : « publications » corrigé en « publications et hypothèses » (Ed25519 : 40 µs est une `assumption`), dans la page et dans la bascule.
+- R3 : une phrase sous le tableau des temps explique pourquoi l'écart de temps (2,6× pour Falcon-512) diffère de l'écart de ratio (2,67×) : le premier mêle l'hypothèse Ed25519 au ratio publié.
+- R4 : plus aucun fait codé en dur dans la page : le profil de compilation (`env.bench_profile`) et les jeux de paramètres (`parameter_set`) viennent des JSON.
+- R5 : écarts arrondis une seule fois, depuis les médianes (Falcon-512 : 2670 ‰ au lieu de 2672).
+- R6 : tests de refus ajoutés (médiane nulle ou absente, IC inversé, provenance autre que `measured`, date invalide).
+- R7 : calculs en `i128` vérifiés, conversions par `try_from` : un résultat qui ne tient pas donne `None`, jamais une valeur tronquée.
+- R8 : la note du ratio mesuré cite les deux fichiers (schéma et Ed25519).
+- R9 : écart au plan : la bascule n'est que dans l'explorateur, parce que l'accueil n'affiche aucun temps de vérification.
+- R10 : durées toujours à une décimale (39,0 µs, IC [38,9 µs ; 39,0 µs]).

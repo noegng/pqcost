@@ -59,3 +59,27 @@ export function formatDate(d: string): string {
   if (day === undefined) return `${month} ${y}`;
   return lang() === "en" ? `${month} ${Number(day)}, ${y}` : `${Number(day)} ${month} ${y}`;
 }
+
+/** A duration given in nanoseconds: µs below one millisecond, then ms, s. */
+export function formatNs(ns: Int): string {
+  const n = Number(ns);
+  // One decimal always, so that a median and its interval read alike.
+  const one = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (n < 1_000) return `${formatInt(ns)} ns`;
+  if (n < 1_000_000) return `${one.format(n / 1_000)} µs`;
+  if (n < 1_000_000_000) return `${one.format(n / 1_000_000)} ms`;
+  return `${nf(2).format(n / 1_000_000_000)} s`;
+}
+
+/** A per-mille ratio as a factor: 250 → « 0,25× ». */
+export function formatFactor(permille: Int): string {
+  return `${nf(2).format(Number(permille) / 1000)}×`;
+}
+
+/** A signed per-mille deviation: « −2,6 % », « +167 % ». */
+export function formatDeviation(permille: Int): string {
+  const n = Number(permille) / 10;
+  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  const space = tr(" ", "");
+  return `${sign}${nf(Math.abs(n) < 10 ? 1 : 0).format(Math.abs(n))}${space}%`;
+}
