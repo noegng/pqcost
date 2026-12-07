@@ -593,7 +593,11 @@ mod tests {
 
     #[test]
     fn duplicate_ids_and_bad_dates_are_refused() {
-        let broken = STATE.replacen("id = \"solana-winternitz-vault\"", "id = \"solana-v1-tx-4096\"", 1);
+        let broken = STATE.replacen(
+            "id = \"solana-winternitz-vault\"",
+            "id = \"solana-v1-tx-4096\"",
+            1,
+        );
         assert!(reason(&broken).contains("duplicate"));
         let broken = STATE.replacen("since = \"2026-09-15\"", "since = \"septembre 2026\"", 1);
         assert!(reason(&broken).contains("since"));
