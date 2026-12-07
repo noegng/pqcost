@@ -58,6 +58,21 @@ try {
   check(home.cells > 0 && home.cells === home.cellsWithBadge, `accueil : ${home.cellsWithBadge}/${home.cells} cellules chiffrées avec badge`);
   check(home.measures > 0 && home.measures === home.measuresWithClaim, `accueil : ${home.measuresWithClaim}/${home.measures} mesures avec statut`);
 
+  // Replay of real transactions (palier 4): shown whenever data/replay/ has a
+  // sample, every cell measured, and quoted in the Solana answer.
+  const replay = evalJson(`JSON.stringify({
+    samples: ${JSON.stringify(readdirSync(new URL("../../data/replay/", import.meta.url)).filter((f) => f.endsWith(".json")).length)},
+    section: document.getElementById('reel') !== null,
+    rows: document.querySelectorAll('#reel tbody tr').length,
+    measured: [...document.querySelectorAll('#reel tbody td')].filter(td => td.querySelector('.badge--measured')).length,
+    cells: document.querySelectorAll('#reel tbody td').length,
+    answer: document.querySelector('.answer a[href="#reel"]') !== null,
+  })`);
+  check(
+    replay.samples === 0 ? !replay.section : replay.section && replay.rows > 0 && replay.measured === replay.cells && replay.answer,
+    `rejeu : ${replay.samples} échantillon(s), ${replay.rows} variantes, ${replay.measured}/${replay.cells} cellules measured, cité dans la réponse : ${replay.answer}`,
+  );
+
   // Timeline: every step carries its status; a link to a measure lands on one;
   // deadlines stay below the survey line; the chain filter hides the others.
   const tl = evalJson(`JSON.stringify({

@@ -4,7 +4,7 @@
 
 import { externalLink, h } from "../dom";
 import { fieldLabel, showField, traceFor } from "../fields";
-import { formatDate } from "../format";
+import { formatBytes, formatDate, formatDecimal, formatInt } from "../format";
 import { pick, tr } from "../i18n";
 import {
   CHAIN_TEXT,
@@ -23,7 +23,8 @@ import {
 } from "../home-model";
 import { pointer } from "../json";
 import { badgeModel, CLAIM_TEXT, PROVENANCE_HELP, renderBadge, renderClaim } from "../provenance";
-import type { Measure, ProtocolState, Provenance, Showcase, TimelineEvent } from "../types";
+import { percent, replayTrace, variantLabel } from "../replay-model";
+import type { Measure, ProtocolState, Provenance, ReplayResult, Showcase, TimelineEvent } from "../types";
 
 // Order of the figures: from what is live today to what is still open.
 const SHOWCASE_ORDER = ["tx-limits", "key-transport", "account-migration", "quorum-certificate"];
@@ -167,7 +168,7 @@ function recentSection(state: ProtocolState): HTMLElement | null {
 /** The answer to "where does Solana stand?", read off the state: what is live
  * on mainnet (each with its sourced summary), what is built but not
  * activated, and the next announced deadline. Details follow in the matrix. */
-function solanaAnswer(state: ProtocolState): HTMLElement {
+function solanaAnswer(state: ProtocolState, replay: ReplayResult | null): HTMLElement {
   const solana = state.measures.filter((m) => m.chain === "solana" && !m.gap);
   const live = solana
     .filter((m) => m.level === "production" && m.surface !== "standards")
@@ -200,6 +201,7 @@ function solanaAnswer(state: ProtocolState): HTMLElement {
           tr("Implémenté, pas encore activé", "Implemented, not yet activated"),
           h("p", null, tr(`Dans les clients ou le cluster prototype d'Anza : ${built.join(", ")}.`, `In the clients or Anza's prototype cluster: ${built.join(", ")}.`)),
         )),
+    ...(replay === null ? [] : row(tr("Avec des signatures post-quantiques", "With post-quantum signatures"), replayAnswer(replay))),
     ...(next === undefined
       ? []
       : row(
@@ -209,7 +211,7 @@ function solanaAnswer(state: ProtocolState): HTMLElement {
   );
 }
 
-function solanaSection(state: ProtocolState): HTMLElement {
+function solanaSection(state: ProtocolState, replay: ReplayResult | null): HTMLElement {
   const m = matrix(state.measures, "solana");
   const table = h(
     "table",
@@ -246,7 +248,7 @@ function solanaSection(state: ProtocolState): HTMLElement {
     { id: "solana", class: "band", "aria-labelledby": "solana-title" },
     tag("Solana"),
     heading("solana-title", tr("Où en est Solana", "Where does Solana stand"), tr("face au risque quantique ?", "on the quantum threat?")),
-    solanaAnswer(state),
+    solanaAnswer(state, replay),
     h(
       "p",
       { class: "intro" },
@@ -441,13 +443,113 @@ function legend(): HTMLElement {
   );
 }
 
-export function renderHome(app: HTMLElement, state: ProtocolState): void {
+const pct = (permyriad: number) => `${formatDecimal(percent(permyriad), 1)}${tr(" %", "%")}`;
+
+function findVariant(r: ReplayResult, scheme: string, pk: "carried" | "registered") {
+  return r.variants.find((v) => v.signature.length === 1 && v.signature[0]?.scheme === scheme && v.signature[0]?.pk === pk);
+}
+
+/** One sentence for the Solana answer, read off the replay. */
+function replayAnswer(r: ReplayResult): Node {
+  const falcon = findVariant(r, "falcon-512", "registered");
+  const mldsa = findVariant(r, "ml-dsa-44", "registered");
+  const n = formatInt(r.transactions);
+  return h(
+    "p",
+    null,
+    falcon === undefined || mldsa === undefined
+      ? tr(`Rejeu de ${n} transactions réelles : voir le détail.`, `Replay of ${n} real transactions: see the detail.`)
+      : tr(
+          `Sur ${n} transactions réelles du réseau principal, avec Falcon-512 et une clé enregistrée, ${pct(falcon.all.over_legacy_permyriad)} dépasseraient 1 232 octets et devraient passer au format v1, et ${pct(falcon.all.over_v1_permyriad)} ne tiendraient dans aucun format. Avec ML-DSA-44 : ${pct(mldsa.all.over_legacy_permyriad)} et ${pct(mldsa.all.over_v1_permyriad)}. `,
+          `Out of ${n} real mainnet transactions, with Falcon-512 and a registered key, ${pct(falcon.all.over_legacy_permyriad)} would exceed 1,232 bytes and need the v1 format, and ${pct(falcon.all.over_v1_permyriad)} would fit in no format. With ML-DSA-44: ${pct(mldsa.all.over_legacy_permyriad)} and ${pct(mldsa.all.over_v1_permyriad)}. `,
+        ),
+    h("a", { href: "#reel" }, tr("Le détail du rejeu", "The replay in detail")),
+    " ",
+    renderBadge(badgeModel(replayTrace(r))),
+  );
+}
+
+/** RQ2: real transactions replayed with post-quantum signatures. */
+function replaySection(r: ReplayResult): HTMLElement {
+  const badge = () => renderBadge(badgeModel(replayTrace(r)));
+  const cols = [
+    tr("Signature de chaque signataire", "Signature of each signer"),
+    tr("Au-delà de 1 232 o", "Above 1,232 B"),
+    tr("Au-delà de 4 096 o", "Above 4,096 B"),
+    tr("Taille médiane", "Median size"),
+    tr("99e centile", "99th percentile"),
+  ] as const;
+  const rows = r.variants.map((v) =>
+    h(
+      "tr",
+      null,
+      h("th", { scope: "row" }, variantLabel(v.signature)),
+      h("td", { "data-label": cols[1] }, pct(v.all.over_legacy_permyriad), " ", badge()),
+      h("td", { "data-label": cols[2] }, pct(v.all.over_v1_permyriad), " ", badge()),
+      h("td", { "data-label": cols[3] }, formatBytes(v.quantiles_bytes[50] ?? 0), " ", badge()),
+      h("td", { "data-label": cols[4] }, formatBytes(v.quantiles_bytes[99] ?? 0), " ", badge()),
+    ),
+  );
+  const m = r.meta;
+  const share = (count: number) => `${formatDecimal((100 * count) / r.transactions, 1)}${tr(" %", "%")}`;
+  const VERSION_TEXT: Record<string, string> = { legacy: "legacy", v0: "v0", v1: "v1" };
+  const votes = r.by_category.find((c) => c.value === "vote")?.transactions ?? 0;
+  const transfers = r.by_category.find((c) => c.value === "transfer")?.transactions ?? 0;
+  return h(
+    "section",
+    { id: "reel", class: "band", "aria-labelledby": "reel-title" },
+    tag(tr("Données réelles", "Real data")),
+    heading("reel-title", tr("Avec les transactions d'aujourd'hui,", "With today's transactions,"), tr("combien ne tiendraient plus ?", "how many would no longer fit?")),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)}. On remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout.`,
+        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}. Each Ed25519 signature is replaced by a post-quantum one; the rest of the message is unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all.`,
+      ),
+    ),
+    h(
+      "div",
+      { class: "table-wrap" },
+      h(
+        "table",
+        { class: "figures replay" },
+        h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))),
+        h("tbody", null, ...rows),
+      ),
+    ),
+    h(
+      "ul",
+      { class: "replay__facts" },
+      h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${share(v.transactions)}`).join(", "), "."),
+      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), r.by_signatures.map((v) => `${v.value} ${tr("pour", "for")} ${share(v.transactions)}`).join(", "), "."),
+      h(
+        "li",
+        null,
+        votes === 0
+          ? tr("Aucune transaction de vote dans l'échantillon.", "No vote transaction in the sample.")
+          : tr(`Transactions de vote : ${share(votes)}.`, `Vote transactions: ${share(votes)}.`),
+        tr(` Transferts simples : ${share(transfers)}.`, ` Simple transfers: ${share(transfers)}.`),
+      ),
+      h(
+        "li",
+        null,
+        tr("Méthode : ", "Method: "),
+        m.sampling,
+        tr(`. RPC public en lecture seule (${m.rpc}), collecteur au commit ${m.collector_commit.slice(0, 7)}.`, `. Read-only public RPC (${m.rpc}), collector at commit ${m.collector_commit.slice(0, 7)}.`),
+      ),
+    ),
+  );
+}
+
+export function renderHome(app: HTMLElement, state: ProtocolState, replay: ReplayResult | null = null): void {
   const news = recentSection(state);
   const others = elsewhereSection(state);
   app.replaceChildren(
     hero(state),
     ...(news === null ? [] : [news]),
-    solanaSection(state),
+    solanaSection(state, replay),
+    ...(replay === null ? [] : [replaySection(replay)]),
     timelineSection(state),
     figuresSection(state),
     ...(others === null ? [] : [others]),

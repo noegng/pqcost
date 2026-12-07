@@ -101,3 +101,65 @@ export interface ProtocolState {
   events: TimelineEvent[];
   showcases: Record<string, Showcase>;
 }
+
+// ---- replay of real Solana transactions (pqcost-core::replay) -------------
+
+export type TxVersion = "legacy" | "v0" | "v1";
+export type TxCategory = "vote" | "transfer" | "other";
+
+export interface SampleMeta {
+  rpc: string;
+  epoch: number;
+  first_slot: number;
+  last_slot: number;
+  sampling: string;
+  blocks_requested: number;
+  blocks_read: number;
+  blocks_skipped: number;
+  collected: string;
+  collector_commit: string;
+  rustc: string;
+}
+
+/** Content of a data/replay/*.json file, written by solana-replay. */
+export interface ReplaySample {
+  format: number;
+  meta: SampleMeta;
+  entries: Array<{ version: TxVersion; category: TxCategory; signatures: number; message_bytes: number; count: number }>;
+}
+
+export interface SigComponent {
+  scheme: string;
+  pk?: "carried" | "registered";
+}
+
+export interface Overflow {
+  transactions: number;
+  over_legacy: number;
+  over_v1: number;
+  over_legacy_permyriad: number;
+  over_v1_permyriad: number;
+}
+
+export interface ReplayVariant {
+  signature: SigComponent[];
+  all: Overflow;
+  without_votes: Overflow;
+  /** 101 sizes: index p is the p-th percentile. */
+  quantiles_bytes: number[];
+}
+
+export interface Share<T> {
+  value: T;
+  transactions: number;
+}
+
+export interface ReplayResult {
+  meta: SampleMeta;
+  transactions: number;
+  by_category: Array<Share<TxCategory>>;
+  by_version: Array<Share<TxVersion>>;
+  by_signatures: Array<Share<number>>;
+  variants: ReplayVariant[];
+  trace: Trace;
+}
