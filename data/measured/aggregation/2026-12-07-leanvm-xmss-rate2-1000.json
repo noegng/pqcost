@@ -1,10 +1,11 @@
 {
   "altered_aggregate_rejected": true,
+  "attempts": 1,
   "construction": "leanvm-xmss",
   "distinct_signers": 1000,
   "env": {
     "arch": "aarch64",
-    "bench_commit": "836283f7e33dbe44f13bf4595b1ee6eae6ab9519",
+    "bench_commit": "f6d8750275ed7ff436877f61f4e086be4ae48e46",
     "bench_profile": "release (lto thin, codegen-units 1, target-cpu=native)",
     "cores": 10,
     "cpu": "Apple M5",
@@ -15,6 +16,7 @@
     "os": "Darwin 27.2.0",
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
+  "failed_attempts": [],
   "family": "proof",
   "library": {
     "commit": "4c68f7e51c1c7b2e2db780760c17c357a04300ca",
@@ -26,7 +28,7 @@
     "leanXMSS parameters are not final (leanVM README).",
     "Keys pruned to 16 leaf indices, as leanVM's benchmark signers: the full key is too slow to generate; signatures and verification are unchanged."
   ],
-  "peak_memory_bytes": 2399436800,
+  "peak_memory_bytes": 2398699520,
   "peak_memory_scope": "peak resident set of the whole process, signer generation included",
   "provenance": "measured",
   "scheme": "leanXMSS",
@@ -41,29 +43,29 @@
   },
   "timings_ns": {
     "aggregate": {
-      "max": 685289625,
-      "median": 679993583,
-      "min": 672893875,
+      "max": 812234208,
+      "median": 807240041,
+      "min": 750356833,
       "runs": [
-        672893875,
-        674851125,
-        685289625,
-        679993583,
-        682338250
+        750356833,
+        803735583,
+        812234208,
+        807240041,
+        808116958
       ],
       "samples": 5
     },
-    "prepare": 131276875,
+    "prepare": 122841917,
     "verify": {
-      "max": 6331959,
-      "median": 6154500,
-      "min": 5906375,
+      "max": 5522000,
+      "median": 5483083,
+      "min": 5336375,
       "runs": [
-        6265625,
-        6331959,
-        6154500,
-        5906375,
-        6086917
+        5336375,
+        5362959,
+        5506250,
+        5483083,
+        5522000
       ],
       "samples": 5
     }

@@ -1,10 +1,11 @@
 {
   "altered_aggregate_rejected": true,
+  "attempts": 1,
   "construction": "falcon-labrador",
   "distinct_signers": 32,
   "env": {
     "arch": "aarch64",
-    "bench_commit": "836283f7e33dbe44f13bf4595b1ee6eae6ab9519",
+    "bench_commit": "f6d8750275ed7ff436877f61f4e086be4ae48e46",
     "bench_profile": "release (lto thin, codegen-units 1, target-cpu=native)",
     "cores": 10,
     "cpu": "Apple M5",
@@ -15,6 +16,7 @@
     "os": "Darwin 27.2.0",
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
+  "failed_attempts": [],
   "family": "proof",
   "library": {
     "commit": "c2e8e866d9fdec5a3f46e4f4ecb0079d588b5a76",
@@ -27,7 +29,7 @@
     "Verification is not succinct: it rebuilds the Falcon relation, so it grows with n.",
     "Memory limits n: the implementation's own README reports failure at n = 512."
   ],
-  "peak_memory_bytes": 12758138880,
+  "peak_memory_bytes": 14075215872,
   "peak_memory_scope": "peak resident set of the whole process, signer generation included",
   "provenance": "measured",
   "scheme": "Falcon-512",
@@ -36,33 +38,33 @@
     "proof_encoding": "bincode, per-signature 40-byte salts included"
   },
   "sizes": {
-    "aggregate_bytes": 70600
+    "aggregate_bytes": 70548
   },
   "timings_ns": {
     "aggregate": {
-      "max": 3387655958,
-      "median": 3230127625,
-      "min": 3222231667,
+      "max": 3341639375,
+      "median": 3250621708,
+      "min": 3229732792,
       "runs": [
-        3282846041,
-        3227734792,
-        3222231667,
-        3230127625,
-        3387655958
+        3274305083,
+        3250621708,
+        3235705000,
+        3229732792,
+        3341639375
       ],
       "samples": 5
     },
-    "prepare": 121421500,
+    "prepare": 115638958,
     "verify": {
-      "max": 2689153167,
-      "median": 2547916083,
-      "min": 2529977084,
+      "max": 2623794083,
+      "median": 2561351167,
+      "min": 2535590000,
       "runs": [
-        2538896416,
-        2529977084,
-        2547916083,
-        2689153167,
-        2586984875
+        2561351167,
+        2578463125,
+        2535590000,
+        2542668542,
+        2623794083
       ],
       "samples": 5
     }
