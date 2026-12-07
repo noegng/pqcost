@@ -65,6 +65,13 @@ pub struct Measure {
     pub title_en: String,
     pub summary: String,
     pub summary_en: String,
+    /// The observed fact in plain words, for a reader new to the subject:
+    /// shown before the measure's name where the page answers "what is live".
+    /// Given in both languages or not at all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead_en: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub since: Option<String>,
     pub status: ClaimStatus,
@@ -219,6 +226,16 @@ fn check_measure(m: &Measure) -> Result<()> {
             id,
             "id, chain, title, title_en, summary and summary_en must not be empty",
         ));
+    }
+    match (&m.lead, &m.lead_en) {
+        (None, None) => {}
+        (Some(fr), Some(en)) if !blank(fr) && !blank(en) => {}
+        _ => {
+            return Err(invalid(
+                id,
+                "lead and lead_en go together and must not be empty",
+            ));
+        }
     }
     if !is_iso_date(&m.retrieved) {
         return Err(invalid(id, "`retrieved` must be a YYYY-MM-DD date"));
@@ -694,6 +711,17 @@ mod tests {
         let broken = STATE.replacen("label_en = \"Secondary press\"", "label_en = \" \"", 1);
         assert_ne!(broken, STATE);
         assert!(reason(&broken).contains("must not be empty"));
+    }
+
+    #[test]
+    fn a_lead_needs_both_languages() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert!(s.measures.iter().any(|m| m.lead.is_some()));
+        let broken = STATE.replacen("\nlead_en = \"", "\nignored_lead_en = \"", 1);
+        assert_ne!(broken, STATE);
+        assert!(load(&broken).is_err());
+        let broken = STATE.replacen("\nlead_en = \"", "\nlead_en = \" \" # \"", 1);
+        assert!(reason(&broken).contains("lead and lead_en"));
     }
 
     #[test]

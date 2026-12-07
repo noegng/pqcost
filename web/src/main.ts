@@ -16,10 +16,18 @@ type Route = "home" | "explorer";
 
 const route = (): Route => (location.hash.startsWith("#/explorateur") ? "explorer" : "home");
 
+/** The header's one page link leads to the other page: the sections of the
+ * home page are reached from the table of contents on the right. */
 function markNav(r: Route): void {
-  for (const a of document.querySelectorAll<HTMLAnchorElement>(".site-header nav a")) {
-    if (a.dataset["route"] === r) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
+  const a = document.querySelector<HTMLAnchorElement>(".nav-switch");
+  if (a === null) return;
+  const arrow = (t: string) => h("span", { "aria-hidden": "true" }, t);
+  if (r === "home") {
+    a.href = "#/explorateur";
+    a.replaceChildren(tr("Explorer le modèle", "Explore the model"), " ", arrow("→"));
+  } else {
+    a.href = "#/";
+    a.replaceChildren(arrow("←"), " ", tr("État des lieux", "State of play"));
   }
 }
 
@@ -31,16 +39,7 @@ function shell(): void {
   document.documentElement.lang = l;
   const name = document.querySelector(".site-header__name");
   if (name !== null) name.textContent = siteName();
-  const nav: Record<string, string> = {
-    "#/": tr("État des lieux", "State of play"),
-    "#chronologie": tr("Chronologie", "Timeline"),
-    "#chiffres": tr("Chiffres", "Figures"),
-    "#/explorateur": tr("Modèle", "Model"),
-  };
-  for (const a of document.querySelectorAll<HTMLAnchorElement>(".site-header nav a")) {
-    const text = nav[a.getAttribute("href") ?? ""];
-    if (text !== undefined) a.textContent = text;
-  }
+  markNav(route());
   document.querySelector(".site-header nav")?.setAttribute("aria-label", tr("Pages", "Pages"));
   for (const b of document.querySelectorAll<HTMLButtonElement>(".lang button")) b.setAttribute("aria-pressed", String(b.dataset["lang"] === l));
   const footer = document.getElementById("footer-text");

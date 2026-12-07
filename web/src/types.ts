@@ -49,6 +49,8 @@ export interface Measure {
   title_en: string;
   summary: string;
   summary_en: string;
+  lead?: string;
+  lead_en?: string;
   since?: string;
   status: ClaimStatus;
   retrieved: string;
