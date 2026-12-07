@@ -1,0 +1,69 @@
+{
+  "env": {
+    "arch": "aarch64",
+    "bench_commit": "6368f55073b42b1de0a9ed1e92a5482a9b502367",
+    "bench_profile": "bench (cargo bench: release settings, opt-level 3)",
+    "cores": 10,
+    "cpu": "Apple M5",
+    "date": "2026-12-07",
+    "dep_commit": "see library: crates.io version and checksum",
+    "export_profile": "release",
+    "os": "Darwin 27.2.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "library": {
+    "checksum": "0dd7976c8380341ee0de5d3f492465e8dd7d4f8a8d77819676346de9143313a8",
+    "name": "slh-dsa",
+    "source": "registry+https://github.com/rust-lang/crates.io-index",
+    "version": "0.2.0"
+  },
+  "method": {
+    "keys": "derived from a fixed public seed (pqbench::SEED), test keys only; keygen cycles through 64 seeds (first byte 0..63)",
+    "message_bytes": 150,
+    "peak_mem": "heap only (counting global allocator), one call per operation; stack not counted",
+    "sign": "cycles through 64 messages of message_bytes (first byte 0..63), so rejection-sampling retries are averaged",
+    "timings": "Criterion median over its samples; ci95 is Criterion's bootstrap interval of the median",
+    "verify": "decodes the public key and signature bytes, then verifies (for ML-DSA, decoding includes ExpandA and hashing the key, FIPS 204); BLS: signature subgroup check on, public key assumed validated at registration"
+  },
+  "parameter_set": "SLH-DSA-SHAKE-128f",
+  "peak_mem_bytes": 30464,
+  "peak_mem_bytes_by_op": {
+    "keygen": 32,
+    "sign": 30464,
+    "verify": 0
+  },
+  "provenance": "measured",
+  "scheme": "slh-dsa-128f",
+  "security_level": "NIST-1",
+  "sizes": {
+    "pk": 32,
+    "sig": 17088,
+    "sk": 64
+  },
+  "timings_ns": {
+    "keygen": {
+      "ci95": [
+        1139588.1594202898,
+        1141407.937478047
+      ],
+      "median": 1140695.6748991937,
+      "samples": 100
+    },
+    "sign": {
+      "ci95": [
+        26626312.5,
+        26662239.5
+      ],
+      "median": 26635510.25,
+      "samples": 100
+    },
+    "verify": {
+      "ci95": [
+        1609314.5967054265,
+        1610735.9473684211
+      ],
+      "median": 1609848.0714285714,
+      "samples": 100
+    }
+  }
+}
