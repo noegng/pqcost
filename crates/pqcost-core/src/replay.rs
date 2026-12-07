@@ -13,19 +13,11 @@ use crate::error::{Error, Result};
 use crate::math::mul;
 use crate::params::ParamSet;
 use crate::provenance::Trace;
+pub use crate::tx::TxVersion;
 use crate::tx::{SigComponent, TxInput, tx_size};
 
 /// Version of the [`ReplaySample`] file format.
 pub const SAMPLE_FORMAT: u32 = 1;
-
-/// Wire format of a transaction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TxVersion {
-    Legacy,
-    V0,
-    V1,
-}
 
 /// What a transaction does, as far as the replay needs to know.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -250,6 +242,7 @@ pub fn replay(params: &ParamSet, input: &ReplayInput) -> Result<ReplayResult> {
                     signers: e.signatures,
                     message_bytes: Some(e.message_bytes),
                     signature: signature.clone(),
+                    version: e.version,
                 },
             )?;
             trace.merge(&r.trace);
@@ -399,6 +392,31 @@ mod tests {
         let m = &r.variants[1];
         assert_eq!((m.all.over_legacy, m.all.over_v1), (5, 1));
         assert_eq!(m.quantiles_bytes[0], 2571);
+    }
+
+    #[test]
+    fn v1_transactions_have_no_count_prefix() {
+        // 2451-byte v1 transaction seen on mainnet (epoch 1107): one
+        // signature in the last 64 bytes, so a 2387-byte message.
+        let mut s = sample();
+        s.entries = vec![SampleEntry {
+            version: TxVersion::V1,
+            category: Category::Other,
+            signatures: 1,
+            message_bytes: 2387,
+            count: 1,
+        }];
+        let r = replay(
+            &params(),
+            &ReplayInput {
+                sample: s,
+                variants: vec![sig("ed25519", PkTransport::Carried)],
+            },
+        )
+        .unwrap();
+        assert_eq!(r.variants[0].quantiles_bytes[100], 2451);
+        assert_eq!(r.variants[0].all.over_legacy, 1);
+        assert_eq!(r.variants[0].all.over_v1, 0);
     }
 
     #[test]

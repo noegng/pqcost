@@ -54,6 +54,15 @@ retrieved = "2026-12-07"
 status = "verified"
 note = "Un compact-u16 tient sur 1 octet jusqu'à 127 (mêmes sources que sig_count_prefix_bytes) ; au-delà le modèle refuse le calcul plutôt que de sous-estimer."
 
+[tx.v1_sig_count_prefix_bytes]
+value = 0
+unit = "bytes"
+provenance = "spec"
+source = "https://github.com/solana-foundation/solana-improvement-documents/blob/6cc17538e26601e65beca89bbfa761e755720956/proposals/0385-transaction-v1.md#L54-L71"
+retrieved = "2026-12-07"
+status = "verified"
+note = "Format v1 (SIMD-0385) : VersionByte, LegacyHeader, …, puis « Signatures [[u8; 64]] » en dernier ; leur nombre est num_required_signatures de l'en-tête, sans préfixe compact-u16. Constaté aussi sur un bloc du réseau principal (epoch 1107) : signature aux 64 derniers octets."
+
 [tx.transfer_message_bytes]
 value = 150
 unit = "bytes"

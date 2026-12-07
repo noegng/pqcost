@@ -18,6 +18,19 @@ pub enum PkTransport {
     Registered,
 }
 
+/// Wire format of a transaction. Legacy and v0 start with a compact-u16
+/// signature count; v1 (SIMD-0385) puts the signatures last, unprefixed.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum TxVersion {
+    #[default]
+    Legacy,
+    V0,
+    V1,
+}
+
 /// One signature scheme used by each signer. Several components model a
 /// hybrid signature (e.g. Ed25519 + Falcon-512 during a migration).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +52,9 @@ pub struct TxInput {
     pub message_bytes: Option<u64>,
     /// Scheme(s) each signer signs with.
     pub signature: Vec<SigComponent>,
+    /// Wire format; it only changes the signature count prefix.
+    #[serde(default)]
+    pub version: TxVersion,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -96,17 +112,21 @@ pub fn tx_size(params: &ParamSet, input: &TxInput) -> Result<TxResult> {
             pk += u128::from(trace.using(&scheme.pk_bytes));
         }
     }
-    let prefix = trace.using(&params.solana.sig_count_prefix_bytes);
-    let max_signatures = trace.using(&params.solana.sig_count_prefix_max_signatures);
     let signatures = mul(
         "signature count",
         &[u128::from(input.signers), input.signature.len() as u128],
     )?;
-    if signatures > u128::from(max_signatures) {
-        return Err(Error::InvalidInput(format!(
-            "{signatures} signatures exceed the {max_signatures} the modelled count prefix can encode"
-        )));
-    }
+    let prefix = if input.version == TxVersion::V1 {
+        trace.using(&params.solana.v1_sig_count_prefix_bytes)
+    } else {
+        let max_signatures = trace.using(&params.solana.sig_count_prefix_max_signatures);
+        if signatures > u128::from(max_signatures) {
+            return Err(Error::InvalidInput(format!(
+                "{signatures} signatures exceed the {max_signatures} the modelled count prefix can encode"
+            )));
+        }
+        trace.using(&params.solana.sig_count_prefix_bytes)
+    };
     let message = match input.message_bytes {
         Some(m) => m,
         None => trace.using(&params.solana.transfer_message_bytes),
@@ -180,6 +200,7 @@ mod tests {
 
     fn input(signers: u64, comps: &[(&str, PkTransport)]) -> TxInput {
         TxInput {
+            version: Default::default(),
             signers,
             message_bytes: None,
             signature: comps

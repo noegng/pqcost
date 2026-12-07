@@ -29,6 +29,7 @@ fn params() -> ParamSet {
 
 fn input(scheme: &str, signers: u64, message: u64, carried: bool) -> TxInput {
     TxInput {
+        version: Default::default(),
         signers,
         message_bytes: Some(message),
         signature: vec![SigComponent {
@@ -258,7 +259,7 @@ proptest! {
         scheme in prop::sample::select(&SCHEMES[..]),
     ) {
         let p = params();
-        let i = TxInput { signers, message_bytes: Some(message), signature: vec![SigComponent { scheme: scheme.into(), pk: PkTransport::Carried }] };
+        let i = TxInput { version: Default::default(), signers, message_bytes: Some(message), signature: vec![SigComponent { scheme: scheme.into(), pk: PkTransport::Carried }] };
         if let Ok(tx) = tx_size(&p, &i) {
             let _ = bandwidth(&p, tps, &tx);
             let _ = ledger(&p, tps, days, &tx);
