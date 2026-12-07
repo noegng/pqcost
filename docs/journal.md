@@ -454,3 +454,79 @@ Verdict : **OK avec réserves, fusionnable.** Calcul, décodage (relu contre SIM
 - R5 : écart avec le plan : la section « données réelles » est sur l'accueil, pas dans l'explorateur, parce qu'elle répond à la question principale du site. `without_votes` est calculé mais non affiché (aucun vote dans l'échantillon).
 - R6 : la note du paramètre v1 cite aussi SIMD-0385 l. 186-192.
 - R7 : `collector_commit` porte le suffixe `-dirty` si `crates/` a des modifications non commitées au moment de la collecte.
+
+## Palier 2 : banc de mesures de base (`pqbench`), 2026-12-07
+
+Plan : `docs/plan-palier-2.md`, validé par Noé le 2026-12-07 (bibliothèques en Rust pur).
+
+### Livré
+
+- `crates/pqbench` : `trait Scheme` (PRD §6.1, avec un type de clé de signature associé), un module par famille (`ed25519`, `falcon`, `mldsa`, `slhdsa`, `bls`), bancs Criterion (`benches/schemes.rs` : clé, signature, vérification ; agrégation BLS pour 100 et 1000 signataires), binaire d'export (`src/main.rs`).
+- `data/measured/2026-12-07-<schéma>.json`, un par schéma (9), au format §6.2 étendu : `timings_ns` pour `keygen`, `sign`, `verify` (médiane, IC95 de Criterion, nombre d'échantillons), `sizes` (dont `sk`), `peak_mem_bytes` et son détail par opération, `library` (nom, version, source, somme de contrôle de `Cargo.lock`), `env` (CPU, cœurs, OS, architecture, rustc, profil, commit du banc), `method`, `"provenance": "measured"`.
+- Tests : aller-retour et rejet de signatures altérées, tronquées ou d'un autre message pour les 9 variantes ; FR-22 (tailles = `params/schemes.toml`) ; agrégat BLS de 100 signatures vérifié et de 96 o.
+
+### Dépendances (versions exactes, dépendances du seul banc ; `pqcost-core` et le WASM n'en dépendent pas)
+
+- `ed25519-dalek` =3.0.0 : bibliothèque de l'écosystème Solana.
+- `blst` =0.3.17 : BLS des clients Ethereum (C et assembleur).
+- `fn-dsa` =0.4.0 : Falcon en Rust pur, par T. Pornin. FIPS 206 n'est pas publié : la crate prévient que ses encodages peuvent changer.
+- `ml-dsa` =0.1.2 et `slh-dsa` =0.2.0 : RustCrypto, Rust pur.
+- `peak_alloc` =0.3.0 : allocateur qui compte le tas et son pic. Choisi pour garder `unsafe_code = "forbid"` dans tout le workspace : l'`unsafe` d'un allocateur global reste dans la dépendance (code relu : il délègue à `System` et ne fait que compter).
+- `criterion` =0.8.2 (dev) ; `anyhow` déjà épinglé.
+
+### Décisions de méthode
+
+- Clés dérivées d'une graine fixe et publique (`pqbench::SEED`) : clés de test, runs reproductibles. Pour Falcon, un générateur SHAKE256 de cette graine (`falcon::SeededRng`) fournit aussi les aléas de signature.
+- La vérification part des octets de la clé publique et de la signature (décodage compris), comme pour un validateur qui reçoit une transaction.
+- Génération de clé mesurée sur 64 graines qui tournent (Falcon rejette et recommence aussi à la génération : 4,7 ms en moyenne contre 3,9 ms sur la seule graine du premier run).
+- Signature mesurée sur 64 messages de 150 o qui tournent. Un premier run avec un message unique donnait ML-DSA-44 à 254 µs ; la signature déterministe de ML-DSA refait alors toujours le même nombre de tours de rejet, et ce message tombait sur un tirage favorable. Sur 64 messages : 530 µs. ML-DSA-87 reste un peu plus rapide à signer que ML-DSA-65, ce que prévoit FIPS 204 (nombre moyen de tours : 3,85 contre 5,1).
+- Mémoire pic : tas seulement. `fn-dsa` travaille sur la pile : ses chiffres de tas ne montrent que les tampons de sortie et ne disent rien de son empreinte réelle.
+- Ed25519 : `verify_strict`, comme `solana-signature` 3.4.1 (`lib.rs:149`, `verify_verbose`).
+- BLS : la signature reçue passe le test de sous-groupe ; les clés publiques sont supposées validées une fois, à l'enregistrement (comme Ethereum), pour la vérification simple comme pour celle de l'agrégat.
+- La vérification ML-DSA inclut le décodage de la clé, donc ExpandA et le hachage de la clé publique (FIPS 204) : une source qui part d'une clé déjà décodée mesure moins.
+- Agrégation BLS : `aggregate` vérifie l'appartenance au sous-groupe de chaque signature reçue (≈ 50 µs chacune), d'où 5 ms pour 100 ; la vérification de l'agrégat inclut l'agrégation des n clés publiques.
+- SLH-DSA-128s : 10 échantillons au lieu de 100 (une signature prend 0,56 s).
+
+### Résultats (Apple M5, macOS 27.2, rustc 1.99.1, commit 6368f55, un seul run, médianes)
+
+| Schéma (jeu de paramètres) | pk / sig (o) | clé | signature | vérification | vérif. / Ed25519 |
+|---|---|---|---|---|---|
+| Ed25519 | 32 / 64 | 14 µs | 16 µs | 39 µs | 1 |
+| Falcon-512 | 897 / 666 | 4,7 ms | 187 µs | 26 µs | 0,67 |
+| Falcon-1024 | 1793 / 1280 | 23 ms | 384 µs | 53 µs | 1,4 |
+| ML-DSA-44 | 1312 / 2420 | 141 µs | 550 µs | 108 µs | 2,8 |
+| ML-DSA-65 | 1952 / 3309 | 234 µs | 954 µs | 165 µs | 4,2 |
+| ML-DSA-87 | 2592 / 4627 | 329 µs | 827 µs | 260 µs | 6,7 |
+| SLH-DSA-SHAKE-128s | 32 / 7856 | 73 ms | 556 ms | 590 µs | 15 |
+| SLH-DSA-SHAKE-128f | 32 / 17088 | 1,1 ms | 26,6 ms | 1,6 ms | 41 |
+| BLS12-381 (min_pk) | 48 / 96 | 97 µs | 356 µs | 809 µs | 21 |
+
+Agrégation BLS : 100 signatures en 5,0 ms, vérification de l'agrégat 0,84 ms ; 1000 signatures en 50 ms, vérification 1,3 ms.
+
+### Écart avec les chiffres publiés (affiché, non corrigé)
+
+Jump Crypto donne une vérification Falcon-512 à 0,25× Ed25519 et ML-DSA-44 à 0,80×. Ici : 0,67× et 2,8×. Explications établies, sans trancher qui a raison :
+- sur ARM, `curve25519-dalek` 5.1.0 prend son backend `serial` (son SIMD n'existe que sur x86_64, `build.rs`, `is_capable_simd`) ; `fn-dsa` n'a d'AVX2 que sur x86 (sur aarch64 : flottants natifs, sans vecteurs) ; `ml-dsa` n'a pas de SIMD pour la NTT, mais son Keccak (`keccak` 0.2.2) utilise les instructions SHA3 d'ARMv8 ;
+- notre vérification part des octets (décodage compris, voir plus haut) ;
+- la source de Jump ne décrit ni matériel ni bibliothèque.
+
+Les ratios de `params/schemes.toml` restent `paper` / `to_verify` : la bascule papier / mesuré et l'affichage de cet écart sont le palier 3. Un run sous Linux x86_64 (PRD §10) dira quelle part de l'écart vient de la machine.
+
+### Tailles (FR-22)
+
+Les 9 variantes produisent exactement les tailles de `params/schemes.toml` (toutes `spec` / `verified`), plus SLH-DSA-128f (17 088 o, FIPS 205 tableau 2) qui n'est pas dans le modèle. Aucun écart.
+
+### Passage du `verifier` (2026-12-07) : OK avec réserves, toutes traitées
+
+- R1 (bloquante) : les premiers JSON portaient `1422532-dirty` (commit sans `crates/pqbench`) et mêlaient deux runs (signature remesurée seule). Code commité (6368f55), anciens JSON supprimés, banc complet relancé sur l'arbre propre, puis export : chiffres ci-dessus.
+- R2 : champ `parameter_set` dans chaque JSON (ex. `SLH-DSA-SHAKE-128s`).
+- R3 : explication ML-DSA précisée (SHA3 d'ARMv8, décodage avec ExpandA).
+- R4 : génération de clé sur 64 graines.
+- R5 : BLS, validation des clés publiques alignée entre vérification simple et agrégat (supposées validées à l'enregistrement).
+- R6 : écarts au PRD §6.1 : pas de `sizes()` (tailles lues sur les octets produits), clé depuis une graine de 32 o au lieu d'un `RngCore` (reproductibilité), `verify` sur des octets (coût de décodage compté), type de clé associé ; l'interface `Aggregator` est reportée au palier 5.
+- R7 : le test BLS vérifie que le comité a bien 100 clés.
+- R8 : `env.bench_profile` et `env.export_profile` au lieu de `profile`.
+- R9 : trois graines SLH-DSA indépendantes (SHAKE256) ; module limité aux jeux 128 bits, commenté.
+- R10 : Ed25519 en `verify_strict`, comme Solana (vérifié dans `solana-signature` 3.4.1).
+- R11 (non traité) : la clé publique BLS de 48 o n'a pas de paramètre dans `params/consensus.toml` à comparer ; à ajouter avec le palier 3 si le modèle en a besoin.
+- Non vérifié par le `verifier` : les chiffres de Jump eux-mêmes (restent `to_verify`), et la charge de la machine pendant le run.

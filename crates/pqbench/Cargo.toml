@@ -1,0 +1,31 @@
+[package]
+name = "pqbench"
+description = "Benchmarks of real signature schemes (PRD §9.3): sizes, sign/verify/keygen times, peak heap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Measured libraries: exact versions (CLAUDE.md §4), justified in docs/journal.md.
+[dependencies]
+ed25519-dalek = "=3.0.0"
+blst = "=0.3.17"
+fn-dsa = "=0.4.0"
+ml-dsa = "=0.1.2"
+slh-dsa = "=0.2.0"
+anyhow = "=1.0.105"
+peak_alloc = "=0.3.0"
+serde.workspace = true
+serde_json.workspace = true
+pqcost-core = { path = "../pqcost-core" }
+
+[dev-dependencies]
+criterion = "=0.8.2"
+
+[[bench]]
+name = "schemes"
+harness = false
+
+[lints]
+workspace = true

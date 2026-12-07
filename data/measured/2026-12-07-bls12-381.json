@@ -1,0 +1,108 @@
+{
+  "aggregation_ns": {
+    "100": {
+      "aggregate": {
+        "ci95": [
+          5028666.6,
+          5035783.3
+        ],
+        "median": 5030645.85,
+        "samples": 100
+      },
+      "verify_aggregate": {
+        "ci95": [
+          836770.0714285715,
+          839159.7246376812
+        ],
+        "median": 837363.9375,
+        "samples": 100
+      }
+    },
+    "1000": {
+      "aggregate": {
+        "ci95": [
+          50250625.0,
+          50380541.5
+        ],
+        "median": 50305687.0,
+        "samples": 100
+      },
+      "verify_aggregate": {
+        "ci95": [
+          1301581.086631016,
+          1303016.0555555555
+        ],
+        "median": 1302539.7219878105,
+        "samples": 100
+      }
+    }
+  },
+  "env": {
+    "arch": "aarch64",
+    "bench_commit": "6368f55073b42b1de0a9ed1e92a5482a9b502367",
+    "bench_profile": "bench (cargo bench: release settings, opt-level 3)",
+    "cores": 10,
+    "cpu": "Apple M5",
+    "date": "2026-12-07",
+    "dep_commit": "see library: crates.io version and checksum",
+    "export_profile": "release",
+    "os": "Darwin 27.2.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "library": {
+    "checksum": "c20659f9bbee16cbbd2f7393e40ab6309f5a98f76a2eb57a995ec508b72387fe",
+    "name": "blst",
+    "source": "registry+https://github.com/rust-lang/crates.io-index",
+    "version": "0.3.17"
+  },
+  "method": {
+    "aggregation": "n signatures of the same message: aggregate them, then FastAggregateVerify against the n public keys (key aggregation included)",
+    "keys": "derived from a fixed public seed (pqbench::SEED), test keys only; keygen cycles through 64 seeds (first byte 0..63)",
+    "message_bytes": 150,
+    "peak_mem": "heap only (counting global allocator), one call per operation; stack not counted",
+    "sign": "cycles through 64 messages of message_bytes (first byte 0..63), so rejection-sampling retries are averaged",
+    "timings": "Criterion median over its samples; ci95 is Criterion's bootstrap interval of the median",
+    "verify": "decodes the public key and signature bytes, then verifies (for ML-DSA, decoding includes ExpandA and hashing the key, FIPS 204); BLS: signature subgroup check on, public key assumed validated at registration"
+  },
+  "parameter_set": "BLS12-381 min_pk (signature in G2), proof-of-possession DST",
+  "peak_mem_bytes": 7182,
+  "peak_mem_bytes_by_op": {
+    "keygen": 48,
+    "sign": 96,
+    "verify": 7182
+  },
+  "provenance": "measured",
+  "scheme": "bls12-381",
+  "security_level": "classical-128",
+  "sizes": {
+    "pk": 48,
+    "sig": 96,
+    "sk": 32
+  },
+  "timings_ns": {
+    "keygen": {
+      "ci95": [
+        97311.99359338252,
+        97481.80665584416
+      ],
+      "median": 97389.87501518796,
+      "samples": 100
+    },
+    "sign": {
+      "ci95": [
+        354677.77777777775,
+        356658.39227642276
+      ],
+      "median": 355837.26376669924,
+      "samples": 100
+    },
+    "verify": {
+      "ci95": [
+        806733.2900088418,
+        809555.6352941176
+      ],
+      "median": 808518.9851450296,
+      "samples": 100
+    }
+  }
+}
