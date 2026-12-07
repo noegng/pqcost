@@ -52,3 +52,16 @@ test("errors come back as envelopes, not exceptions", () => {
   assert.equal(out.ok, false);
   assert.equal(out.error.kind, "request");
 });
+
+test("measured run: validation and measured evaluation", () => {
+  const dir = join(root, "data/measured");
+  const measured = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+  const v = JSON.parse(wasm.validation(JSON.stringify({ api_version: 1, measured })));
+  assert.equal(v.ok, true, JSON.stringify(v.error));
+  assert.ok(v.result.gaps.length > 0);
+  const s = JSON.parse(readFileSync(join(root, "crates/pqcost-core/tests/scenarios", readdirSync(join(root, "crates/pqcost-core/tests/scenarios")).sort()[0]), "utf8"));
+  const out = JSON.parse(wasm.evaluate(JSON.stringify({ ...s.request, measured })));
+  assert.equal(out.ok, true, JSON.stringify(out.error));
+});

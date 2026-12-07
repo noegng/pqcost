@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatBytes, formatDuration, formatInt, formatDate } from "./format";
+import { formatBytes, formatDate, formatDeviation, formatDuration, formatFactor, formatInt, formatNs } from "./format";
 import { setLang } from "./i18n";
 
 // Intl uses a narrow no-break space as the French group separator.
@@ -42,4 +42,19 @@ test("English: grouping, byte units, days and dates follow the language", () => 
   } finally {
     setLang("fr");
   }
+});
+
+test("durations, factors and deviations", () => {
+  setLang("fr");
+  expect(formatNs(950)).toBe("950 ns");
+  expect(formatNs(38_963)).toBe("39,0 µs");
+  expect(formatNs(26_010)).toBe("26,0 µs");
+  expect(formatNs(555_815_300)).toBe("555,8 ms");
+  expect(formatFactor(250)).toBe("0,25×");
+  expect(formatFactor(2672)).toBe("2,67×");
+  expect(formatDeviation(-26)).toBe("−2,6 %");
+  expect(formatDeviation(1672)).toBe("+167 %");
+  setLang("en");
+  expect(formatNs(38_963)).toBe("39.0 µs");
+  expect(formatDeviation(-26)).toBe("−2.6%");
 });

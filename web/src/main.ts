@@ -1,5 +1,6 @@
 // Entry point: loads the model once, then routes between the two pages.
 //   #/ (default) → "Où en sont les protocoles"   #/explorateur → explorer
+//   #/validation → model against measurements (FR-31)
 // In-page anchors (#solana, #fig-…) stay on the home page.
 
 import "@fontsource-variable/newsreader";
@@ -10,16 +11,25 @@ import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
 import { lang, setLang, tr, type Lang } from "./i18n";
 import { renderHome } from "./pages/home";
+import { runValidation } from "./measured-model";
 import { runReplay } from "./replay-model";
 import { mountToc, unmountToc } from "./toc";
 
-type Route = "home" | "explorer";
+type Route = "home" | "explorer" | "validation";
 
-const route = (): Route => (location.hash.startsWith("#/explorateur") ? "explorer" : "home");
+const route = (): Route =>
+  location.hash.startsWith("#/explorateur") ? "explorer" : location.hash.startsWith("#/validation") ? "validation" : "home";
 
-/** The header's one page link leads to the other page: the sections of the
- * home page are reached from the table of contents on the right. */
+/** The header's first link leads from the home page to the explorer and back
+ * (the home page's sections are in the table of contents on the right); the
+ * second leads to the validation page. */
 function markNav(r: Route): void {
+  const v = document.querySelector<HTMLAnchorElement>(".nav-validation");
+  if (v !== null) {
+    v.textContent = tr("Validation", "Validation");
+    if (r === "validation") v.setAttribute("aria-current", "page");
+    else v.removeAttribute("aria-current");
+  }
   const a = document.querySelector<HTMLAnchorElement>(".nav-switch");
   if (a === null) return;
   const arrow = (t: string) => h("span", { "aria-hidden": "true" }, t);
@@ -68,6 +78,12 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
   if (r === "explorer") {
     unmountToc();
     (await import("./pages/explorer")).renderExplorer(app, core);
+  } else if (r === "validation") {
+    unmountToc();
+    const labels = Object.fromEntries(
+      Object.values((core.catalog() as unknown as { schemes: Record<string, { id: string; label: string }> }).schemes).map((s) => [s.id, s.label]),
+    );
+    (await import("./pages/validation")).renderValidation(app, runValidation(core), labels);
   } else {
     renderHome(app, core.state(), runReplay(core));
     mountToc(app);
@@ -76,7 +92,9 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
   document.title =
     r === "explorer"
       ? `${siteName()} — ${tr("explorateur du modèle", "model explorer")}`
-      : siteName();
+      : r === "validation"
+        ? `${siteName()} — ${tr("validation du modèle", "model validation")}`
+        : siteName();
   if (previous !== null) window.scrollTo(0, 0);
   // Anchor targets exist only after rendering.
   const id = location.hash.slice(1);

@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
+use crate::measured::{MeasuredRecord, Validation, validation};
 use crate::migration::{MigrationInput, MigrationResult, migration};
 use crate::params::ParamSet;
 use crate::qc::{QcResult, QcSpec, qc_size};
@@ -30,6 +31,11 @@ pub struct Request {
     pub validators: u64,
     pub qc: QcSpec,
     pub hardware: HardwareSpec,
+    /// FR-30: one run of `data/measured/`. Empty (the default): the values
+    /// of `params/` (publications, specifications, assumptions); given:
+    /// measured verification times replace them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measured: Vec<MeasuredRecord>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -45,6 +51,13 @@ pub struct Evaluation {
 /// Runs the whole model on one scenario.
 pub fn evaluate(params: &ParamSet, req: &Request) -> Result<Evaluation> {
     check_version(req.api_version)?;
+    let measured;
+    let params = if req.measured.is_empty() {
+        params
+    } else {
+        measured = params.with_measured(&req.measured)?;
+        &measured
+    };
     let tx = tx_size(params, &req.tx)?;
     let hardware = resolve_hardware(params, &req.hardware)?;
     Ok(Evaluation {
@@ -167,6 +180,28 @@ fn respond<T: Serialize>(outcome: Result<T>) -> String {
     })
 }
 
+/// Request of [`validation_json`] (FR-31): one run of `data/measured/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValidationRequest {
+    pub api_version: u32,
+    pub measured: Vec<MeasuredRecord>,
+}
+
+pub fn evaluate_validation(params: &ParamSet, req: &ValidationRequest) -> Result<Validation> {
+    check_version(req.api_version)?;
+    validation(params, &req.measured)
+}
+
+/// FR-31: gaps between model and measurement; same envelope as [`evaluate_json`].
+pub fn validation_json(request: &str) -> String {
+    respond(embedded().and_then(|params| {
+        let req: ValidationRequest =
+            serde_json::from_str(request).map_err(|e| Error::Request(e.to_string()))?;
+        evaluate_validation(params, &req)
+    }))
+}
+
 /// Evaluates a JSON [`Request`] against the embedded parameters and returns a
 /// JSON envelope: `{"api_version", "ok", "result" | "error"}`. Never panics.
 pub fn evaluate_json(request: &str) -> String {
@@ -241,6 +276,50 @@ mod tests {
         assert_eq!(r["saturation"]["disk"]["status"], "limit");
         assert_eq!(r["tx"]["trace"]["weakest"], "spec");
         assert!(r["tx"]["trace"]["params"][0]["source"].is_string());
+    }
+
+    /// FR-30: the real run of palier 2, as the dashboard sends it.
+    fn measured_run() -> Value {
+        Value::Array(
+            [
+                include_str!("../../../data/measured/2026-12-07-ed25519.json"),
+                include_str!("../../../data/measured/2026-12-07-falcon-512.json"),
+            ]
+            .iter()
+            .map(|s| serde_json::from_str(s).unwrap())
+            .collect(),
+        )
+    }
+
+    #[test]
+    fn measured_values_change_only_the_verification_time() {
+        let paper = call(&request());
+        let mut req = request();
+        req["measured"] = measured_run();
+        let measured = call(&req);
+        assert_eq!(measured["ok"], true, "{measured}");
+        let (p, m) = (&paper["result"], &measured["result"]);
+        assert_eq!(p["cpu"]["verify_ns_per_tx"], 10_000); // 40 µs × 0.25, published
+        assert_eq!(m["cpu"]["verify_ns_per_tx"], 26_010); // measured on the bench
+        assert_eq!(m["cpu"]["trace"]["weakest"], "measured");
+        assert_eq!(p["tx"], m["tx"]);
+        assert_eq!(p["qc"], m["qc"]);
+        assert_eq!(p["bandwidth"], m["bandwidth"]);
+    }
+
+    #[test]
+    fn validation_round_trip() {
+        let req = json!({"api_version": 1, "measured": measured_run()});
+        let out: Value = serde_json::from_str(&validation_json(&req.to_string())).unwrap();
+        assert_eq!(out["ok"], true, "{out}");
+        let gaps = out["result"]["gaps"].as_array().unwrap();
+        assert!(
+            gaps.iter()
+                .any(|g| g["quantity"] == "verify_ratio" && g["model"] == 250)
+        );
+        let empty: Value =
+            serde_json::from_str(&validation_json(r#"{"api_version":1,"measured":[]}"#)).unwrap();
+        assert_eq!(empty["error"]["kind"], "invalid_input");
     }
 
     #[test]

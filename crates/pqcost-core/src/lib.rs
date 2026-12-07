@@ -9,6 +9,7 @@
 pub mod api;
 pub mod error;
 mod math;
+pub mod measured;
 pub mod migration;
 pub mod params;
 pub mod provenance;
@@ -20,8 +21,9 @@ pub mod throughput;
 pub mod tx;
 
 pub use api::{
-    API_VERSION, Evaluation, MigrationRequest, ReplayRequest, Request, catalog_json, evaluate,
-    evaluate_json, evaluate_migration, evaluate_replay, migration_json, replay_json, state_json,
+    API_VERSION, Evaluation, MigrationRequest, ReplayRequest, Request, ValidationRequest,
+    catalog_json, evaluate, evaluate_json, evaluate_migration, evaluate_replay, migration_json,
+    replay_json, state_json, validation_json,
 };
 pub use error::{Error, Result};
 pub use params::ParamSet;

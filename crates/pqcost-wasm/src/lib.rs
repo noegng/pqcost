@@ -30,6 +30,12 @@ pub fn replay(request: &str) -> String {
     pqcost_core::replay_json(request)
 }
 
+/// Gaps between model and measurement (FR-31).
+#[wasm_bindgen]
+pub fn validation(request: &str) -> String {
+    pqcost_core::validation_json(request)
+}
+
 /// All parameters with their provenance.
 #[wasm_bindgen]
 pub fn catalog() -> String {
@@ -54,5 +60,6 @@ mod tests {
         assert!(evaluate("{}").contains("\"ok\":false"));
         assert!(migration("{}").contains("\"ok\":false"));
         assert!(replay("{}").contains("\"ok\":false"));
+        assert!(validation("{}").contains("\"ok\":false"));
     }
 }

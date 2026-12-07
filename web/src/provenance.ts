@@ -3,6 +3,7 @@
 
 import { formatBytes, formatInt } from "./format";
 import { dict, pick, tr } from "./i18n";
+import { repoFile } from "./measured-model";
 import type { ClaimStatus, Param, Provenance, SourceRef, Trace } from "./types";
 
 export const PROVENANCE_HELP: Readonly<Record<Provenance, string>> = dict({
@@ -53,7 +54,8 @@ function toSource(p: Param): BadgeSource {
     provenance: p.provenance,
     toVerify: p.status === "to_verify",
     retrieved: p.retrieved,
-    ...(p.source === undefined ? {} : { url: p.source }),
+    // Measured values cite a file of the repository, not a URL.
+    ...(p.source === undefined ? {} : { url: p.source.startsWith("data/") ? repoFile(p.source) : p.source }),
     ...(p.note === undefined ? {} : { note: p.note }),
   };
 }

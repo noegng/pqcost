@@ -8,7 +8,9 @@
 //  1. FR-14 on the rendered explorer: for each of the 5 reference scenarios
 //     (presets), every integer expected by the core's test appears on the page.
 //  2. Every figure cell of the home page and every chart carries a badge.
-//  3. No page error, no console error or warning, no host other than the local server.
+//  3. FR-30: the explorer's values switch; FR-31: every value of the
+//     validation page carries a badge.
+//  4. No page error, no console error or warning, no host other than the local server.
 //  FR-14 compares exact numbers (not substrings), the fits verdicts and the
 //  worded values (limiting factor, size basis).
 
@@ -162,6 +164,35 @@ try {
   }
   check(files.length === 5 && missing === 0, `FR-14 page rendue : ${expected - missing}/${expected} attendus trouvés à l'identique (${files.length} scénarios)`);
   check(chartsOk === files.length, `explorateur : 5 graphiques badgés pour ${chartsOk}/${files.length} préréglages`);
+
+  // ---- FR-30: values switch of the explorer ----
+  ab("open", `${URL_}?valeurs=mesurees#/explorateur`);
+  wait(1500);
+  const meas = evalJson(`JSON.stringify({
+    checked: document.querySelector('input[name=values]:checked')?.value,
+    measuredBadges: document.querySelectorAll('.results .badge--measured').length,
+  })`);
+  check(meas.checked === "measured" && meas.measuredBadges > 0, `bascule : mode mesuré depuis l'adresse, ${meas.measuredBadges} badge(s) measured`);
+  evalJs(`(() => { const r = document.querySelector('input[name=values][value=paper]'); r.checked = true; r.dispatchEvent(new Event('input', { bubbles: true })); return "ok"; })()`);
+  wait(800);
+  const paperMode = evalJson(`JSON.stringify({ search: location.search, measuredBadges: document.querySelectorAll('.results .badge--measured').length })`);
+  check(paperMode.search === "" && paperMode.measuredBadges === 0, `bascule : retour aux publications (adresse « ${paperMode.search} », ${paperMode.measuredBadges} badge measured)`);
+
+  // ---- FR-31: validation page ----
+  ab("open", `${URL_}#/validation`);
+  wait(1200);
+  const val = evalJson(`JSON.stringify({
+    tables: document.querySelectorAll('table.validation').length,
+    rows: document.querySelectorAll('table.validation tbody tr').length,
+    valueCells: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).length,
+    valueCellsOk: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).filter(td => td.querySelector('.badge') || /aucune valeur publiée|signature|clé publique/.test(td.textContent)).length,
+    current: document.querySelector('.nav-validation')?.getAttribute('aria-current'),
+  })`);
+  check(val.tables === 3 && val.rows > 0, `validation : ${val.tables} tableaux, ${val.rows} lignes`);
+  check(val.valueCells === val.valueCellsOk, `validation : ${val.valueCellsOk}/${val.valueCells} valeurs avec badge (ou sans valeur publiée)`);
+  check(val.current === "page", "validation : lien de l'en-tête marqué comme page courante");
+  ab("open", `${URL_}#/explorateur`);
+  wait(1500);
 
   // ---- English version: same badges, English texts, choice kept on reload ----
   evalJs(`document.querySelector('.lang button[data-lang=en]').click(); "ok"`);
