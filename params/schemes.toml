@@ -65,9 +65,9 @@ value = 250
 unit = "permille"
 provenance = "paper"
 source = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana"
-retrieved = "2026-11-13"
+retrieved = "2026-12-07"
 status = "to_verify"
-note = "Colonne « Verify time ratio » : 0,25× Ed25519. Valeur relue dans la source, mais méthode de mesure non décrite : reste to_verify jusqu'à la mesure du palier 2."
+note = "Colonne « Verify time ratio » : 0,25× Ed25519, relue de nouveau le 2026-12-07. La source ne décrit ni matériel, ni bibliothèque, ni protocole de mesure : reste to_verify jusqu'à la mesure du palier 2."
 
 [falcon-1024]
 label = "Falcon-1024 (FN-DSA-1024)"
@@ -121,9 +121,9 @@ value = 800
 unit = "permille"
 provenance = "paper"
 source = "https://jumpcrypto.com/resources/quantum-migration-paths-for-solana"
-retrieved = "2026-11-13"
+retrieved = "2026-12-07"
 status = "to_verify"
-note = "Colonne « Verify time ratio » : 0,80× Ed25519. Valeur relue dans la source, mais méthode de mesure non décrite : reste to_verify jusqu'à la mesure du palier 2."
+note = "Colonne « Verify time ratio » : 0,80× Ed25519, relue de nouveau le 2026-12-07. La source ne décrit ni matériel, ni bibliothèque, ni protocole de mesure : reste to_verify jusqu'à la mesure du palier 2."
 
 [ml-dsa-65]
 label = "ML-DSA-65"

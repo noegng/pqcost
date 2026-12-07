@@ -392,3 +392,11 @@ Décisions de Noé :
 - Licence MIT confirmée (fichier `LICENSE`) ; PRD §8 et §14 alignés. Le nom public du site (« Vers des blockchains post-quantiques ») est aussi reporté dans le §14.
 - Image du hero : pas d'attribution nominative à ajouter ; l'auteur l'a partagée en autorisant l'usage libre (voir l'entrée « Publication sur GitHub Pages »).
 - CLAUDE.md §1 : l'interface a une version anglaise ; tout texte affiché a son équivalent anglais.
+
+## 2026-12-07 — Vérification des paramètres `to_verify` (en cours)
+
+Relecture des sources primaires par le `verifier` (paramètres Solana et ratios de vérification) :
+- `solana.tx.sig_count_prefix_bytes` (1), `sig_count_prefix_max_signatures` (127), `transfer_message_bytes` (150) : confirmés (source MDX de solana.com, short-vec d'anza-xyz/solana-sdk, décompte legacy détaillé), passés en `verified`.
+- Preuve de migration d'Anza : 400 kB et 55 ms confirmés (billet), passés en `verified` ; la PR anza-xyz/cryptography#10 publie aussi `verification_time_ms: 13`, ajouté comme `verify_ns` (13 ms, `paper`). Le coût CPU de la migration est maintenant connu (1 M comptes : 13 000 s de cœur). Valeur exacte de la PR (400 848 o) non retenue : on garde la valeur arrondie du billet.
+- Ratios Jump (Falcon 0,25×, ML-DSA-44 0,80×) : valeurs relues, méthode de mesure non décrite ; restent `to_verify` jusqu'au palier 2.
+- Restent à relire : les 7 paramètres de `consensus.toml` et les 4 affirmations `to_verify` de l'état des lieux (vérifications lancées, résultats non encore appliqués).
