@@ -425,7 +425,7 @@ Plan validé par Noé (`docs/plan-palier-4.md`) : RPC public sans clé, 300 bloc
 - Décodeur maison des formats legacy, v0 et v1, testé sur trois transactions réelles de l'epoch 1107 dont les valeurs ont été relues indépendamment (`encoding: json`). Pas de SDK Solana.
 - Lecture seule : `getEpochSchedule`, `getEpochInfo`, `getBlock` ; une requête toutes les 3 s, pauses doublées sur HTTP 429.
 - Dépendances ajoutées, épinglées, binaire seulement (jamais dans `pqcost-core` ni le WASM) :
-  - `ureq =3.6.0` : client HTTP bloquant, léger, TLS en Rust ; suffit pour des appels séquentiels lents.
+  - `ureq =3.6.0` : client HTTP bloquant ; son TLS (`rustls`) s'appuie sur `aws-lc-rs`, donc du code C, limité au binaire ; suffit pour des appels séquentiels lents.
   - `base64 =0.23.1` : décodage des transactions renvoyées par `getBlock`.
   - `anyhow =1.0.105` : erreurs du binaire (CLAUDE.md §4).
 
@@ -444,3 +444,13 @@ Plan validé par Noé (`docs/plan-palier-4.md`) : RPC public sans clé, 300 bloc
   - ML-DSA-44, clé portée : 100 % / 76,3 %.
 - Lecture : avec Falcon-512 et un registre de clés (la piste d'Anza), presque toutes les transactions actuelles tiendraient dans le format v1 de 4096 o, mais plus des deux tiers ne tiendraient plus en 1232 o. ML-DSA-44 exclurait près d'une transaction sur cinq même avec un registre.
 - Affichage : section « Données réelles » de l'accueil (tableau par variante, badge `measured`) et phrase dans la réponse Solana.
+
+### Passage du `verifier` (2026-12-07)
+Verdict : **OK avec réserves, fusionnable.** Calcul, décodage (relu contre SIMD-0385), données et commandes confirmés ; les chiffres de RQ2 recalculés indépendamment en Python concordent au dixième ; un bloc relu sur le RPC (slot 478 224 720 : 354 transactions, aucun vote) concorde. Réserves traitées :
+- R1 : le format v1 n'a pas de tables d'adresses (SIMD-0385 l. 194-195). Une transaction v0 (27 % de l'échantillon) passée en v1 devrait écrire ses adresses en entier : les parts au-delà de 4096 o sont des **minimums**. Dit dans l'interface et ici. Le nombre d'adresses prises dans des tables n'est pas collecté : à ajouter au collecteur si l'on veut chiffrer cet effet.
+- R2 : les parts de la répartition (formats, signatures, catégories) viennent désormais du cœur (`permyriad` de chaque `Share`) ; seule la somme d'affichage de la longue traîne reste en TypeScript. Chaque ligne chiffrée de la liste porte son badge `measured`, et `check-rendered` la contrôle. L'étiquette `measured` de l'échantillon est encore ajoutée côté TypeScript (`replayTrace`) : le cœur ne la porte pas dans sa trace.
+- R3 : `blocks_skipped` compte les slots essayés sans bloc (sautés, ou indisponibles au RPC), pas des intervalles : commentaire corrigé.
+- R4 : `ureq` tire `aws-lc-rs` (code C) pour TLS, limité au binaire : phrase corrigée ci-dessus.
+- R5 : écart avec le plan : la section « données réelles » est sur l'accueil, pas dans l'explorateur, parce qu'elle répond à la question principale du site. `without_votes` est calculé mais non affiché (aucun vote dans l'échantillon).
+- R6 : la note du paramètre v1 cite aussi SIMD-0385 l. 186-192.
+- R7 : `collector_commit` porte le suffixe `-dirty` si `crates/` a des modifications non commitées au moment de la collecte.

@@ -64,8 +64,12 @@ try {
     samples: ${JSON.stringify(readdirSync(new URL("../../data/replay/", import.meta.url)).filter((f) => f.endsWith(".json")).length)},
     section: document.getElementById('reel') !== null,
     rows: document.querySelectorAll('#reel tbody tr').length,
-    measured: [...document.querySelectorAll('#reel tbody td')].filter(td => td.querySelector('.badge--measured')).length,
-    cells: document.querySelectorAll('#reel tbody td').length,
+    // Every figure of the section: the table cells, and the lines of the
+    // list that carry a share (the method line has none).
+    ...(() => {
+      const figures = [...document.querySelectorAll('#reel tbody td'), ...[...document.querySelectorAll('.replay__facts li')].filter(e => /\\d ?%/.test(e.textContent))];
+      return { cells: figures.length, measured: figures.filter(e => e.querySelector('.badge--measured')).length };
+    })(),
     answer: document.querySelector('.answer a[href="#reel"]') !== null,
   })`);
   check(

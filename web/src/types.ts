@@ -152,6 +152,8 @@ export interface ReplayVariant {
 export interface Share<T> {
   value: T;
   transactions: number;
+  /** Share of the sample in 1/10000, from the core. */
+  permyriad: number;
 }
 
 export interface ReplayResult {

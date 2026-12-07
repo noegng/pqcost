@@ -277,7 +277,16 @@ fn main() -> Result<()> {
             blocks_read: read,
             blocks_skipped: skipped,
             collected: collected.clone(),
-            collector_commit: command_line("git", &["rev-parse", "HEAD"]),
+            collector_commit: {
+                let head = command_line("git", &["rev-parse", "HEAD"]);
+                // A modified working tree is flagged: the commit alone would not
+                // describe the collector that ran.
+                if command_line("git", &["status", "--porcelain", "--", "crates"]).is_empty() {
+                    head
+                } else {
+                    format!("{head}-dirty")
+                }
+            },
             rustc: command_line("rustc", &["--version"]),
         },
         entries: hist

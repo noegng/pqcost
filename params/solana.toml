@@ -61,7 +61,7 @@ provenance = "spec"
 source = "https://github.com/solana-foundation/solana-improvement-documents/blob/6cc17538e26601e65beca89bbfa761e755720956/proposals/0385-transaction-v1.md#L54-L71"
 retrieved = "2026-12-07"
 status = "verified"
-note = "Format v1 (SIMD-0385) : VersionByte, LegacyHeader, …, puis « Signatures [[u8; 64]] » en dernier ; leur nombre est num_required_signatures de l'en-tête, sans préfixe compact-u16. Constaté aussi sur un bloc du réseau principal (epoch 1107) : signature aux 64 derniers octets."
+note = "Format v1 (SIMD-0385) : VersionByte, LegacyHeader, …, puis « Signatures [[u8; 64]] » en dernier (l. 54-71) ; leur nombre est num_required_signatures de l'en-tête, sans préfixe compact-u16 (l. 186-192 : « Signatures is an array with num_required_signatures elements »). Constaté aussi sur un bloc du réseau principal (epoch 1107) : signature aux 64 derniers octets."
 
 [tx.transfer_message_bytes]
 value = 150

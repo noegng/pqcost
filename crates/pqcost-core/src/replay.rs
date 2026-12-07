@@ -43,7 +43,8 @@ pub struct SampleMeta {
     pub sampling: String,
     pub blocks_requested: u64,
     pub blocks_read: u64,
-    /// Slots of the sample with no block (skipped by the leader).
+    /// Slots tried that returned no block: skipped by their leader, or not
+    /// available from the RPC. Several can belong to one sampled interval.
     pub blocks_skipped: u64,
     /// Collection date, `YYYY-MM-DD`.
     pub collected: String,
@@ -108,6 +109,8 @@ pub struct VariantResult {
 pub struct Share<T> {
     pub value: T,
     pub transactions: u64,
+    /// Share of the sample, in units of 1/10000, rounded to the nearest.
+    pub permyriad: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -155,16 +158,20 @@ fn shares<T: Ord + Copy>(
     key: impl Fn(&SampleEntry) -> T,
 ) -> Result<Vec<Share<T>>> {
     let mut out: std::collections::BTreeMap<T, u64> = std::collections::BTreeMap::new();
+    let mut total = 0;
     for e in entries {
         add(out.entry(key(e)).or_default(), e.count)?;
+        add(&mut total, e.count)?;
     }
-    Ok(out
-        .into_iter()
-        .map(|(value, transactions)| Share {
-            value,
-            transactions,
+    out.into_iter()
+        .map(|(value, transactions)| {
+            Ok(Share {
+                value,
+                transactions,
+                permyriad: permyriad(transactions, total)?,
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// Nearest-rank quantiles at every percent of a weighted list of sizes.
@@ -435,6 +442,8 @@ mod tests {
                 (Category::Other, 1)
             ]
         );
+        let shares: Vec<_> = r.by_category.iter().map(|s| s.permyriad).collect();
+        assert_eq!(shares, vec![2_000, 6_000, 2_000]);
         let sigs: Vec<_> = r
             .by_signatures
             .iter()

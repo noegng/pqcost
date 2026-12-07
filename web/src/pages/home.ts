@@ -471,16 +471,17 @@ function replayAnswer(r: ReplayResult): Node {
 
 /** Signature counts: the common ones one by one, the long tail (each under
  * 1 % of the sample) as a single range. */
-function signatureShares(r: ReplayResult, share: (count: number) => string): string {
-  const common = r.by_signatures.filter((v) => 100 * v.transactions >= r.transactions);
-  const tail = r.by_signatures.filter((v) => 100 * v.transactions < r.transactions);
-  const parts = common.map((v) => `${v.value} ${tr("pour", "for")} ${share(v.transactions)}`);
+function signatureShares(r: ReplayResult): string {
+  const common = r.by_signatures.filter((v) => v.permyriad >= 100);
+  const tail = r.by_signatures.filter((v) => v.permyriad < 100);
+  const parts = common.map((v) => `${v.value} ${tr("pour", "for")} ${pct(v.permyriad)}`);
   const first = tail[0];
   const last = tail[tail.length - 1];
   if (first !== undefined && last !== undefined) {
-    const count = tail.reduce((n, v) => n + v.transactions, 0);
+    // Sum of the core's rounded shares: display only, within 0.1 point.
+    const rest = tail.reduce((n, v) => n + v.permyriad, 0);
     const range = first === last ? `${first.value}` : tr(`de ${first.value} à ${last.value}`, `${first.value} to ${last.value}`);
-    parts.push(`${range} ${tr("pour", "for")} ${share(count)}`);
+    parts.push(`${range} ${tr("pour", "for")} ${pct(rest)}`);
   }
   return parts.join(", ");
 }
@@ -507,10 +508,9 @@ function replaySection(r: ReplayResult): HTMLElement {
     ),
   );
   const m = r.meta;
-  const share = (count: number) => `${formatDecimal((100 * count) / r.transactions, 1)}${tr(" %", "%")}`;
   const VERSION_TEXT: Record<string, string> = { legacy: "legacy", v0: "v0", v1: "v1" };
-  const votes = r.by_category.find((c) => c.value === "vote")?.transactions ?? 0;
-  const transfers = r.by_category.find((c) => c.value === "transfer")?.transactions ?? 0;
+  const votes = r.by_category.find((c) => c.value === "vote");
+  const transfers = r.by_category.find((c) => c.value === "transfer")?.permyriad ?? 0;
   return h(
     "section",
     { id: "reel", class: "band", "aria-labelledby": "reel-title" },
@@ -520,8 +520,8 @@ function replaySection(r: ReplayResult): HTMLElement {
       "p",
       { class: "intro" },
       tr(
-        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)}. On remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout.`,
-        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}. Each Ed25519 signature is replaced by a post-quantum one; the rest of the message is unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all.`,
+        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)}. On remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout. Le format v1 n'a pas de tables d'adresses : une transaction v0 qui y passerait devrait écrire ses adresses en entier. Les parts au-delà de 4 096 octets sont donc des minimums.`,
+        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}. Each Ed25519 signature is replaced by a post-quantum one; the rest of the message is unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all. The v1 format has no address lookup tables: a v0 transaction moving to it would have to write its addresses in full. The shares above 4,096 bytes are therefore lower bounds.`,
       ),
     ),
     h(
@@ -537,15 +537,16 @@ function replaySection(r: ReplayResult): HTMLElement {
     h(
       "ul",
       { class: "replay__facts" },
-      h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${share(v.transactions)}`).join(", "), "."),
-      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), signatureShares(r, share), "."),
+      h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${pct(v.permyriad)}`).join(", "), ". ", badge()),
+      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), signatureShares(r), ". ", badge()),
       h(
         "li",
         null,
-        votes === 0
+        votes === undefined
           ? tr("Aucune transaction de vote dans l'échantillon.", "No vote transaction in the sample.")
-          : tr(`Transactions de vote : ${share(votes)}.`, `Vote transactions: ${share(votes)}.`),
-        tr(` Transferts simples : ${share(transfers)}.`, ` Simple transfers: ${share(transfers)}.`),
+          : tr(`Transactions de vote : ${pct(votes.permyriad)}.`, `Vote transactions: ${pct(votes.permyriad)}.`),
+        tr(` Transferts simples : ${pct(transfers)}. `, ` Simple transfers: ${pct(transfers)}. `),
+        badge(),
       ),
       h(
         "li",
