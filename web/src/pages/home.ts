@@ -103,6 +103,7 @@ function hero(state: ProtocolState): HTMLElement {
 }
 
 const title = (x: { title: string; title_en: string }) => pick(x.title, x.title_en);
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const surveyOf = (state: ProtocolState) => `${tr("Relevé du", "Survey of")} ${formatDate(state.meta.retrieved)}`;
 
 /** A month-precision deadline means "by the end of that month". */
@@ -165,24 +166,48 @@ function recentSection(state: ProtocolState): HTMLElement | null {
   );
 }
 
-/** Summary of the Solana row, read off the state rather than written by hand. */
-function solanaIntro(state: ProtocolState): string {
+/** The answer to "where does Solana stand?", read off the state: what is live
+ * on mainnet (each with its sourced summary), what is built but not
+ * activated, and the next announced deadline. Details follow in the matrix. */
+function solanaAnswer(state: ProtocolState): HTMLElement {
   const solana = state.measures.filter((m) => m.chain === "solana" && !m.gap);
-  const live = solana.filter((m) => m.level === "production" && m.surface !== "standards");
-  const built = new Set(solana.filter((m) => m.level === "implemented").map((m) => SURFACE_TEXT[m.surface].toLowerCase()));
-  const lastTarget = timeline(state).targets.filter((e) => e.chain === "solana").at(-1);
-  const plural = live.length > 1 ? "s" : "";
-  return [
-    tr("Les quatre surfaces sont celles qu'identifie Anza.", "The four surfaces are those Anza identifies."),
-    tr(
-      `Sur le mainnet : ${live.length} mesure${plural} en production (${live.map(title).join(" ; ")}).`,
-      `On mainnet: ${live.length} measure${plural} in production (${live.map(title).join("; ")}).`,
+  const live = solana
+    .filter((m) => m.level === "production" && m.surface !== "standards")
+    .sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));
+  const built = [...new Set(solana.filter((m) => m.level === "implemented").map((m) => SURFACE_TEXT[m.surface].toLowerCase()))];
+  const next = timeline(state).targets.find((e) => e.chain === "solana");
+  const row = (label: string, ...body: Array<Node | string | null>) => [h("dt", null, label), h("dd", null, ...body)];
+  return h(
+    "dl",
+    { class: "answer" },
+    ...row(
+      tr("Déjà actif sur le mainnet", "Already live on mainnet"),
+      ...(live.length === 0
+        ? [tr("Rien pour l'instant.", "Nothing yet.")]
+        : live.map((m) =>
+            h(
+              "p",
+              null,
+              h("a", { href: `#m-${m.id}` }, h("strong", null, title(m))),
+              m.since === undefined ? null : ` (${tr("depuis le", "since")} ${formatDate(m.since)})`,
+              ". ",
+              pick(m.summary, m.summary_en),
+            ),
+          )),
     ),
-    built.size === 0 ? "" : `${tr("Implémenté, non activé : ", "Implemented, not activated: ")}${[...built].join(", ")}.`,
-    lastTarget === undefined ? "" : `${tr("Dernière échéance annoncée : ", "Latest announced deadline: ")}${eventDate(lastTarget)}.`,
-  ]
-    .filter((x) => x !== "")
-    .join(" ");
+    ...(built.length === 0
+      ? []
+      : row(
+          tr("Implémenté, pas encore activé", "Implemented, not yet activated"),
+          h("p", null, tr(`Dans les clients ou le cluster prototype d'Anza : ${built.join(", ")}.`, `In the clients or Anza's prototype cluster: ${built.join(", ")}.`)),
+        )),
+    ...(next === undefined
+      ? []
+      : row(
+          tr("Prochaine échéance annoncée", "Next announced deadline"),
+          h("p", null, tr(`${capital(eventDate(next))} : `, `${capital(eventDate(next))}: `), next.measures[0] === undefined ? title(next) : h("a", { href: `#m-${next.measures[0]}` }, title(next)), "."),
+        )),
+  );
 }
 
 function solanaSection(state: ProtocolState): HTMLElement {
@@ -221,8 +246,16 @@ function solanaSection(state: ProtocolState): HTMLElement {
     "section",
     { id: "solana", class: "band", "aria-labelledby": "solana-title" },
     tag("Solana"),
-    heading("solana-title", tr("Quatre surfaces exposées,", "Four exposed surfaces,"), tr("chacune à son niveau.", "each at its own level.")),
-    h("p", { class: "intro" }, solanaIntro(state)),
+    heading("solana-title", tr("Où en est Solana", "Where does Solana stand"), tr("face au risque quantique ?", "on the quantum threat?")),
+    solanaAnswer(state),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        "Le tableau détaille chaque mesure selon la partie du réseau qu'elle protège, les quatre « surfaces » exposées identifiées par Anza (qui développe le client principal de Solana), et selon son niveau : en production, implémentée, proposée ou à l'étude. Chaque carte renvoie à ses sources.",
+        "The table details each measure by the part of the network it protects, the four exposed “surfaces” identified by Anza (which develops Solana's main client), and by its level: in production, implemented, proposed or under research. Each card links to its sources.",
+      ),
+    ),
     h("div", { class: "matrix-wrap" }, table),
   );
 }

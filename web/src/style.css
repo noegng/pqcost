@@ -385,3 +385,17 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
 /* Phones: the page is narrow and read with the thumb, no rail. */
 @media (max-width: 760px) { .toc { display: none; } }
 @media (prefers-reduced-motion: reduce) { .toc__label, .toc__mark, .toc ol { transition: none; } }
+
+/* ---- Answer first: what is live, what is built, what comes next -------- */
+.answer {
+  display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 46rem); gap: 0;
+  margin: 0 0 2rem; max-width: 60rem; border-top: 1px solid var(--line);
+}
+.answer dt, .answer dd { padding: 0.9rem 0; border-bottom: 1px solid var(--line); margin: 0; }
+.answer dt { font: 400 0.8125rem/1.4rem var(--mono); color: var(--muted); padding-right: 1.5rem; }
+.answer dd p { margin: 0; font-size: 1.0625rem; line-height: 1.55; }
+.answer dd p + p { margin-top: 0.6rem; }
+@media (max-width: 640px) {
+  .answer { grid-template-columns: 1fr; }
+  .answer dt { border-bottom: 0; padding-bottom: 0.2rem; }
+}

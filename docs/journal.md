@@ -366,3 +366,8 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - `check-rendered.mjs` : une entrée par section, chaque entrée a sa cible, aucun sommaire sur l'explorateur.
 
 - Retour de Noé (même jour) : le sommaire ne s'ouvre plus au défilement, seulement quand la souris atteint le bord droit (toute la hauteur sert de zone de survol) ou au focus clavier ; le défilement ne fait que déplacer le repère courant.
+
+## 2026-12-07 — Section Solana : la réponse d'abord
+
+- Retour de lecture transmis par Noé : l'introduction (« Les quatre surfaces sont celles qu'identifie Anza. ») supposait connus Anza et la notion de surface.
+- La section s'ouvre maintenant sur la question « Où en est Solana face au risque quantique ? », puis un bloc réponse tiré de l'état : ce qui est actif sur le mainnet (titre, date, résumé sourcé, lien vers la carte), les surfaces implémentées mais non activées, la prochaine échéance annoncée. Une phrase explique ensuite Anza et les surfaces avant la matrice, inchangée. Aucun chiffre écrit dans l'interface.
