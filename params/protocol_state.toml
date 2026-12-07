@@ -6,8 +6,9 @@
 #                          exige au moins une source avec URL https.
 #   status = "to_verify" : connu par une source secondaire ; une source sans
 #                          URL est admise, mais elle doit être nommée.
-# Aucun chiffre ici : les chiffres viennent des `showcase`, évalués par
-# pqcost-core à partir de params/.
+# Aucun chiffre du modèle ici : les chiffres viennent des `showcase`, évalués
+# par pqcost-core à partir de params/. Les `[[event]]` forment la chronologie
+# (faits datés et échéances annoncées), validée comme les mesures.
 #
 # Niveaux : production | implemented | proposed | research
 # `gap = true` (niveau research) : surface exposée sans mesure relevée, affichée
@@ -16,7 +17,7 @@
 # Dates (`since`) : AAAA-MM-JJ ou AAAA-MM.
 
 [meta]
-retrieved = "2026-11-14"
+retrieved = "2026-12-07"
 survey = "docs/etat-des-lieux.md"
 
 # ---- Solana ----------------------------------------------------------------
@@ -27,11 +28,14 @@ chain = "solana"
 surface = "accounts"
 level = "production"
 title = "Transactions v1 de 4096 o (SIMD-0296 / SIMD-0385)"
-summary = "Seule mesure de niveau protocole déjà active. Elle ne rend rien résistant : elle fait de la place pour une signature post-quantique."
+summary = "Seule mesure de niveau protocole déjà active. Elle ne rend rien résistant : elle fait de la place pour une signature post-quantique. Anza annonce une nouvelle hausse de la limite avec le déploiement du 31 mars 2027."
 since = "2026-09-15"
 status = "read"
-retrieved = "2026-11-14"
-sources = [{ label = "Solana, « Larger Transaction Sizes »", url = "https://solana.com/upgrades/larger-transaction-sizes" }]
+retrieved = "2026-12-07"
+sources = [
+  { label = "Solana, « Larger Transaction Sizes »", url = "https://solana.com/upgrades/larger-transaction-sizes" },
+  { label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" },
+]
 showcases = ["tx-limits"]
 
 [[measure]]
@@ -61,6 +65,19 @@ sources = [
 showcases = ["tx-limits", "key-transport"]
 
 [[measure]]
+id = "solana-pq-prototype-cluster"
+chain = "solana"
+surface = "accounts"
+level = "implemented"
+title = "Cluster prototype post-quantique de bout en bout (Anza)"
+summary = "Transactions signées Falcon-512, échange de clés des connexions en ML-KEM authentifié par Falcon. Le cluster a tourné plusieurs heures en transferts simples ; Anza précise que ce débit n'est pas une projection pour le mainnet. ML-DSA reste étudié, hors du prototype."
+since = "2026-12-01"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+showcases = ["tx-limits"]
+
+[[measure]]
 id = "solana-account-migration-prototype"
 chain = "solana"
 surface = "accounts"
@@ -73,27 +90,72 @@ sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Advers
 showcases = ["account-migration", "key-transport"]
 
 [[measure]]
+id = "solana-pq-roadmap"
+chain = "solana"
+surface = "accounts"
+level = "proposed"
+title = "Feuille de route datée : actifs au 31 mars 2027, consensus fin 2027"
+summary = "Phase 1, « securing assets » : livrée au 31 mars 2027. Phase 2, sécuriser la vivacité : remplacer la cryptographie du consensus sur le mainnet fin 2027. Remplace la position d'avril 2026, sans date (« no change is required today or likely anytime soon »)."
+since = "2026-12-03"
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" },
+  { label = "Solana Foundation, « Solana is Going Post-Quantum » (2026-12-03, non relu : HTTP 429)", url = "https://solana.com/news/solana-is-going-post-quantum" },
+]
+showcases = ["account-migration"]
+
+[[measure]]
+id = "solana-pq-key-registry"
+chain = "solana"
+surface = "accounts"
+level = "proposed"
+title = "Registre de clés post-quantiques (programme natif)"
+summary = "Nouveau programme natif : un portefeuille engage la racine de Merkle de ses clés PQ contre un dépôt remboursable ; la clé n'a plus à voyager dans chaque transaction. Le billet ne lui donne pas d'échéance propre."
+since = "2026-12-03"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+showcases = ["key-transport"]
+
+[[measure]]
 id = "solana-falcon-syscall"
 chain = "solana"
 surface = "programs"
 level = "proposed"
 title = "Syscall de vérification Falcon dans le runtime"
-summary = "Proposition SIMD. Numéro incertain : SIMD-0461 selon le PRD, SIMD-0416 selon la presse."
+summary = "Proposition SIMD. Numéro incertain : SIMD-0461 selon le PRD, SIMD-0416 selon la presse. Absent du billet d'Anza du 3 décembre et de l'index du dépôt des SIMD."
 status = "to_verify"
-retrieved = "2026-11-14"
+retrieved = "2026-12-07"
 sources = [{ label = "Presse secondaire (KuCoin, Cointelegraph, BlockEden)" }]
 
 [[measure]]
-id = "solana-three-phase-roadmap"
+id = "solana-shred-authentication"
 chain = "solana"
-surface = "accounts"
-level = "proposed"
-title = "Feuille de route en trois phases"
-summary = "(1) recherche sur Falcon et ses alternatives ; (2) si la menace devient crédible, schéma PQ pour les nouveaux portefeuilles ; (3) migration des portefeuilles existants. Aucune date : « no change is required today or likely anytime soon »."
+surface = "propagation"
+level = "implemented"
+title = "Shreds et gossip signés Falcon-512 dans le prototype"
+summary = "Surface identifiée par Anza en avril 2026 (inondation de shreds invalides), restée sans mesure jusqu'en novembre. Le cluster prototype de décembre 2026 signe la propagation des blocs et le gossip en Falcon-512. Rien d'activé sur le mainnet ; pas encore couvert par le modèle."
+since = "2026-12-01"
 status = "read"
-retrieved = "2026-11-14"
-sources = [{ label = "Solana Foundation, « quantum readiness » (2026-04-27)", url = "https://solana.com/news/quantum-readiness" }]
-showcases = ["account-migration"]
+retrieved = "2026-12-07"
+sources = [
+  { label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" },
+  { label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" },
+]
+
+[[measure]]
+id = "solana-ax-votes"
+chain = "solana"
+surface = "consensus"
+level = "implemented"
+title = "Votes signés Ax (à base de hachage) dans le prototype"
+summary = "Dans le cluster prototype, les votes du consensus sont signés avec Ax, un schéma à base de hachage calqué sur XMSS. Prototype seulement."
+since = "2026-12-01"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+showcases = ["quorum-certificate"]
 
 [[measure]]
 id = "solana-quantumglow"
@@ -101,11 +163,14 @@ chain = "solana"
 surface = "consensus"
 level = "proposed"
 title = "Quantumglow : variante post-quantique d'Alpenglow"
-summary = "Proposition de recherche d'Anza (juillet 2026), connue par la presse."
-since = "2026-07"
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Presse secondaire (Solana Compass, Crypto Briefing)" }]
+summary = "Proposée par Anza en juillet 2026 ; « the proposed post-quantum upgrade to the Alpenglow consensus protocol ». Anza vise un consensus post-quantique sur le mainnet fin 2027 ; le billet ne rattache pas explicitement Quantumglow à cette échéance."
+since = "2026-07-30"
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "Anza, « Solana's Post-Quantum Path In the AI Era » (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" },
+  { label = "Anza, index du blog (date du billet Quantumglow)", url = "https://www.anza.xyz/blog" },
+]
 showcases = ["quorum-certificate"]
 
 [[measure]]
@@ -114,23 +179,11 @@ chain = "solana"
 surface = "consensus"
 level = "research"
 title = "Agrégation post-quantique des votes d'Alpenglow"
-summary = "Alpenglow repose sur BLS. Anza cite deux pistes sans en retenir une : leanXMSS agrégé par SNARK, et Falcon agrégé par LaBRADOR, dont l'analyse de sécurité n'est « pas entièrement résolue ». Chez Solana, la latence de preuve compte plus que la bande passante."
+summary = "Alpenglow repose sur BLS. Anza citait en avril deux pistes sans en retenir une : leanXMSS agrégé par SNARK, et Falcon agrégé par LaBRADOR, dont l'analyse de sécurité n'est « pas entièrement résolue ». Chez Solana, la latence de preuve compte plus que la bande passante."
 status = "read"
 retrieved = "2026-11-14"
 sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
 showcases = ["quorum-certificate"]
-
-[[measure]]
-id = "solana-shred-authentication"
-chain = "solana"
-surface = "propagation"
-level = "research"
-title = "Authentification des shreds (Turbine / Rotor)"
-summary = "Surface exposée identifiée par Anza (inondation de shreds invalides). Aucune mesure ni recherche publiée relevée. Pas encore couverte par le modèle. Le statut « lu » porte sur l'identification de la surface."
-gap = true
-status = "read"
-retrieved = "2026-11-14"
-sources = [{ label = "Anza, « Securing Solana Against a Powerful Quantum Adversary » (2026-04-27)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
 
 # ---- Normes ----------------------------------------------------------------
 
@@ -162,36 +215,39 @@ chain = "nist"
 surface = "standards"
 level = "proposed"
 title = "FIPS 206 (FN-DSA / Falcon), brouillon"
-summary = "Brouillon en avril 2026 ; publication non confirmée à la date du relevé. Le schéma retenu par les deux clients Solana n'est donc pas encore une norme finale."
+summary = "Aucune publication finale trouvée au relevé du 2026-12-07. Le schéma retenu par Solana pour ses transactions n'est donc pas encore une norme finale."
 status = "to_verify"
-retrieved = "2026-11-14"
+retrieved = "2026-12-07"
 sources = [{ label = "Anza (état en avril 2026)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
 
-# ---- Autres chaînes (sources secondaires uniquement) -----------------------
+# ---- Autres chaînes --------------------------------------------------------
 
 [[measure]]
 id = "algorand-falcon"
 chain = "algorand"
 surface = "accounts"
 level = "production"
-title = "Transaction signée Falcon sur mainnet ; preuves d'état signées Falcon"
-summary = "Rapporté par la presse, à confirmer contre l'annonce d'Algorand."
+title = "Comptes Falcon : par LogicSig (nov. 2025), puis natifs Falcon-1024 (août 2026)"
+summary = "Premiers comptes Falcon sur le mainnet en novembre 2025, adossés à des LogicSignatures ; comptes natifs Falcon-1024 avec la mise à jour v5.0.0, active sur le mainnet en août 2026."
 since = "2025-11"
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Presse secondaire" }]
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Algorand, « How Algorand uses post-quantum signatures » (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
 
 [[measure]]
 id = "near-pq-keys"
 chain = "near"
 surface = "accounts"
 level = "production"
-title = "Clés post-quantiques (réseaux euclidiens) sur mainnet"
-summary = "Rapporté par la presse, à confirmer contre l'annonce de NEAR."
+title = "Clés ML-DSA-65 (FIPS 204) sur le mainnet"
+summary = "nearcore 2.13.0 « stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme » ; vote de la mise à jour du protocole à partir du 20 juillet ; la date d'activation effective sur le mainnet n'est pas relevée. Première étape de la feuille de route de NEAR, présentée comme faite en août 2026."
 since = "2026-07-20"
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Presse secondaire" }]
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "nearcore 2.13.0 (notes de version)", url = "https://github.com/near/nearcore/releases/tag/2.13.0" },
+  { label = "NEAR, « quantum-safe roadmap » (2026-08-24)", url = "https://near.org/blog/near-quantum-safe-roadmap" },
+]
 
 [[measure]]
 id = "liquid-shrincs"
@@ -210,23 +266,46 @@ id = "sui-pq-testnet"
 chain = "sui"
 surface = "accounts"
 level = "implemented"
-title = "Signatures post-quantiques sur testnet"
-summary = "Testnet seulement. Rapporté par la presse, à confirmer."
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Presse secondaire" }]
+title = "Signatures ML-DSA-65 des comptes : testnet, mainnet en préparation"
+summary = "Activées sur le testnet par le protocole 143 (version publiée le 24 novembre 2026). Une version du 6 décembre annonce le protocole 145 qui les active sur le mainnet : activation non constatée au relevé. Objectif affiché : mainnet au premier trimestre 2027."
+since = "2026-11-24"
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "Sui, notes de version testnet-v1.85.1 et v1.85.3", url = "https://github.com/MystenLabs/sui/releases" },
+  { label = "Sui, « Making Sui quantum-ready » (mis à jour le 2026-12-03)", url = "https://www.sui.io/blog/making-sui-quantum-ready" },
+]
 
 [[measure]]
 id = "ethereum-leanxmss"
 chain = "ethereum"
 surface = "consensus"
-level = "research"
-title = "leanXMSS agrégé par SNARK pour le consensus"
-summary = "Cité par Anza ; EIP-8141 visé pour une prochaine fourche (à vérifier). Source primaire d'Ethereum non relue."
-status = "to_verify"
-retrieved = "2026-11-14"
-sources = [{ label = "Anza (citation)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
+level = "proposed"
+title = "Registre de clés leanXMSS des validateurs (EIP-8450, brouillon)"
+summary = "Chaque validateur enregistre une clé leanXMSS à base de hachage, dormante jusqu'à une fourche ultérieure. L'agrégation des signatures se fera dans leanVM, la zkVM retenue par l'EF."
+since = "2026-10-15"
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "EIP-8450, « Post-Quantum Consensus Key Registry » (brouillon)", url = "https://eips.ethereum.org/EIPS/eip-8450" },
+  { label = "Ethereum Foundation, « PQAI #1 » (2026-11-24)", url = "https://blog.ethereum.org/2026/11/24/pqai-1" },
+]
 showcases = ["quorum-certificate"]
+
+[[measure]]
+id = "ethereum-pq-deadline"
+chain = "ethereum"
+surface = "consensus"
+level = "proposed"
+title = "L1 résistant au quantique : échéance interne de l'EF en décembre 2029"
+summary = "Exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, revue prévue en janvier 2027."
+since = "2026-09-07"
+status = "read"
+retrieved = "2026-12-07"
+sources = [
+  { label = "Ethereum Foundation, « Protocol: Current and Emerging Priorities » (2026-09-07)", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" },
+  { label = "Ethereum Foundation, « PQAI #0 » (2026-11-23)", url = "https://blog.ethereum.org/2026/11/23/pqai-0" },
+]
 
 [[measure]]
 id = "bitcoin-bip-361"
@@ -234,11 +313,206 @@ chain = "bitcoin"
 surface = "accounts"
 level = "proposed"
 title = "BIP-361 : sort des comptes non migrés"
-summary = "Débat cité par Anza. Source primaire non relue."
+summary = "Débat cité par Anza. D'après la presse (décembre 2026), la section de déploiement a été retirée en attendant un schéma PQ qui fasse consensus. Source primaire non relue."
 status = "to_verify"
-retrieved = "2026-11-14"
+retrieved = "2026-12-07"
 sources = [{ label = "Anza (citation)", url = "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary" }]
 showcases = ["account-migration"]
+
+# ---- Chronologie (dates relevées dans les sources) -------------------------
+#
+# kind = "done"   : s'est produit à `date` ;
+# kind = "target" : échéance annoncée par l'acteur, pas un fait.
+
+[[event]]
+date = "2025-11"
+kind = "done"
+chain = "algorand"
+title = "Premiers comptes Falcon sur le mainnet d'Algorand (LogicSig)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Algorand (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
+measures = ["algorand-falcon"]
+
+[[event]]
+date = "2026-04-27"
+kind = "done"
+chain = "solana"
+title = "Solana Foundation et Anza : feuille de route sans date, « no change is required today »"
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Solana Foundation (2026-04-27)", url = "https://solana.com/news/quantum-readiness" }]
+measures = ["solana-pq-roadmap"]
+
+[[event]]
+date = "2026-07-20"
+kind = "done"
+chain = "near"
+title = "NEAR : début du vote de la mise à jour qui stabilise ML-DSA-65"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "nearcore 2.13.0", url = "https://github.com/near/nearcore/releases/tag/2.13.0" }]
+measures = ["near-pq-keys"]
+
+[[event]]
+date = "2026-07-30"
+kind = "done"
+chain = "solana"
+title = "Anza propose Quantumglow, variante post-quantique d'Alpenglow"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza, index du blog", url = "https://www.anza.xyz/blog" }]
+measures = ["solana-quantumglow"]
+
+[[event]]
+date = "2026-08"
+kind = "done"
+chain = "algorand"
+title = "Algorand v5.0.0 : comptes natifs Falcon-1024 sur le mainnet"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Algorand (2026-11-02)", url = "https://algorand.co/blog/how-algorand-uses-post-quantum-signatures" }]
+measures = ["algorand-falcon"]
+
+[[event]]
+date = "2026-09-07"
+kind = "done"
+chain = "ethereum"
+title = "Ethereum Foundation : L1 résistant au quantique visé pour décembre 2029"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EF, priorités du protocole", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" }]
+measures = ["ethereum-pq-deadline"]
+
+[[event]]
+date = "2026-09-15"
+kind = "done"
+chain = "solana"
+title = "Solana active les transactions v1 de 4096 o (epoch 1035)"
+status = "read"
+retrieved = "2026-11-14"
+sources = [{ label = "Solana, « Larger Transaction Sizes »", url = "https://solana.com/upgrades/larger-transaction-sizes" }]
+measures = ["solana-v1-tx-4096"]
+
+[[event]]
+date = "2026-10-15"
+kind = "done"
+chain = "ethereum"
+title = "EIP-8450 : registre de clés leanXMSS des validateurs (brouillon)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EIP-8450", url = "https://eips.ethereum.org/EIPS/eip-8450" }]
+measures = ["ethereum-leanxmss"]
+
+[[event]]
+date = "2026-11-23"
+kind = "done"
+chain = "ethereum"
+title = "EF, « PQAI #0 » : clés de validateurs à base de hachage ; 2028 proposé à Devcon par Justin Drake, 2029 reste l'échéance interne"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EF, « PQAI #0 »", url = "https://blog.ethereum.org/2026/11/23/pqai-0" }]
+measures = ["ethereum-leanxmss", "ethereum-pq-deadline"]
+
+[[event]]
+date = "2026-11-24"
+kind = "done"
+chain = "ethereum"
+title = "EF, « PQAI #1 » : Keccak-256 comme hachage unique, agrégation dans leanVM"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EF, « PQAI #1 »", url = "https://blog.ethereum.org/2026/11/24/pqai-1" }]
+measures = ["ethereum-leanxmss"]
+
+[[event]]
+date = "2026-11-24"
+kind = "done"
+chain = "sui"
+title = "Sui publie testnet-v1.85.1, qui active ML-DSA-65 sur le testnet (protocole 143)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Sui, testnet-v1.85.1", url = "https://github.com/MystenLabs/sui/releases" }]
+measures = ["sui-pq-testnet"]
+
+[[event]]
+date = "2026-12-01"
+kind = "done"
+chain = "solana"
+title = "Cluster prototype d'Anza : transactions, propagation et gossip en Falcon-512, votes en Ax"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+measures = ["solana-pq-prototype-cluster", "solana-shred-authentication", "solana-ax-votes"]
+
+[[event]]
+date = "2026-12-03"
+kind = "done"
+chain = "solana"
+title = "Solana publie une feuille de route datée et un registre de clés PQ"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+measures = ["solana-pq-roadmap", "solana-pq-key-registry"]
+
+[[event]]
+date = "2026-12-06"
+kind = "done"
+chain = "sui"
+title = "Sui publie la version qui active ML-DSA-65 sur le mainnet (protocole 145), activation non constatée"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Sui, testnet-v1.85.3", url = "https://github.com/MystenLabs/sui/releases" }]
+measures = ["sui-pq-testnet"]
+
+[[event]]
+date = "2027-03"
+kind = "target"
+chain = "sui"
+title = "Sui : authentification post-quantique native des comptes sur le mainnet (T1 2027)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Sui, « Making Sui quantum-ready »", url = "https://www.sui.io/blog/making-sui-quantum-ready" }]
+measures = ["sui-pq-testnet"]
+
+[[event]]
+date = "2027-03-31"
+kind = "target"
+chain = "solana"
+title = "Solana, phase 1 : actifs sécurisés sur le mainnet (« securing assets »)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+measures = ["solana-pq-roadmap"]
+
+[[event]]
+date = "2027-12"
+kind = "target"
+chain = "solana"
+title = "Solana, phase 2 : cryptographie du consensus remplacée sur le mainnet"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "Anza (2026-12-03)", url = "https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era" }]
+measures = ["solana-pq-roadmap"]
+
+[[event]]
+date = "2028-12"
+kind = "target"
+chain = "ethereum"
+title = "Ethereum : cible proposée par Justin Drake (non adoptée)"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EF, « PQAI #0 »", url = "https://blog.ethereum.org/2026/11/23/pqai-0" }]
+measures = ["ethereum-pq-deadline"]
+
+[[event]]
+date = "2029-12"
+kind = "target"
+chain = "ethereum"
+title = "Ethereum : échéance interne de l'EF pour un L1 résistant au quantique"
+status = "read"
+retrieved = "2026-12-07"
+sources = [{ label = "EF, priorités du protocole", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" }]
+measures = ["ethereum-pq-deadline"]
 
 # ---- Showcases : chiffres du modèle reliés aux mesures (FR-16, FR-17) ------
 #

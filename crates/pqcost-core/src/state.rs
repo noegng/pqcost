@@ -73,6 +73,32 @@ pub struct Measure {
     pub gap: bool,
 }
 
+/// `done`: happened at `date`; `target`: a date announced for the future.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    Done,
+    Target,
+}
+
+/// A dated step of the timeline: an announcement, an activation or an
+/// announced deadline. Same source discipline as a [`Measure`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Event {
+    /// `YYYY-MM-DD` or `YYYY-MM`.
+    pub date: String,
+    pub kind: EventKind,
+    pub chain: String,
+    pub title: String,
+    pub status: ClaimStatus,
+    pub retrieved: String,
+    pub sources: Vec<SourceRef>,
+    /// Ids of the measures this step concerns.
+    #[serde(default)]
+    pub measures: Vec<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ShowcaseKind {
@@ -112,6 +138,8 @@ pub struct Meta {
 pub struct ProtocolState {
     pub meta: Meta,
     pub measures: Vec<Measure>,
+    /// Sorted by date, oldest first.
+    pub events: Vec<Event>,
     pub showcases: BTreeMap<String, Showcase>,
 }
 
@@ -122,6 +150,8 @@ pub struct ProtocolState {
 struct RawState {
     meta: Meta,
     measure: Vec<Measure>,
+    #[serde(default)]
+    event: Vec<Event>,
     #[serde(default)]
     showcase: BTreeMap<String, RawShowcase>,
 }
@@ -176,10 +206,18 @@ fn check_measure(m: &Measure) -> Result<()> {
     {
         return Err(invalid(id, "`since` must be YYYY-MM-DD or YYYY-MM"));
     }
-    if m.sources.is_empty() {
+    check_sources(id, m.status, &m.sources)?;
+    if m.gap && m.level != Level::Research {
+        return Err(invalid(id, "a gap is recorded at level `research`"));
+    }
+    Ok(())
+}
+
+fn check_sources(id: &str, status: ClaimStatus, sources: &[SourceRef]) -> Result<()> {
+    if sources.is_empty() {
         return Err(invalid(id, "at least one source is required"));
     }
-    for s in &m.sources {
+    for s in sources {
         if blank(&s.label) {
             return Err(invalid(id, "a source needs a label"));
         }
@@ -189,14 +227,45 @@ fn check_measure(m: &Measure) -> Result<()> {
             return Err(invalid(id, "source URLs must use https"));
         }
     }
-    if m.gap && m.level != Level::Research {
-        return Err(invalid(id, "a gap is recorded at level `research`"));
-    }
-    if m.status == ClaimStatus::Read && m.sources.iter().all(|s| s.url.is_none()) {
+    if status == ClaimStatus::Read && sources.iter().all(|s| s.url.is_none()) {
         return Err(invalid(
             id,
             "a `read` claim needs a source with a URL; use `to_verify` otherwise",
         ));
+    }
+    Ok(())
+}
+
+/// `survey`: the survey date (`meta.retrieved`). A step taken is dated on or
+/// before it, an announced deadline after it.
+fn check_event(e: &Event, measures: &BTreeSet<&str>, survey: &str) -> Result<()> {
+    let id = format!("event {} {}", e.date, e.chain);
+    if blank(&e.chain) || blank(&e.title) {
+        return Err(invalid(&id, "chain and title must not be empty"));
+    }
+    if !is_month_or_date(&e.date) {
+        return Err(invalid(&id, "`date` must be YYYY-MM-DD or YYYY-MM"));
+    }
+    if !is_iso_date(&e.retrieved) {
+        return Err(invalid(&id, "`retrieved` must be a YYYY-MM-DD date"));
+    }
+    check_sources(&id, e.status, &e.sources)?;
+    // `YYYY-MM` sorts before the days of its month, so a month-precision
+    // deadline must lie in a later month than the survey.
+    match e.kind {
+        EventKind::Done if e.date.as_str() > survey => {
+            return Err(invalid(
+                &id,
+                "a `done` step cannot be after the survey date",
+            ));
+        }
+        EventKind::Target if e.date.as_str() <= survey => {
+            return Err(invalid(&id, "a `target` must be after the survey date"));
+        }
+        _ => {}
+    }
+    if let Some(m) = e.measures.iter().find(|m| !measures.contains(m.as_str())) {
+        return Err(invalid(&id, format!("unknown measure `{m}`")));
     }
     Ok(())
 }
@@ -306,6 +375,9 @@ impl ProtocolState {
                 return Err(invalid(&m.id, "duplicate measure id"));
             }
         }
+        for e in &raw.event {
+            check_event(e, &ids, &raw.meta.retrieved)?;
+        }
         let referenced: BTreeSet<&str> = raw
             .measure
             .iter()
@@ -328,9 +400,13 @@ impl ProtocolState {
             let showcase = load_showcase(params, &id, s)?;
             showcases.insert(id, showcase);
         }
+        let mut events = raw.event;
+        // `YYYY-MM` sorts before the days of its month.
+        events.sort_by(|a, b| a.date.cmp(&b.date));
         Ok(ProtocolState {
             meta: raw.meta,
             measures: raw.measure,
+            events,
             showcases,
         })
     }
@@ -500,17 +576,49 @@ mod tests {
     }
 
     #[test]
-    fn gaps_are_research_only_and_flagged() {
-        let s = ProtocolState::embedded(&params()).unwrap();
-        let gap = s.measures.iter().find(|m| m.gap).unwrap();
-        assert_eq!(gap.id, "solana-shred-authentication");
+    fn gaps_are_research_only() {
+        let research = STATE.replacen(
+            "level = \"research\"\ntitle = \"Agrégation post-quantique",
+            "level = \"research\"\ngap = true\ntitle = \"Agrégation post-quantique",
+            1,
+        );
+        assert_ne!(research, STATE);
+        assert!(load(&research).unwrap().measures.iter().any(|m| m.gap));
         let broken = STATE.replacen(
-            "level = \"research\"\ntitle = \"Authentification des shreds",
-            "level = \"proposed\"\ntitle = \"Authentification des shreds",
+            "level = \"proposed\"\ntitle = \"Quantumglow",
+            "level = \"proposed\"\ngap = true\ntitle = \"Quantumglow",
             1,
         );
         assert_ne!(broken, STATE);
         assert!(reason(&broken).contains("gap"));
+    }
+
+    #[test]
+    fn events_are_sorted_and_checked() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert!(s.events.len() >= 10);
+        assert!(s.events.windows(2).all(|w| w[0].date <= w[1].date));
+        assert!(s.events.iter().any(|e| e.kind == EventKind::Target));
+        let broken = STATE.replacen(
+            "measures = [\"solana-pq-roadmap\"]",
+            "measures = [\"nope\"]",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("unknown measure"));
+        let broken = STATE.replacen("date = \"2027-03-31\"", "date = \"mars 2027\"", 1);
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("date"));
+        // A deadline already past, or a step in the future, is refused.
+        let broken = STATE.replacen("date = \"2027-03-31\"", "date = \"2026-12-01\"", 1);
+        assert!(reason(&broken).contains("`target`"));
+        let broken = STATE.replacen(
+            "date = \"2026-12-06\"\nkind = \"done\"",
+            "date = \"2027-01-06\"\nkind = \"done\"",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("`done`"));
     }
 
     #[test]
