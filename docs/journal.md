@@ -338,4 +338,4 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 - Décision de Noé : dépôt rendu public, site publié sur GitHub Pages (https://noegng.github.io/pqcost/).
 - `ci.yml` : le job `check` téléverse `web/dist` comme artefact Pages, sur un push vers `main` seulement ; le job `deploy` (`actions/deploy-pages@v4`) publie après le succès de tous les contrôles. Pages configuré en mode « workflow ».
 - Image du hero (`web/public/img/acropole-trame*.webp`) : d'après Noé, son auteur l'a partagée en autorisant explicitement une utilisation gratuite. Nom de l'auteur et lien de partage à ajouter ici pour la traçabilité.
-- La licence du code reste à trancher (PRD §14) ; le dépôt contient déjà un fichier `LICENSE`.
+- Licence : le dépôt porte une licence MIT (fichier `LICENSE`), alors que le PRD §14 la liste encore comme question ouverte : à aligner. Déploiement vérifié en ligne le 2026-12-07 (accueil, chronologie, 64 cellules badgées, explorateur à 5 graphiques, aucune erreur).
