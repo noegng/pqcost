@@ -619,6 +619,19 @@ mod tests {
         );
         assert_ne!(broken, STATE);
         assert!(reason(&broken).contains("`done`"));
+        // Edges: a deadline on the survey day or in its month is refused, a
+        // step on the survey day is accepted.
+        for date in ["2026-12-07", "2026-12"] {
+            let broken = STATE.replacen("date = \"2027-03-31\"", &format!("date = \"{date}\""), 1);
+            assert!(reason(&broken).contains("`target`"), "{date}");
+        }
+        let same_day = STATE.replacen(
+            "date = \"2026-12-06\"\nkind = \"done\"",
+            "date = \"2026-12-07\"\nkind = \"done\"",
+            1,
+        );
+        assert_ne!(same_day, STATE);
+        assert!(load(&same_day).is_ok());
     }
 
     #[test]

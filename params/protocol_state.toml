@@ -298,7 +298,7 @@ chain = "ethereum"
 surface = "consensus"
 level = "proposed"
 title = "L1 résistant au quantique : échéance interne de l'EF en décembre 2029"
-summary = "Exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, revue prévue en janvier 2027."
+summary = "Exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, « non-negotiable at least until January 2027 » (priorités de septembre) ; PQAI #0 annonce une revue en janvier."
 since = "2026-09-07"
 status = "read"
 retrieved = "2026-12-07"
@@ -412,7 +412,7 @@ title = "EF, « PQAI #0 » : clés de validateurs à base de hachage ; 2028 prop
 status = "read"
 retrieved = "2026-12-07"
 sources = [{ label = "EF, « PQAI #0 »", url = "https://blog.ethereum.org/2026/11/23/pqai-0" }]
-measures = ["ethereum-leanxmss", "ethereum-pq-deadline"]
+measures = ["ethereum-pq-deadline"]
 
 [[event]]
 date = "2026-11-24"

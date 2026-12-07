@@ -326,3 +326,9 @@ Réserves traitées :
 - 18 400 / « about 18,500 » TPS : écart interne au billet d'Anza signalé dans le §0. Ligne « Presse secondaire » de `sources.md` mise à jour.
 
 Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, activations effectives sur les mainnets de NEAR et de Sui.
+
+### Contre-vérification du `verifier` (2026-12-07) : **OK avec réserves**, réserves traitées
+
+- Les trois bloquants sont confirmés corrigés contre Anza (2026-12-03) et PQAI #0 ; aucune nouvelle affirmation non sourcée.
+- Réserves traitées : « revue en janvier 2027 » remplacé par les citations exactes (PQAI #0 : « January » sans année ; priorités de septembre : « non-negotiable at least until January 2027 ») ; étape PQAI #0 liée seulement à `ethereum-pq-deadline` (PQAI #0 ne cite pas leanXMSS) ; introduction « Ailleurs » limitée aux mesures de cette section ; tests des cas limites de `check_event` (échéance le jour ou le mois du relevé refusée, étape le jour du relevé acceptée) ; échéance datée au jour affichée « d'ici le 31 mars 2027 ».
+- Reste non vérifiable : billet de la Solana Foundation (HTTP 429), date de Devcon, activations effectives sur les mainnets de NEAR et de Sui.

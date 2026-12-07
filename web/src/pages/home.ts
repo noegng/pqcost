@@ -96,7 +96,10 @@ function hero(state: ProtocolState): HTMLElement {
 }
 
 /** A month-precision deadline means "by the end of that month". */
-const eventDate = (e: TimelineEvent) => (e.kind === "target" && e.date.length === 7 ? `d'ici fin ${formatDate(e.date)}` : formatDate(e.date));
+function eventDate(e: TimelineEvent): string {
+  if (e.kind === "done") return formatDate(e.date);
+  return e.date.length === 7 ? `d'ici fin ${formatDate(e.date)}` : `d'ici le ${formatDate(e.date)}`;
+}
 
 function eventLine(e: TimelineEvent): HTMLElement {
   return h(
@@ -300,9 +303,9 @@ function figuresSection(state: ProtocolState): HTMLElement {
 }
 
 function elsewhereIntro(state: ProtocolState): string {
-  const pending = state.measures.filter((m) => m.status === "to_verify");
+  const pending = elsewhere(state).filter((m) => m.status === "to_verify");
   if (pending.length === 0) return "Toutes les affirmations ont été relues dans leur source primaire.";
-  return `Relu dans les annonces et notes de version des projets, sauf ${pending.length} affirmation${pending.length > 1 ? "s" : ""} encore « à vérifier » : ${pending.map((m) => `${chainName(m.chain)}, ${m.title}`).join(" ; ")}.`;
+  return `Relu dans les annonces et notes de version des projets, sauf ${pending.length} mesure${pending.length > 1 ? "s" : ""} encore « à vérifier » : ${pending.map((m) => `${chainName(m.chain)}, ${m.title}`).join(" ; ")}.`;
 }
 
 function elsewhereSection(state: ProtocolState): HTMLElement {
