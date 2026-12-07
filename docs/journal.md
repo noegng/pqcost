@@ -432,3 +432,15 @@ Plan validé par Noé (`docs/plan-palier-4.md`) : RPC public sans clé, 300 bloc
 ### Premiers constats sur un bloc (epoch 1107, avant la collecte)
 - 160 transactions sur 358 au format v1 ; certaines dépassent déjà 1232 o (2451 o).
 - Aucune transaction de vote dans le bloc : cohérent avec Alpenglow, qui sort les votes des blocs. Le rejeu le mesurera sur tout l'échantillon ; l'affirmation « Alpenglow actif sur mainnet » de l'état des lieux reste `to_verify` tant qu'une source primaire ne l'a pas confirmée.
+
+### Collecte et résultats (2026-12-07)
+- `data/replay/2026-12-07-epoch-1107.json` : epoch 1107 (slots 478 224 000 à 478 655 999), 300 slots demandés, 299 blocs lus (4 slots vides ; un intervalle sans bloc sur 4 slots consécutifs), 117 531 transactions, 4 862 entrées d'histogramme, aucune transaction non décodée, aucune erreur 429. Collecteur au commit 97725ef, rustc 1.99.1. Fichier de 630 Ko (39 Ko compressés dans le bundle).
+- Formats : legacy 22,4 %, v0 27,0 %, v1 50,5 %. Signatures : 1 pour 94,6 %, 2 pour 4,6 %, jusqu'à 12. Transferts simples : 1,4 %. **Aucune transaction de vote** dans les 299 blocs (constat ; l'explication par Alpenglow reste à sourcer).
+- Ed25519 (contrôle) : 20,0 % des transactions dépassent déjà 1232 o (elles sont en v1), aucune ne dépasse 4096 o (maximum observé : 4096 o exactement). Médiane 905 o.
+- RQ2, part au-delà de 1232 o / de 4096 o :
+  - Falcon-512, clé enregistrée : 69,6 % / 0,2 % (médiane 1540 o) ;
+  - Falcon-512, clé portée : 100 % / 4,1 % ;
+  - ML-DSA-44, clé enregistrée : 100 % / 18,4 % ;
+  - ML-DSA-44, clé portée : 100 % / 76,3 %.
+- Lecture : avec Falcon-512 et un registre de clés (la piste d'Anza), presque toutes les transactions actuelles tiendraient dans le format v1 de 4096 o, mais plus des deux tiers ne tiendraient plus en 1232 o. ML-DSA-44 exclurait près d'une transaction sur cinq même avec un registre.
+- Affichage : section « Données réelles » de l'accueil (tableau par variante, badge `measured`) et phrase dans la réponse Solana.

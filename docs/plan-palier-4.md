@@ -50,7 +50,7 @@ Tests : valeurs connues (transfert simple → 215 o en Ed25519), propriétés (l
 ## 6. À trancher par Noé
 
 1. **RPC** : point d'accès public `api.mainnet-beta.solana.com` (sans clé, limité à environ 100 requêtes par 10 s ; `getBlock` est coûteux) ou fournisseur gratuit avec clé (Helius, QuickNode, Triton) ?
-2. **Échantillon** : nombre de blocs et répartition (ex. 300 blocs répartis uniformément sur la dernière epoch complète, soit environ 300 000 transactions et 15 minutes de collecte à 1 requête toutes les 3 s).
+2. **Échantillon** : nombre de blocs et répartition (ex. 300 blocs répartis uniformément sur la dernière epoch complète ; en pratique environ 390 transactions par bloc, soit 117 531 transactions, et une trentaine de minutes de collecte à 1 requête toutes les 3 s).
 3. **Votes** : si Alpenglow est actif sur le réseau principal, les votes ne sont peut-être plus des transactions ; le rejeu le constatera et l'affichera, sans le corriger.
 
 ## 7. Risques

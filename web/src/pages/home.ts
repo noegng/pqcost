@@ -469,6 +469,22 @@ function replayAnswer(r: ReplayResult): Node {
   );
 }
 
+/** Signature counts: the common ones one by one, the long tail (each under
+ * 1 % of the sample) as a single range. */
+function signatureShares(r: ReplayResult, share: (count: number) => string): string {
+  const common = r.by_signatures.filter((v) => 100 * v.transactions >= r.transactions);
+  const tail = r.by_signatures.filter((v) => 100 * v.transactions < r.transactions);
+  const parts = common.map((v) => `${v.value} ${tr("pour", "for")} ${share(v.transactions)}`);
+  const first = tail[0];
+  const last = tail[tail.length - 1];
+  if (first !== undefined && last !== undefined) {
+    const count = tail.reduce((n, v) => n + v.transactions, 0);
+    const range = first === last ? `${first.value}` : tr(`de ${first.value} à ${last.value}`, `${first.value} to ${last.value}`);
+    parts.push(`${range} ${tr("pour", "for")} ${share(count)}`);
+  }
+  return parts.join(", ");
+}
+
 /** RQ2: real transactions replayed with post-quantum signatures. */
 function replaySection(r: ReplayResult): HTMLElement {
   const badge = () => renderBadge(badgeModel(replayTrace(r)));
@@ -522,7 +538,7 @@ function replaySection(r: ReplayResult): HTMLElement {
       "ul",
       { class: "replay__facts" },
       h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${share(v.transactions)}`).join(", "), "."),
-      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), r.by_signatures.map((v) => `${v.value} ${tr("pour", "for")} ${share(v.transactions)}`).join(", "), "."),
+      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), signatureShares(r, share), "."),
       h(
         "li",
         null,
@@ -534,8 +550,10 @@ function replaySection(r: ReplayResult): HTMLElement {
       h(
         "li",
         null,
-        tr("Méthode : ", "Method: "),
-        m.sampling,
+        tr(
+          `Méthode : ${formatInt(m.blocks_requested)} slots répartis régulièrement sur l'epoch ; un slot sans bloc est remplacé par l'un des suivants`,
+          `Method: ${formatInt(m.blocks_requested)} slots evenly spread over the epoch; a slot without a block is replaced by one of the next ones`,
+        ),
         tr(`. RPC public en lecture seule (${m.rpc}), collecteur au commit ${m.collector_commit.slice(0, 7)}.`, `. Read-only public RPC (${m.rpc}), collector at commit ${m.collector_commit.slice(0, 7)}.`),
       ),
     ),
