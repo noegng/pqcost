@@ -1,6 +1,6 @@
 # Plan du palier 5 : mesurer l'agrégation post-quantique (RQ3)
 
-> Statut : **validé par Noé le 2026-12-07**. Exigences FR-50, FR-51 et FR-52 (PRD §9.6). Livré dans `main` et dans `ecole`, depuis la base commune (CLAUDE.md §8).
+> Statut : **validé par Noé le 2026-12-07** ; **réalisé**, voir `docs/journal.md`, palier 5. Exigences FR-50, FR-51 et FR-52 (PRD §9.6). Livré dans `main` et dans `ecole`, depuis la base commune (CLAUDE.md §8).
 > Décisions de Noé (2026-12-07) : accès aux dépôts GitHub pour le dérisquage ; n = 10 000 obligatoire là où c'est faisable ; trois familles (leanVM, Lemur, Falcon + LaBRADOR), chaque limite affichée ; signataires Lemur recopiés, et affichés comme tels.
 
 ## 1. Dérisquage (fait le 2026-12-07, Apple M5, 10 cœurs, 24 Go)

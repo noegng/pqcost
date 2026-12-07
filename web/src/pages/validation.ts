@@ -160,12 +160,29 @@ function runFacts(v: Validation): HTMLElement {
   );
 }
 
-// Names of the measured aggregation constructions; the model's labels are
-// used when it knows the construction.
+// Names of the measured aggregation constructions, in the plan's order.
 const AGG_NAMES: Readonly<Record<string, readonly [string, string]>> = {
   "leanvm-xmss": ["leanXMSS agrégé par leanVM (preuve, fonctions de hachage)", "leanXMSS aggregated by leanVM (proof, hash functions)"],
   lemur: ["Lemur (multi-signature lattice synchronisée)", "Lemur (synchronized lattice multi-signature)"],
   "falcon-labrador": ["Falcon-512 agrégé par LaBRADOR (preuve lattice)", "Falcon-512 aggregated by LaBRADOR (lattice proof)"],
+};
+
+// What each table needs to be read right (verifier, palier 5): the limits of
+// the measurement and of the model's figure. The bench's own notes, in
+// English, stay in the JSON files.
+const AGG_CONTEXT: Readonly<Record<string, readonly [string, string]>> = {
+  "leanvm-xmss": [
+    "Le point publié du modèle vient d'une version antérieure de leanVM (commit 44635ca) et du régime prouvé au taux 1/2 : le taux 1/4 n'a pas de valeur dans le modèle. L'écart mêle donc l'évolution du code et la machine. Clés élaguées comme celles du banc de leanVM ; paramètres leanXMSS non définitifs.",
+    "The model's published point comes from an earlier leanVM version (commit 44635ca) and the proven regime at rate 1/2: rate 1/4 has no value in the model. The gap therefore mixes code changes and the machine. Keys pruned as in leanVM's own benchmark; leanXMSS parameters not final.",
+  ],
+  lemur: [
+    "Deux signataires distincts, recopiés jusqu'à n, comme dans le banc des auteurs : une clé prend plusieurs minutes à générer. Le seul jeu de paramètres implémenté est prévu pour 1 024 signataires ; la mesure à 10 000 sort de ce profil. Le point publié du modèle (2^20 signataires) vient d'un autre jeu de paramètres : il ne sert que de borne.",
+    "Two distinct signers, replicated up to n, as in the authors' benchmark: a key takes minutes to generate. The only implemented parameter set is sized for 1,024 signers; the run at 10,000 is outside that profile. The model's published point (2^20 signers) comes from another parameter set: it is only a bound.",
+  ],
+  "falcon-labrador": [
+    "Implémentation tierce, non auditée, dont la vérification n'est pas succincte (elle croît avec n). La mémoire limite n à une centaine ; à n = 100, l'implémentation avorte parfois, selon les clés tirées au hasard (détail dans le journal). Le modèle n'a pas de valeur pour cette construction.",
+    "Third-party implementation, not audited, whose verification is not succinct (it grows with n). Memory limits n to about a hundred; at n = 100 the implementation sometimes aborts, depending on the randomly drawn keys (details in the journal). The model has no value for this construction.",
+  ],
 };
 
 const aggName = (id: string): string => {
@@ -196,11 +213,9 @@ const paramCell = (p: AggRow["aggregate_bytes"], show: (v: AggRow["aggregate_byt
 
 function aggModelCell(r: AggRow): Array<Node | string> {
   const m = r.model;
-  if (m === undefined) return [tr("aucune valeur publiée", "no published value")];
-  const gap =
-    m.deviation_permille === undefined || m.ratio_permille === undefined
-      ? ""
-      : ` ; ${tr("mesuré", "measured")} ${Math.abs(Number(m.deviation_permille)) < 500 ? formatDeviation(m.deviation_permille) : formatFactor(m.ratio_permille)}`;
+  if (m === undefined) return [tr("pas de valeur dans le modèle", "no value in the model")];
+  // One format for every row: the deviation, in per cent.
+  const gap = m.deviation_permille === undefined ? "" : ` ; ${tr("mesuré", "measured")} ${formatDeviation(m.deviation_permille)}`;
   return [formatBytes(m.bytes), " ", renderBadge(badgeModel(m.trace)), h("span", { class: "ci" }, ` (${basisText(m.basis)}${gap})`)];
 }
 
@@ -234,7 +249,7 @@ function aggTable(construction: string, rows: AggRow[]): HTMLElement {
     ),
   );
   const first = rows[0];
-  const notes = [...new Set(rows.flatMap((r) => r.notes))];
+  const context = AGG_CONTEXT[construction];
   return h(
     "div",
     null,
@@ -244,12 +259,10 @@ function aggTable(construction: string, rows: AggRow[]): HTMLElement {
       : h(
           "p",
           { class: "field__help" },
+          context === undefined ? "" : `${tr(context[0], context[1])} `,
           tr("Implémentation : ", "Implementation: "),
           externalLink(first.repo, first.library),
-          tr(". Limites notées par le banc (en anglais) : ", ". Limits recorded by the bench: "),
-          notes.join(" "),
-          " ",
-          tr("Fichiers : ", "Files: "),
+          tr(". Fichiers de mesure (avec les notes du banc, en anglais) : ", ". Measurement files (with the bench's notes): "),
           ...rows.flatMap((r, i) => [i === 0 ? "" : ", ", externalLink(repoFile(r.source), `n=${formatInt(r.n)}${r.log_inv_rate === undefined ? "" : `/${String(r.log_inv_rate)}`}`)]),
           ".",
         ),
@@ -272,7 +285,7 @@ function aggregationSection(a: AggValidation): HTMLElement {
       null,
       tr(
         "Trois familles mesurées sur notre machine, avec des implémentations de recherche publiques : celles des auteurs pour leanVM et Lemur, une implémentation tierce pour Falcon + LaBRADOR. Chaque agrégat mesuré a été vérifié, et un agrégat altéré d'un bit a été refusé. Le modèle n'a de taille publiée que pour leanVM et Lemur, chacune à un seul nombre de signataires : la colonne « Modèle » dit d'où vient son chiffre.",
-        "Three families measured on our machine, with public research implementations: the authors' own for leanVM and Lemur, a third-party one for Falcon + LaBRADOR. Every measured aggregate was verified, and an aggregate altered by one bit was refused. The model has a published size only for leanVM and Lemur, each at a single number of signers: the “Model” column says where its figure comes from.",
+        "Three families measured on our machine, with public research implementations: the authors' own for leanVM and Lemur, a third-party one for Falcon + LaBRADOR. Every measured aggregate was verified, and an aggregate altered by one bit was refused. The model has a size only for leanVM and Lemur, each at a single number of signers: the “Model” column says where its figure comes from.",
       ),
     ),
     h(
