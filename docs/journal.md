@@ -658,3 +658,79 @@ Aucun introduit : les 14 mesures sont `measured` / `verified` (commit propre). L
 - R6 : commentaire corrigé (les noms des constructions viennent de la page, pas du modèle).
 - R7 : écart `aggregate_size` noté ci-dessus.
 - R8 : cette section et la liste des `to_verify`.
+
+## Site : lisibilité dès la première visite (PRD du site, lots A et B), 2026-12-08
+
+PRD : `docs/site-readability-prd.md`. Plan : `docs/plan-site-lisibilite.md`, validé par Noé le 2026-12-08. Ses décisions :
+- ligne `main` seule (`ecole` garde son accueil réduit) ;
+- lots A et B dans la même passe ;
+- textes rédigés par l'agent, relus par Noé avant la fusion.
+
+### Données (`params/protocol_state.toml`, `pqcost-core::state`)
+
+- **`[synthesis]`** : la question de l'accueil et trois phrases, FR et EN. Chaque phrase cite au moins une mesure existante, et le cœur refuse une mesure inconnue. La prochaine étape n'est pas écrite à la main : c'est la première échéance de la chaîne.
+- **Échéances (`[[event]]` de type `target`)** : elles nomment désormais leur `actor` et leur `done_when`/`done_when_en`, ce qu'il faudra constater pour les tenir. Le cœur refuse une échéance qui ne les donne pas. Une date peut aussi être une année (`AAAA`), pour garder la précision de la source.
+- **Prochaines expériences de pqcost (`[[step]]`)** : question, statut (`available`, `planned` ou `open`), date facultative, références vers le plan ou le journal (URL obligatoire), et `reviewed`, le jour où Noé confirme le statut. Tant que `reviewed` manque, la page affiche « statut à confirmer par l'auteur ». Écart au plan : ces étapes vivent dans `protocol_state.toml`, pas dans un `roadmap.toml` séparé. On garde ainsi un seul chargeur et une seule validation.
+- **Échéance passée** : quand la période d'une échéance est finie à la date du visiteur, la page affiche « échéance passée, activation à vérifier ». Le calcul (`overdue`, `deadlineEnd`) vit dans `web/src/home-model.ts`, à côté de `recent()` : c'est une comparaison de dates pour l'affichage, pas du modèle. Le cœur ne peut pas lire l'horloge (`CLAUDE.md` §4).
+
+### Pages
+
+- **Accueil.** Il s'ouvre sur le bilan daté : la date du relevé, la question, les trois phrases avec un lien vers leur fiche, puis la prochaine étape annoncée et sa source. Le texte pédagogique et un court lexique (signature, réseau principal, réseau d'essai ou prototype, consensus) passent dans un volet repliable.
+  Nouvel ordre : bilan, « Ce qui vient ensuite », Solana, autres réseaux, puis actualités, rejeu, chronologie, chiffres et méthode. Les anciennes ancres restent valides.
+- **« Ce qui vient ensuite » (`#suite`).** Deux tableaux séparés, pour qu'une date annoncée ne se lise jamais comme un plan de l'auteur :
+  - engagements des réseaux : acteur, étape, échéance, ce qu'il faudra constater, source ;
+  - prochaines expériences de pqcost.
+- **Autres réseaux.** Chaque ligne commence par l'usage concerné et le niveau atteint.
+- **Navigation.**
+  - En-tête : trois liens fixes, « État des lieux », « Simuler un scénario » et « Vérifier les mesures ».
+  - Sommaire : un `<details>` en bas à droite, utilisable au toucher et au clavier. Ses liens sont de vraies ancres : la section s'inscrit dans l'adresse, et elle survit au rechargement et au bouton Retour.
+  - Après un changement de page, le focus va sur le titre, et une région `aria-live` annonce la page. `main` n'est plus `aria-live` : chaque nouveau rendu relisait toute la page.
+  - Un lien d'évitement mène au contenu.
+  - Le pied de page a de vrais liens vers les sources, le journal et l'état des lieux.
+  - Si le WASM ne charge pas, la page renvoie à `docs/etat-des-lieux.md` et aux données structurées.
+- **Explorateur.** La question vient en tête : un exemple de référence, le schéma, le transport de la clé, et le verdict juste à côté. Sous le verdict, le même scénario avec l'autre transport de clé, recalculé par le cœur. Les autres réglages sont regroupés par question dans des volets repliables. Les cinq scénarios et la bascule publié/mesuré ne changent pas. Une annonce courte du verdict remplace la région `aria-live` qui couvrait tous les résultats.
+- **Validation.** La page devient « Vérifier les mesures ».
+  - Un guide de lecture repliable distingue mesuré, publié et calculé, ainsi que les trois cas : donnée absente, autre jeu de paramètres, à vérifier.
+  - Chaque tableau commence par « ce que montre ce tableau » et sa limite.
+  - L'explication des écarts passe avant les tableaux.
+  - Un écart sans valeur publiée s'affiche « sans comparaison » (avant : « nouveau »).
+- **Rejeu.** Il dit que les transactions sont observées et que le remplacement de leurs signatures est simulé.
+
+### Vérifications
+
+- `cargo fmt`, `clippy -D warnings`, `cargo test --workspace` (115 tests) ; vitest (63 tests, dont l'échéance passée à chaque précision de date) ; `tsc`.
+- `web/scripts/check-rendered.mjs` : 45 contrôles, dont ceux de la recette du PRD :
+  - à 390 × 844, la date et la première phrase du bilan sont dans le premier écran ;
+  - à 320 px, aucune page ne défile à l'horizontale ;
+  - les trois liens de l'en-tête sont identiques sur chaque page, et la page courante est marquée ;
+  - le focus va sur le titre après un changement de page ;
+  - `#ailleurs` est retrouvé après un rechargement et après le bouton Retour, et un lien du sommaire inscrit sa section dans l'adresse ;
+  - l'ancienne ancre `#m-…` fonctionne toujours ;
+  - échec simulé du WASM (requête bloquée) : le lien vers l'état des lieux est présent ;
+  - au téléphone, le réglage de la clé et son verdict sont sur le même écran ;
+  - chaque tableau de validation a sa phrase d'enseignement ou de limite.
+- Contrastes calculés : petits libellés à au moins 4,5:1 (gris atténué 4,8:1 sur crème). Le gris doux (3,1:1) ne sert qu'aux grands titres.
+
+### Passage du `verifier` (2026-12-08)
+
+Verdict : **OK avec réserves**. Aucun résumé ne fait passer une étape préparatoire ou une annonce pour une protection active. Traitement des réserves :
+
+- **R1** : la 3ᵉ phrase du bilan parle des votes ; elle cite maintenant aussi `solana-ax-votes`.
+- **R2** : la 2ᵉ phrase renvoie d'abord à `solana-winternitz-vault`, qui soutient « seul un coffre optionnel ». « Restent vulnérables » s'appuie sur la feuille de route et sur le constat principal de l'état des lieux.
+- **R3** : le critère de la phase 1 de Solana est donné comme notre lecture de « securing assets », à confirmer dans la source.
+- **R4** : les deux critères d'Ethereum (2028 et 2029) reprennent le périmètre de la fiche : exécution, consensus et données.
+- **R5** : la référence du banc Linux x86 renvoie au journal du palier 2, qui annonce ce run.
+- **R6** : une expérience aux mesures publiées affiche « mesures du … » ; les autres, leur date prévue ou « date ouverte ».
+- **R7** : le cœur refuse une synthèse dont la chaîne n'a aucune échéance (sinon, la prochaine étape disparaîtrait sans erreur). Le test est ajouté.
+- **R8** : nouveaux contrôles : bouton Retour, « date ouverte » et statut de relecture en français, page de validation en anglais.
+  - Le zoom à 200 % est couvert par le contrôle à 320 px : à 200 %, un écran de 640 px CSS est plus large.
+  - L'affichage réel de « échéance passée » n'est pas contrôlé dans la page, car aucune échéance n'est encore dépassée. Sa logique est testée dans vitest pour chaque précision de date.
+- **R9** : accepté. Les phrases « ce que montre ce tableau / limite » de la page de validation sont du texte d'interface écrit en TypeScript, comme les contextes du palier 5. Leur contenu reprend le journal (paliers 2 et 5).
+- **Écart non signalé, relevé par le `verifier`** : le sommaire utilise des ancres natives, pas `history.pushState`. Le résultat est le même et il est testé.
+
+### Reste à faire par Noé
+
+- Relire les phrases de `[synthesis]`, les `done_when` et les `[[step]]`, puis renseigner `reviewed` sur chaque étape.
+- Mener le test de lecture : `docs/site-test-protocole.md`.
+- Faire un passage avec VoiceOver.
+- Écart de formulation avec l'exemple du PRD : le bilan parle d'un « cluster prototype d'Anza », pas d'un « réseau d'essai ». La source décrit un prototype de bout en bout, pas un testnet public.
