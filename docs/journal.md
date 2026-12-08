@@ -734,3 +734,30 @@ Verdict : **OK avec réserves**. Aucun résumé ne fait passer une étape prépa
 - Mener le test de lecture : `docs/site-test-protocole.md`.
 - Faire un passage avec VoiceOver.
 - Écart de formulation avec l'exemple du PRD : le bilan parle d'un « cluster prototype d'Anza », pas d'un « réseau d'essai ». La source décrit un prototype de bout en bout, pas un testnet public.
+
+### Relevé du 2026-12-08 et comparaison des réseaux
+
+Noé a partagé un tableau de 21shares (6 décembre, source secondaire) et a validé : relire les sources primaires (accès réseau accordé pour cela), mettre à jour l'état, ajouter les réseaux manquants, et présenter la comparaison avec une ligne par réseau.
+
+- **Sources relues (`read`) :**
+  - Ethereum : objectif de l'EF avant fin 2027, via pq.ethereum.org, qui cite la déclaration du 2 décembre sur X. Le post X lui-même n'est pas lisible sans JavaScript.
+  - Solana : la phase 1 est le registre de clés de secours (billet d'Anza). Le critère n'est plus « notre lecture » : il reprend le texte.
+  - NEAR : consensus post-quantique fin 2027 (billet d'août).
+  - BNB Chain : BEP-713, testnet vers janvier 2027.
+  - XRP Ledger : Ripple vise 2028.
+- **Connus seulement par la presse (`to_verify`) :**
+  - Hyperliquid (proposition au T1 2027) ;
+  - Zcash (Bonsai) ;
+  - Bitcoin (brouillons de BIP fin janvier 2027) ;
+  - la « priorité 2027 » de Ripple et le consensus hybride de NEAR au T1 2027 (cités dans les textes, sans échéance propre).
+- **Alerte BN254 du 6 décembre :** l'article que Noé a envoyé n'est pas l'annonce « fin 2027 ». C'est l'alerte de l'EF sur BN254, cassée même face à un attaquant classique. Elle entre dans la chronologie comme contexte, sans mesure liée.
+- **Mesure `read` modifiée, avec l'accord de Noé :** `ethereum-pq-deadline`. Son titre et son résumé intègrent l'objectif de 2027 ; la mention de l'échéance de 2029 est conservée.
+- **Date du relevé :** `meta.retrieved` passe au 2026-12-08.
+- **Comparaison des réseaux (« Ailleurs ») :** une ligne par réseau, avec :
+  - le niveau atteint, sur quatre paliers (le format de 21shares, avec nos niveaux et nos couleurs) ;
+  - les mesures qui atteignent ce niveau, chacune avec son titre, sa surface et son statut ;
+  - la prochaine échéance.
+
+  Les titres sont affichés, pas seulement la surface. Sans eux, Solana paraîtrait « en production » au même titre qu'Algorand, alors que ses mesures en production sont des transactions agrandies (une préparation) et un coffre optionnel. Le texte d'introduction précise que « comptes protégés ne veut pas dire consensus protégé ».
+- **Écart avec 21shares :** leur tableau dit que seul NEAR est en production. Nos relevés comptent aussi Algorand et Liquid, parce que nous classons chaque mesure et non chaque réseau. C'est expliqué dans `docs/etat-des-lieux.md` §0 bis.
+- **Contrôles :** 115 tests Rust, 64 vitest, `check-rendered` vert (contrôle de la comparaison ajouté : 11 réseaux, Solana en tête).

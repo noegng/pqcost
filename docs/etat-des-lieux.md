@@ -1,6 +1,6 @@
 # État des lieux — sécurité post-quantique des blockchains à haut débit
 
-> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
+> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0), **puis le 2026-12-08** (§0 bis, à partir d'un tableau de 21shares du 6 décembre, source secondaire, recoupé dans les sources primaires quand elles sont accessibles). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
 >
 > **Version structurée** : `params/protocol_state.toml`, lue et validée par `pqcost-core`, alimente la page d'accueil du dashboard. Toute modification de ce document doit y être reportée (et inversement), avec le même statut.
 >
@@ -20,6 +20,22 @@
 | déc. 2026 | CertiK (tracker) | 12 projets sur 53 suivis avec signatures PQ sur le mainnet (la presse en rapporte 11). Non repris dans `protocol_state.toml` : agrégateur, pas une annonce de projet. | [CertiK](https://www.certik.com/post-quantum) | lu |
 
 Le chiffre de 18 400 TPS est cité ici comme une affirmation d'Anza, pas comme un paramètre : il ne vient pas de notre banc et ne sert à aucun calcul du modèle.
+
+## 0 bis. Ajouts du 2026-12-08
+
+Point de départ : le tableau « Major blockchains make quantum safety a priority for 2027 » de 21shares (2026-12-06), une source secondaire. Chaque ligne est recoupée ci-dessous dans une source primaire quand nous avons pu la lire ; sinon elle reste « à vérifier ». Ce tableau affirme que « seul NEAR » est en production : nos relevés comptent aussi Algorand et Liquid (§4), et pour Solana des mesures préparatoires (§2.2). L'écart vient de la définition : nous classons chaque mesure, pas chaque réseau.
+
+| Date | Acteur | Fait | Source | Statut |
+|---|---|---|---|---|
+| 2026-12-02 | Ethereum Foundation | Vise la sécurité post-quantique d'Ethereum **avant fin 2027**, « without compromising security, liveness, or decentralization » ; pq.ethereum.org précise : « a goal, not a confirmed fork date ». Plus tôt que l'échéance interne de décembre 2029. | [pq.ethereum.org](https://pq.ethereum.org/), [EF sur X](https://x.com/ethereumfndn/status/2128199550837948711) | lu (via pq.ethereum.org) |
+| 2026-12-06 | Ethereum Foundation (J. Drake) | **BN254** (courbe des SNARK de Tornado Cash, RAILGUN, Privacy Pools, de rollups et de ponts) « should now be treated as insecure, including against classical, non-quantum attackers ». Le L1 et les portefeuilles ordinaires ne sont pas touchés. Pas une mesure post-quantique : une alerte qui montre que des attaques classiques progressent aussi. | [EF, BN254 security warning](https://blog.ethereum.org/2026/12/06/bn254-security-warning) | lu |
+| 2026-12-03 | Solana (Anza) | La phase 1 « securing assets » (31 mars 2027) passe par un registre natif : un portefeuille enregistre des clés post-quantiques de secours, liées à sa clé Ed25519, pour une bascule en cas de rupture. | [Anza](https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era) | lu |
+| 2026-08-24 | NEAR (Near One) | Consensus post-quantique attendu « by the end of 2027 ». La presse rapporte un consensus hybride au T1 2027 (nearcore 2.16), non relu. | [NEAR](https://near.org/blog/near-quantum-safe-roadmap) | lu (hybride T1 2027 à vérifier) |
+| 2026-12-03 | BNB Chain | **BEP-713**, quatre phases ; phase 0 (vérification de signatures PQ, comptes ERC-4337) sur testnet « around January 2027 » ; pas de date de mainnet. | [BNB Chain](https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security) | lu |
+| 2026-04-20 | Ripple (XRP Ledger) | Feuille de route en quatre phases, « full transition no later than 2028 ». La presse rapporte que Ripple en ferait une priorité de 2027 : non relu. | [Ripple](https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/) | lu (2027 à vérifier) |
+| 2026-12-04 | Hyperliquid | Signatures PQ « top priority » ; proposition technique au T1 2027, puis testnet et mainnet ; aucun schéma choisi. | [Cointelegraph](https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027) | à vérifier |
+| 2026-12-03 | Zcash (Zakura) | Bonsai, signatures SPHINCS pour le pool transparent seulement ; livraison visée « within weeks », sans ZIP ni hauteur d'activation. | [Unchained](https://unchainedcrypto.com/zakura-aims-to-bring-post-quantum-bonsai-signatures-to-zcash-within-weeks/) | à vérifier |
+| 2026-12-04 | Bitcoin | Neuf développeurs, à titre individuel, promettent des brouillons de BIP post-quantiques pour fin janvier 2027 (schéma, intégration au Script, nouveau type de sortie). | [The Block](https://www.theblock.co/news/ecosystems/2026-12-04-f2pool-cofounder-backs-post-quantum-bitcoin-upgrade-developers-target-january-proposals-450176) | à vérifier |
 
 ## 1. Vue d'ensemble
 
@@ -99,7 +115,11 @@ Relu dans les sources primaires le 2026-12-07 sauf mention « à vérifier » (d
 | NEAR | ML-DSA-65 (FIPS 204) stabilisé dans nearcore 2.13.0, vote à partir du 20 juillet 2026 | production | lu |
 | Liquid (sidechain Bitcoin, Blockstream) | deux transactions de démonstration signées SHRINCS sur le réseau principal (2026-03-03), vérifiées par un contrat Simplicity, sans changement de consensus ; ancrage et signature des blocs restent classiques. Taille de signature (324 o selon la presse) non relue. | production | [lu](https://blog.blockstream.com/blockstream-research-demonstrates-quantum-resistant-transaction-signing-on-liquid-using-simplicity-smart-contracts/) |
 | Sui | ML-DSA-65 sur testnet (protocole 143) ; version mainnet publiée le 6 décembre, activation non constatée ; objectif T1 2027 | implémenté | lu |
-| Ethereum | EIP-8450 (registre leanXMSS, brouillon) ; échéance interne décembre 2029, 2028 proposé par J. Drake ; EIP-8141 non relu | proposé | lu (EIP-8141 à vérifier) |
+| Ethereum | EIP-8450 (registre leanXMSS, brouillon) ; objectif de l'EF avant fin 2027 (2 décembre), après l'échéance interne de décembre 2029 et 2028 proposé par J. Drake ; EIP-8141 non relu | proposé | lu (EIP-8141 à vérifier) |
+| BNB Chain | BEP-713 (feuille de route, phase 0 sur testnet vers janvier 2027) | proposé | lu |
+| XRP Ledger | feuille de route de Ripple, transition complète d'ici 2028 | proposé | lu |
+| Zcash | Bonsai (SPHINCS, pool transparent), proposé par Zakura | proposé | à vérifier |
+| Hyperliquid | priorité annoncée, proposition technique au T1 2027 | recherche | à vérifier |
 | Bitcoin | BIP-361 (brouillon, avril 2026) : abandon progressif des signatures ECDSA/Schnorr après l'arrivée d'un type de sortie PQ ; section de déploiement retirée pendant la relecture (« not actionable »), pas en décembre ni faute de schéma consensuel comme le disait la presse | proposé | [lu](https://github.com/bitcoin/bips/pull/1895) |
 
 Hedera écrivait en avril 2026 qu'aucun grand réseau n'avait achevé une migration complète vers des signatures post-quantiques (à vérifier).

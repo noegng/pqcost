@@ -130,6 +130,12 @@ try {
   check(next.steps > 0 && next.steps === next.stepsOk, `prochaines étapes : ${next.stepsOk}/${next.steps} expériences pqcost avec statut et référence`);
   const ownTexts = evalJs(`document.querySelector('#suite table.steps').innerText`);
   check(/date ouverte/.test(ownTexts) && /statut à confirmer par l'auteur|relu par l'auteur le/.test(ownTexts), "prochaines étapes : « date ouverte » et statut de relecture affichés en français");
+  const cmp = evalJson(`JSON.stringify({
+    rows: document.querySelectorAll('#ailleurs table.compare tbody tr').length,
+    ok: [...document.querySelectorAll('#ailleurs table.compare tbody tr')].filter(tr => tr.querySelector('.ladder__step--on') && tr.querySelector('.compare__reached a[href^="#m-"]') && tr.querySelectorAll('td')[2].textContent.trim() !== '').length,
+    first: document.querySelector('#ailleurs table.compare tbody tr')?.dataset.chain,
+  })`);
+  check(cmp.rows > 1 && cmp.rows === cmp.ok && cmp.first === "solana", `comparaison : ${cmp.ok}/${cmp.rows} réseaux avec niveau, mesures et prochaine étape, Solana en tête`);
   check(next.order === "haut,suite,solana,ailleurs", `accueil : ordre bilan, suite, Solana, ailleurs (${next.order})`);
 
   // ---- phone: the dated summary in the first screen ----

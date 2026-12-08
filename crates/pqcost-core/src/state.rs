@@ -871,7 +871,7 @@ mod tests {
         assert!(reason(&broken).contains("at least one measure"));
         let broken = STATE.replacen(
             "chain = \"solana\"\nquestion",
-            "chain = \"bitcoin\"\nquestion",
+            "chain = \"nist\"\nquestion",
             1,
         );
         assert_ne!(broken, STATE);

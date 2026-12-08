@@ -24,7 +24,7 @@
 # prochaines expériences de pqcost, distinctes des engagements des réseaux.
 
 [meta]
-retrieved = "2026-12-07"
+retrieved = "2026-12-08"
 survey = "docs/etat-des-lieux.md"
 
 [synthesis]
@@ -303,8 +303,8 @@ surface = "accounts"
 level = "production"
 title = "Clés ML-DSA-65 (FIPS 204) sur le mainnet"
 title_en = "ML-DSA-65 keys (FIPS 204) on mainnet"
-summary = "nearcore 2.13.0 « stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme » ; vote de la mise à jour du protocole à partir du 20 juillet ; la date d'activation effective sur le mainnet n'est pas relevée. Première étape de la feuille de route de NEAR, présentée comme faite en août 2026."
-summary_en = "nearcore 2.13.0 “stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme”; protocol upgrade voting from July 20; the effective mainnet activation date is not recorded. First step of NEAR's roadmap, described as done in August 2026."
+summary = "nearcore 2.13.0 « stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme » ; vote de la mise à jour du protocole à partir du 20 juillet ; la date d'activation effective sur le mainnet n'est pas relevée. Première étape de la feuille de route de NEAR, présentée comme faite en août 2026. Le consensus, lui, reste en Ed25519 : Near One vise un consensus post-quantique fin 2027."
+summary_en = "nearcore 2.13.0 “stabilized the FIPS 204 ML-DSA-65 post-quantum signature scheme”; protocol upgrade voting from July 20; the effective mainnet activation date is not recorded. First step of NEAR's roadmap, described as done in August 2026. Consensus still uses Ed25519: Near One aims for post-quantum consensus by end of 2027."
 since = "2026-07-20"
 status = "read"
 retrieved = "2026-12-07"
@@ -367,14 +367,16 @@ id = "ethereum-pq-deadline"
 chain = "ethereum"
 surface = "consensus"
 level = "proposed"
-title = "L1 résistant au quantique : échéance interne de l'EF en décembre 2029"
-title_en = "Quantum-resistant L1: the EF's internal deadline is December 2029"
-summary = "Exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, « non-negotiable at least until January 2027 » (priorités de septembre) ; PQAI #0 annonce une revue en janvier."
-summary_en = "Execution, consensus and data. Justin Drake proposed December 2028 at Devcon; 2029 remains the internal deadline, “non-negotiable at least until January 2027” (September priorities); PQAI #0 announces a review in January."
+title = "Sécurité post-quantique visée avant fin 2027 (objectif de l'EF), après une échéance interne en décembre 2029"
+title_en = "Post-quantum security aimed for before end of 2027 (EF goal), after an internal December 2029 deadline"
+summary = "Le 2 décembre 2026, l'EF vise la sécurité post-quantique d'Ethereum avant fin 2027, « without compromising security, liveness, or decentralization » ; pq.ethereum.org précise que c'est un objectif, pas une date de fork. Avant : exécution, consensus et données. Justin Drake a proposé décembre 2028 à Devcon ; 2029 reste l'échéance interne, « non-negotiable at least until January 2027 » (priorités de septembre) ; PQAI #0 annonce une revue en janvier."
+summary_en = "On December 2, 2026, the EF aims for Ethereum's post-quantum security before the end of 2027, “without compromising security, liveness, or decentralization”; pq.ethereum.org states this is a goal, not a fork date. Before: execution, consensus and data. Justin Drake proposed December 2028 at Devcon; 2029 remains the internal deadline, “non-negotiable at least until January 2027” (September priorities); PQAI #0 announces a review in January."
 since = "2026-09-07"
 status = "read"
-retrieved = "2026-12-07"
+retrieved = "2026-12-08"
 sources = [
+  { label = "Ethereum Foundation, pq.ethereum.org (déclaration du 2026-12-02)", label_en = "Ethereum Foundation, pq.ethereum.org (statement of 2026-12-02)", url = "https://pq.ethereum.org/" },
+  { label = "Ethereum Foundation sur X (2026-12-02)", label_en = "Ethereum Foundation on X (2026-12-02)", url = "https://x.com/ethereumfndn/status/2128199550837948711" },
   { label = "Ethereum Foundation, « Protocol: Current and Emerging Priorities » (2026-09-07)", label_en = "Ethereum Foundation, “Protocol: Current and Emerging Priorities” (2026-09-07)", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" },
   { label = "Ethereum Foundation, « PQAI #0 » (2026-11-23)", label_en = "Ethereum Foundation, “PQAI #0” (2026-11-23)", url = "https://blog.ethereum.org/2026/11/23/pqai-0" },
 ]
@@ -392,6 +394,62 @@ status = "read"
 retrieved = "2026-12-07"
 sources = [{ label = "BIP-361", url = "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki" }, { label = "bitcoin/bips PR 1895", url = "https://github.com/bitcoin/bips/pull/1895" }]
 showcases = ["account-migration"]
+
+[[measure]]
+id = "bnb-bep-713"
+chain = "bnb"
+surface = "accounts"
+level = "proposed"
+title = "BEP-713 : feuille de route post-quantique en quatre phases"
+title_en = "BEP-713: four-phase post-quantum roadmap"
+summary = "Phase 0 : outils de vérification de signatures post-quantiques, testés par des comptes intelligents ERC-4337 ; testnet visé « in 4–8 weeks, around January 2027 », sans date de mainnet. Plus tard, un compte existant pourrait enregistrer une clé post-quantique en gardant son adresse. L'agrégation des votes « still depends on further research »."
+summary_en = "Phase 0: tools to verify post-quantum signatures, tested with ERC-4337 smart accounts; testnet targeted “in 4–8 weeks, around January 2027”, no mainnet date. Later, an existing account could register a post-quantum key and keep its address. Vote aggregation “still depends on further research”."
+since = "2026-12-03"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "BNB Chain, « BNB Chain's Next Steps in Post-Quantum Security » (2026-12-03)", label_en = "BNB Chain, “BNB Chain's Next Steps in Post-Quantum Security” (2026-12-03)", url = "https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security" }]
+
+[[measure]]
+id = "xrpl-pq-roadmap"
+chain = "xrpl"
+surface = "accounts"
+level = "proposed"
+title = "Feuille de route de Ripple : signatures post-quantiques natives d'ici 2028"
+title_en = "Ripple's roadmap: native post-quantum signatures by 2028"
+summary = "Quatre phases ; signatures hybrides en devnet au second semestre 2026, puis un amendement XRPL pour des signatures post-quantiques natives, « targeting full transition no later than 2028 ». La presse rapporte que Ripple en ferait une priorité de 2027 : non relu dans une source de Ripple."
+summary_en = "Four phases; hybrid signatures on devnet in the second half of 2026, then an XRPL amendment for native post-quantum signatures, “targeting full transition no later than 2028”. The press reports Ripple would make it a 2027 priority: not read in a Ripple source."
+since = "2026-04-20"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "Ripple, « Post-Quantum Readiness on the XRP Ledger » (2026-04-20)", label_en = "Ripple, “Post-Quantum Readiness on the XRP Ledger” (2026-04-20)", url = "https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/" }]
+
+[[measure]]
+id = "hyperliquid-pq-priority"
+chain = "hyperliquid"
+surface = "accounts"
+level = "research"
+title = "Signatures post-quantiques « top priority », proposition technique attendue au T1 2027"
+title_en = "Post-quantum signatures a “top priority”, technical proposal expected in Q1 2027"
+summary = "Annonce du 4 décembre 2026 sur X : utilisateurs et validateurs signent en secp256k1 ECDSA ; proposition technique au T1 2027, puis testnet et mainnet, en suivant les standards post-quantiques d'Ethereum et de l'EVM. Ni schéma ni date de mainnet. Connu par la presse."
+summary_en = "Announced on X on December 4, 2026: users and validators sign with secp256k1 ECDSA; technical proposal in Q1 2027, then testnet and mainnet, following Ethereum's and the EVM's post-quantum standards. No scheme, no mainnet date. Known from the press."
+since = "2026-12-04"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "Cointelegraph, « Hyperliquid's post-quantum technical proposal expected in Q1 2027 »", label_en = "Cointelegraph, “Hyperliquid's post-quantum technical proposal expected in Q1 2027”", url = "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027" }]
+
+[[measure]]
+id = "zcash-bonsai"
+chain = "zcash"
+surface = "accounts"
+level = "proposed"
+title = "Bonsai : signatures à base de hachage (SPHINCS) pour le pool transparent"
+title_en = "Bonsai: hash-based signatures (SPHINCS) for the transparent pool"
+summary = "Proposé le 3 décembre 2026 par Zakura (équipe d'un nœud complet Zcash), pour le seul pool transparent ; objectif : livrer « within weeks », sans ZIP ni hauteur d'activation fixées. Connu par la presse."
+summary_en = "Proposed on December 3, 2026 by Zakura (a Zcash full-node team), for the transparent pool only; goal: ship “within weeks”, with no ZIP number or activation height set. Known from the press."
+since = "2026-12-03"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "Unchained, « Zakura Aims to Bring Post-Quantum Bonsai Signatures to Zcash Within Weeks »", label_en = "Unchained, “Zakura Aims to Bring Post-Quantum Bonsai Signatures to Zcash Within Weeks”", url = "https://unchainedcrypto.com/zakura-aims-to-bring-post-quantum-bonsai-signatures-to-zcash-within-weeks/" }]
 
 # ---- Chronologie (dates relevées dans les sources) -------------------------
 #
@@ -571,8 +629,8 @@ date = "2027-03-31"
 kind = "target"
 chain = "solana"
 actor = "Anza"
-done_when = "Phase « securing assets » constatée active sur le mainnet. Notre lecture, à confirmer dans la source : un compte peut y être protégé par une signature post-quantique."
-done_when_en = "“Securing assets” phase observed active on mainnet. Our reading, to be confirmed in the source: an account can then be protected by a post-quantum signature."
+done_when = "Phase « securing assets » active sur le mainnet : le registre natif permet à un portefeuille d'enregistrer des clés post-quantiques de secours, liées à sa clé Ed25519."
+done_when_en = "“Securing assets” phase active on mainnet: the native registry lets a wallet register backup post-quantum keys, linked to its Ed25519 key."
 title = "Solana, phase 1 : actifs sécurisés sur le mainnet (« securing assets »)"
 title_en = "Solana, phase 1: assets secured on mainnet (“securing assets”)"
 status = "read"
@@ -621,6 +679,144 @@ status = "read"
 retrieved = "2026-12-07"
 sources = [{ label = "EF, priorités du protocole", label_en = "EF, protocol priorities", url = "https://blog.ethereum.org/2026/09/07/protocol-priorities" }]
 measures = ["ethereum-pq-deadline"]
+
+[[event]]
+date = "2026-12-02"
+kind = "done"
+chain = "ethereum"
+title = "Ethereum Foundation : sécurité post-quantique visée avant fin 2027 (objectif, pas une date de fork)"
+title_en = "Ethereum Foundation: post-quantum security aimed for before end of 2027 (a goal, not a fork date)"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "Ethereum Foundation, pq.ethereum.org (déclaration du 2026-12-02)", label_en = "Ethereum Foundation, pq.ethereum.org (statement of 2026-12-02)", url = "https://pq.ethereum.org/" }, { label = "Ethereum Foundation sur X (2026-12-02)", label_en = "Ethereum Foundation on X (2026-12-02)", url = "https://x.com/ethereumfndn/status/2128199550837948711" }]
+measures = ["ethereum-pq-deadline"]
+
+[[event]]
+date = "2026-12-03"
+kind = "done"
+chain = "bnb"
+title = "BNB Chain publie BEP-713, feuille de route post-quantique en quatre phases"
+title_en = "BNB Chain publishes BEP-713, a four-phase post-quantum roadmap"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "BNB Chain (2026-12-03)", url = "https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security" }]
+measures = ["bnb-bep-713"]
+
+[[event]]
+date = "2026-12-03"
+kind = "done"
+chain = "zcash"
+title = "Zakura propose Bonsai, signatures SPHINCS pour le pool transparent de Zcash"
+title_en = "Zakura proposes Bonsai, SPHINCS signatures for Zcash's transparent pool"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "Unchained", url = "https://unchainedcrypto.com/zakura-aims-to-bring-post-quantum-bonsai-signatures-to-zcash-within-weeks/" }]
+measures = ["zcash-bonsai"]
+
+[[event]]
+date = "2026-12-04"
+kind = "done"
+chain = "hyperliquid"
+title = "Hyperliquid fait des signatures post-quantiques une « top priority »"
+title_en = "Hyperliquid makes post-quantum signatures a “top priority”"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "Cointelegraph", url = "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027" }]
+measures = ["hyperliquid-pq-priority"]
+
+[[event]]
+date = "2026-12-06"
+kind = "done"
+chain = "ethereum"
+title = "Ethereum Foundation : la courbe BN254 (Tornado Cash, SNARK) à tenir pour non sûre, même face à un attaquant classique ; le L1 n'est pas touché"
+title_en = "Ethereum Foundation: the BN254 curve (Tornado Cash, SNARKs) to be treated as insecure, even against classical attackers; the L1 is not at risk"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "Ethereum Foundation, « BN254 security warning » (2026-12-06)", label_en = "Ethereum Foundation, “BN254 security warning” (2026-12-06)", url = "https://blog.ethereum.org/2026/12/06/bn254-security-warning" }]
+
+[[event]]
+date = "2027-01"
+kind = "target"
+chain = "bitcoin"
+actor = "Neuf développeurs Bitcoin, à titre individuel"
+done_when = "Brouillons de BIP publiés : un schéma de signature post-quantique, son intégration au Script et un nouveau type de sortie. Ce ne sont que des propositions : il faudra ensuite une revue publique et un soft fork."
+done_when_en = "BIP drafts published: a post-quantum signature scheme, its Script integration and a new output type. These are proposals only: public review and a soft fork would follow."
+title = "Bitcoin : brouillons de BIP post-quantiques promis pour fin janvier 2027"
+title_en = "Bitcoin: post-quantum BIP drafts promised by end of January 2027"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "The Block (2026-12-04)", url = "https://www.theblock.co/news/ecosystems/2026-12-04-f2pool-cofounder-backs-post-quantum-bitcoin-upgrade-developers-target-january-proposals-450176" }]
+measures = ["bitcoin-bip-361"]
+
+[[event]]
+date = "2027-01"
+kind = "target"
+chain = "bnb"
+actor = "BNB Chain"
+done_when = "Outils de vérification de signatures post-quantiques (phase 0) disponibles sur le testnet. Aucune date de mainnet annoncée."
+done_when_en = "Post-quantum signature verification tools (phase 0) available on testnet. No mainnet date announced."
+title = "BNB Chain : phase 0 de BEP-713 sur le testnet (« around January 2027 »)"
+title_en = "BNB Chain: BEP-713 phase 0 on testnet (“around January 2027”)"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "BNB Chain (2026-12-03)", url = "https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security" }]
+measures = ["bnb-bep-713"]
+
+[[event]]
+date = "2027-03"
+kind = "target"
+chain = "hyperliquid"
+actor = "Hyperliquid"
+done_when = "Proposition technique publiée (schéma de signature, migration) ; testnet et mainnet viendraient ensuite."
+done_when_en = "Technical proposal published (signature scheme, migration); testnet and mainnet would follow."
+title = "Hyperliquid : proposition technique post-quantique au T1 2027"
+title_en = "Hyperliquid: post-quantum technical proposal in Q1 2027"
+status = "to_verify"
+retrieved = "2026-12-08"
+sources = [{ label = "Cointelegraph", url = "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027" }]
+measures = ["hyperliquid-pq-priority"]
+
+[[event]]
+date = "2027-12"
+kind = "target"
+chain = "ethereum"
+actor = "Ethereum Foundation"
+done_when = "Ethereum sécurisé contre le quantique sur le mainnet (signatures des comptes et des validateurs), « without compromising security, liveness, or decentralization ». Objectif, pas une date de fork."
+done_when_en = "Ethereum secured against quantum attacks on mainnet (account and validator signatures), “without compromising security, liveness, or decentralization”. A goal, not a fork date."
+title = "Ethereum : sécurité post-quantique visée avant fin 2027 (objectif de l'EF)"
+title_en = "Ethereum: post-quantum security aimed for before end of 2027 (EF goal)"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "Ethereum Foundation, pq.ethereum.org (déclaration du 2026-12-02)", label_en = "Ethereum Foundation, pq.ethereum.org (statement of 2026-12-02)", url = "https://pq.ethereum.org/" }]
+measures = ["ethereum-pq-deadline"]
+
+[[event]]
+date = "2027-12"
+kind = "target"
+chain = "near"
+actor = "Near One"
+done_when = "Consensus post-quantique actif sur le mainnet : les validateurs ne signent plus seulement en Ed25519."
+done_when_en = "Post-quantum consensus active on mainnet: validators no longer sign with Ed25519 only."
+title = "NEAR : consensus post-quantique visé fin 2027"
+title_en = "NEAR: post-quantum consensus aimed for end of 2027"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "NEAR, « quantum-safe roadmap » (2026-08-24)", label_en = "NEAR, “quantum-safe roadmap” (2026-08-24)", url = "https://near.org/blog/near-quantum-safe-roadmap" }]
+measures = ["near-pq-keys"]
+
+[[event]]
+date = "2028"
+kind = "target"
+chain = "xrpl"
+actor = "Ripple"
+done_when = "Amendement XRPL de signatures post-quantiques natives activé sur le mainnet (« no later than 2028 »)."
+done_when_en = "XRPL amendment for native post-quantum signatures active on mainnet (“no later than 2028”)."
+title = "XRP Ledger : transition complète vers des signatures post-quantiques d'ici 2028"
+title_en = "XRP Ledger: full transition to post-quantum signatures by 2028"
+status = "read"
+retrieved = "2026-12-08"
+sources = [{ label = "Ripple (2026-04-20)", url = "https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/" }]
+measures = ["xrpl-pq-roadmap"]
 
 # ---- Showcases : chiffres du modèle reliés aux mesures (FR-16, FR-17) ------
 #

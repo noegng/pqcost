@@ -484,3 +484,23 @@ section[tabindex="-1"]:focus, h1[tabindex="-1"]:focus, main:focus { outline: non
 .lesson + .table-wrap .validation caption { padding-top: 1rem; }
 .reading { max-width: 52rem; margin-top: 1rem; }
 .reading .lexicon { padding: 0.75rem 0.9rem; }
+
+/* ---- Network comparison: one row, four steps ----------------------------- */
+.compare { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.compare th, .compare td { text-align: left; vertical-align: top; padding: 0.75rem 0.75rem 0.75rem 0; border-bottom: 1px solid var(--line); }
+.compare thead th { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
+.compare tbody th { font: 500 1rem/1.4 var(--sans); white-space: nowrap; }
+.ladder { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0.2rem 0 0.3rem; padding: 0; min-width: 12rem; }
+.ladder__step { height: 0.55rem; background: var(--line); font-size: 0; overflow: hidden; }
+.ladder__step--on { background: var(--ember); }
+.ladder__step--production.ladder__step--on { background: var(--spec); }
+.ladder__text { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
+.compare__reached { list-style: none; margin: 0; padding: 0; }
+.compare__reached li + li { margin-top: 0.35rem; }
+.compare + h3, .table-wrap:has(.compare) + h3 { margin-top: 3rem; }
+@media (max-width: 760px) {
+  .compare thead { display: none; }
+  .compare tr { display: block; border-bottom: 2px solid var(--line); padding: 0.5rem 0; }
+  .compare th, .compare td { display: block; border: 0; padding: 0.3rem 0; }
+  .compare td::before { content: attr(data-label); display: block; font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
+}

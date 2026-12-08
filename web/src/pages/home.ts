@@ -9,6 +9,7 @@ import { formatBytes, formatDate, formatDecimal, formatInt } from "../format";
 import { dict, pick, tr } from "../i18n";
 import {
   CHAIN_TEXT,
+  chainRows,
   citing,
   elsewhere,
   furthest,
@@ -520,6 +521,54 @@ function elsewhereIntro(state: ProtocolState): string {
   );
 }
 
+/** "One network, one row": the level reached on a four-step ladder, what
+ * it is reached for, and the next announced step. */
+function comparison(state: ProtocolState): HTMLElement {
+  const steps = [...LEVELS].reverse();
+  const cols = [tr("Réseau", "Network"), tr("Niveau atteint", "Level reached"), tr("Atteint pour", "Reached for"), tr("Prochaine étape annoncée", "Next announced step")] as const;
+  const rows = chainRows(state).map((r) => {
+    const ladder = h(
+      "ol",
+      { class: "ladder", "aria-label": `${tr("Niveau atteint", "Level reached")} : ${LEVEL_TEXT[r.top]}` },
+      ...steps.map((l) => h("li", { class: steps.indexOf(l) <= steps.indexOf(r.top) ? `ladder__step ladder__step--on ladder__step--${r.top}` : "ladder__step", "aria-hidden": "true" }, LEVEL_TEXT[l])),
+    );
+    return h(
+      "tr",
+      { "data-chain": r.chain },
+      h("th", { scope: "row" }, chainName(r.chain)),
+      h("td", { "data-label": cols[1] }, ladder, h("span", { class: "ladder__text" }, LEVEL_TEXT[r.top])),
+      // The measures themselves, not just their surface: a larger transaction
+      // in production prepares for new signatures, it protects nothing.
+      h(
+        "td",
+        { "data-label": cols[2] },
+        h(
+          "ul",
+          { class: "compare__reached" },
+          ...r.reached.map((m) => h("li", null, h("a", { href: `#m-${m.id}` }, title(m)), " ", h("span", { class: "chain" }, SURFACE_TEXT[m.surface].toLowerCase()), " ", renderClaim(m.status, m.sources, m.retrieved))),
+        ),
+      ),
+      h("td", { "data-label": cols[3] }, ...(r.next === undefined ? [h("span", { class: "none" }, tr("aucune échéance annoncée", "no deadline announced"))] : nextCell(r.next))),
+    );
+  });
+  return h(
+    "div",
+    { class: "table-wrap" },
+    h("table", { class: "compare" }, h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))), h("tbody", null, ...rows)),
+  );
+}
+
+function nextCell(e: TimelineEvent): Array<Node | string> {
+  return [
+    h("strong", null, capital(eventDate(e))),
+    tr(" : ", ": "),
+    title(e),
+    ...(overdue(e, today()) ? [h("span", { class: "overdue" }, tr(" (échéance passée, activation à vérifier)", " (deadline passed, activation to be checked)"))] : []),
+    " ",
+    renderClaim(e.status, e.sources, e.retrieved),
+  ];
+}
+
 function elsewhereSection(state: ProtocolState): HTMLElement | null {
   if (elsewhere(state).length === 0) return null;
   // Each row starts with what it concerns and how far it went, then the
@@ -541,7 +590,17 @@ function elsewhereSection(state: ProtocolState): HTMLElement | null {
     "section",
     { id: "ailleurs", class: "band", "aria-labelledby": "ailleurs-title" },
     tag(tr("Normes et autres chaînes", "Standards and other chains")),
-    heading("ailleurs-title", tr("Où en sont les autres réseaux", "Where do the other networks stand,"), tr("et les organismes de normalisation ?", "and the standards bodies?")),
+    heading("ailleurs-title", tr("Comparer les réseaux,", "Compare the networks,"), tr("et ce qu'en disent les normes.", "and what the standards say.")),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        "Une ligne par réseau, quatre paliers : recherche (l'équipe annonce y travailler), proposé (un texte public), implémenté (dans un prototype ou sur un réseau d'essai), en production (sur le réseau principal). Un réseau est « en production » dès qu'une mesure l'est, même pour un seul usage : la colonne suivante dit lequel. Comptes protégés ne veut pas dire consensus protégé.",
+        "One row per network, four steps: research (the team says it works on it), proposed (a public text), implemented (in a prototype or on a test network), in production (on the main network). A network is “in production” as soon as one measure is, even for a single use: the next column says which. Protected accounts do not mean protected consensus.",
+      ),
+    ),
+    comparison(state),
+    h("h3", { id: "ailleurs-detail" }, tr("Le détail, mesure par mesure", "The detail, measure by measure")),
     h("p", { class: "intro" }, elsewhereIntro(state)),
     h(
       "div",

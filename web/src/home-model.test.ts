@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as wasm from "./wasm/pqcost_wasm.js";
 import { makeCore } from "./core";
-import { citing, deadlineEnd, elsewhere, furthest, inputs, LEVELS, matrix, nextTarget, overdue, recent, SURFACES, timeline, timelineChains } from "./home-model";
+import { chainRows, citing, deadlineEnd, elsewhere, furthest, inputs, LEVELS, matrix, nextTarget, overdue, recent, SURFACES, timeline, timelineChains } from "./home-model";
 
 wasm.initSync({ module: readFileSync(new URL("./wasm/pqcost_wasm_bg.wasm", import.meta.url)) });
 const state = makeCore(wasm).state();
@@ -113,4 +113,19 @@ test("the synthesis and the pqcost steps come from the core", () => {
   for (const s of state.synthesis.sentences) for (const m of s.measures) expect(ids.has(m)).toBe(true);
   expect(state.steps.map((s) => s.status)).toContain("available");
   for (const t of timeline(state).targets) expect(t.done_when_en).toBeTruthy();
+});
+
+test("the network comparison has one row per chain, Solana first, each with its level and next step", () => {
+  const rows = chainRows(state);
+  expect(rows[0]?.chain).toBe("solana");
+  expect(new Set(rows.map((r) => r.chain)).size).toBe(rows.length);
+  expect(rows.some((r) => r.chain === "nist")).toBe(false);
+  for (const r of rows) {
+    expect(r.reached.length).toBeGreaterThan(0);
+    expect(r.reached.every((m) => m.level === r.top && m.chain === r.chain)).toBe(true);
+  }
+  // After Solana, from production down to research.
+  const levels = rows.slice(1).map((r) => LEVELS.indexOf(r.top));
+  expect(levels).toEqual([...levels].sort((a, b) => a - b));
+  expect(rows.find((r) => r.chain === "ethereum")?.next?.date).toBe("2027-12");
 });
