@@ -168,13 +168,12 @@ pub struct Sentence {
     pub measures: Vec<String>,
 }
 
-/// The dated summary that opens the home page: a question about one chain
+/// The dated summary that opens the home page: a question across networks
 /// and the sentences that answer it, each tied to its measures. The next
-/// step is not written here: it is the chain's first announced deadline.
+/// steps are not written here: they are the soonest announced deadlines.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Synthesis {
-    pub chain: String,
     pub question: String,
     pub question_en: String,
     #[serde(rename(deserialize = "sentence"))]
@@ -404,13 +403,10 @@ fn check_event(e: &Event, measures: &BTreeSet<&str>, survey: &str) -> Result<()>
 }
 
 fn check_synthesis(s: &Synthesis, measures: &BTreeSet<&str>) -> Result<()> {
-    if [&s.chain, &s.question, &s.question_en]
-        .iter()
-        .any(|t| blank(t))
-    {
+    if [&s.question, &s.question_en].iter().any(|t| blank(t)) {
         return Err(invalid(
             "synthesis",
-            "chain, question and question_en must not be empty",
+            "question and question_en must not be empty",
         ));
     }
     if s.sentences.is_empty() {
@@ -579,15 +575,11 @@ impl ProtocolState {
             check_event(e, &ids, &raw.meta.retrieved)?;
         }
         check_synthesis(&raw.synthesis, &ids)?;
-        // The summary's "next step" is the chain's first deadline: it must exist.
-        if !raw
-            .event
-            .iter()
-            .any(|e| e.kind == EventKind::Target && e.chain == raw.synthesis.chain)
-        {
+        // The summary's "next steps" are the soonest deadlines: one must exist.
+        if !raw.event.iter().any(|e| e.kind == EventKind::Target) {
             return Err(invalid(
                 "synthesis",
-                "the summary's chain needs at least one announced deadline",
+                "the summary needs at least one announced deadline",
             ));
         }
         let mut step_ids = BTreeSet::new();
@@ -858,24 +850,32 @@ mod tests {
     #[test]
     fn synthesis_cites_known_measures() {
         let s = ProtocolState::embedded(&params()).unwrap();
-        assert_eq!(s.synthesis.chain, "solana");
+        // Across networks: the sentences cite measures of several chains.
+        let chains: BTreeSet<&str> = s
+            .synthesis
+            .sentences
+            .iter()
+            .flat_map(|x| &x.measures)
+            .filter_map(|id| s.measures.iter().find(|m| &m.id == id))
+            .map(|m| m.chain.as_str())
+            .collect();
+        assert!(chains.len() >= 3, "{chains:?}");
         assert!(s.synthesis.sentences.len() >= 3);
         let broken = STATE.replacen(
-            "measures = [\"solana-v1-tx-4096\"]\n",
+            "measures = [\"algorand-falcon\", \"near-pq-keys\", \"liquid-shrincs\"]\n",
             "measures = [\"nope\"]\n",
             1,
         );
         assert_ne!(broken, STATE);
         assert!(reason(&broken).contains("unknown measure"));
-        let broken = STATE.replacen("measures = [\"solana-v1-tx-4096\"]\n", "measures = []\n", 1);
-        assert!(reason(&broken).contains("at least one measure"));
         let broken = STATE.replacen(
-            "chain = \"solana\"\nquestion",
-            "chain = \"nist\"\nquestion",
+            "measures = [\"algorand-falcon\", \"near-pq-keys\", \"liquid-shrincs\"]\n",
+            "measures = []\n",
             1,
         );
-        assert_ne!(broken, STATE);
-        assert!(reason(&broken).contains("deadline"));
+        assert!(reason(&broken).contains("at least one measure"));
+        let broken = STATE.replace("kind = \"target\"", "kind = \"done\"");
+        assert!(reason(&broken).contains("`done`") || reason(&broken).contains("deadline"));
     }
 
     #[test]

@@ -149,8 +149,8 @@ export interface ChainRow {
   next: TimelineEvent | undefined;
 }
 
-/** One row per network (standards bodies aside), Solana first, then by level
- * reached: the comparison "one question per network". A network counts as
+/** One row per network (standards bodies aside), by level reached: the
+ * comparison "one question per network". A network counts as
  * in production as soon as one measure is, for whatever use: the row says
  * which. */
 export function chainRows(state: ProtocolState): ChainRow[] {
@@ -161,8 +161,7 @@ export function chainRows(state: ProtocolState): ChainRow[] {
     if (top === undefined) return [];
     return [{ chain, top, reached: ms.filter((m) => m.level === top), next: nextTarget(state, chain) }];
   });
-  const rank = (r: ChainRow) => (r.chain === "solana" ? -1 : LEVELS.indexOf(r.top));
-  return rows.sort((a, b) => rank(a) - rank(b));
+  return rows.sort((a, b) => LEVELS.indexOf(a.top) - LEVELS.indexOf(b.top));
 }
 
 /** Chains present in the timeline, in order of first appearance. */

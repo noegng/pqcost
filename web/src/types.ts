@@ -107,7 +107,6 @@ export interface Sentence {
 
 /** The dated summary that opens the home page. */
 export interface Synthesis {
-  chain: string;
   question: string;
   question_en: string;
   sentences: Sentence[];

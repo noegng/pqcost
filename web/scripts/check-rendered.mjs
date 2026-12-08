@@ -133,10 +133,9 @@ try {
   const cmp = evalJson(`JSON.stringify({
     rows: document.querySelectorAll('#ailleurs table.compare tbody tr').length,
     ok: [...document.querySelectorAll('#ailleurs table.compare tbody tr')].filter(tr => tr.querySelector('.ladder__step--on') && tr.querySelector('.compare__reached a[href^="#m-"]') && tr.querySelectorAll('td')[2].textContent.trim() !== '').length,
-    first: document.querySelector('#ailleurs table.compare tbody tr')?.dataset.chain,
   })`);
-  check(cmp.rows > 1 && cmp.rows === cmp.ok && cmp.first === "solana", `comparaison : ${cmp.ok}/${cmp.rows} réseaux avec niveau, mesures et prochaine étape, Solana en tête`);
-  check(next.order === "haut,suite,solana,ailleurs", `accueil : ordre bilan, suite, Solana, ailleurs (${next.order})`);
+  check(cmp.rows > 1 && cmp.rows === cmp.ok, `comparaison : ${cmp.ok}/${cmp.rows} réseaux avec niveau, mesures et prochaine étape`);
+  check(next.order === "haut,suite,ailleurs,solana", `accueil : ordre bilan, suite, réseaux comparés, Solana (${next.order})`);
 
   // ---- phone: the dated summary in the first screen ----
   ab("set", "viewport", "390", "844");
@@ -357,7 +356,7 @@ try {
   evalJs(`document.querySelector('.lang button[data-lang=fr]').click(); "ok"`);
   wait(500);
   const back = evalJs(`document.documentElement.lang + "|" + document.querySelector('#hero-title').textContent`);
-  check(back.startsWith("fr|Où en sont"), `retour au français : ${back.slice(0, 40)}`);
+  check(back.startsWith("fr|Où en sont les blockchains"), `retour au français : ${back.slice(0, 40)}`);
 
   // ---- errors and hosts ----
   const errors = ab("errors");

@@ -17,7 +17,6 @@ import {
   LEVEL_TEXT,
   LEVELS,
   matrix,
-  nextTarget,
   overdue,
   recent,
   SURFACE_TEXT,
@@ -34,6 +33,8 @@ import type { Measure, ProtocolState, Provenance, ReplayResult, Showcase, Step, 
 // Order of the figures: from what is live today to what is still open.
 const SHOWCASE_ORDER = ["tx-limits", "key-transport", "account-migration", "quorum-certificate"];
 const RECENT_DAYS = 30;
+// Deadlines quoted in the opening summary; the rest are under "What comes next".
+const NEXT_IN_SUMMARY = 3;
 
 const chainName = (c: string) => CHAIN_TEXT[c] ?? c;
 
@@ -72,7 +73,7 @@ function measureCard(m: Measure, state: ProtocolState): HTMLElement {
 function hero(state: ProtocolState): HTMLElement {
   const syn = state.synthesis;
   const byId = new Map(state.measures.map((m) => [m.id, m]));
-  const next = nextTarget(state, syn.chain);
+  const next = timeline(state).targets.slice(0, NEXT_IN_SUMMARY);
   const sentences = syn.sentences.map((x) => {
     // One link per sentence, to its main measure; that record cites the rest.
     const m = byId.get(x.measures[0] ?? "");
@@ -93,34 +94,43 @@ function hero(state: ProtocolState): HTMLElement {
       h("p", { class: "kicker" }, h("time", { datetime: state.meta.retrieved }, surveyOf(state))),
       h("h1", { id: "hero-title", class: "display display--hero", tabindex: "-1" }, pick(syn.question, syn.question_en)),
       h("ul", { class: "synthesis" }, ...sentences),
-      next === undefined ? null : nextStep(next),
+      next.length === 0 ? null : nextSteps(next),
       h(
         "p",
         { class: "actions" },
-        h("a", { class: "button button--solid", href: "#solana" }, tr("Voir ce qui fonctionne déjà", "See what already works")),
-        h("a", { class: "button button--ghost", href: "#ailleurs" }, tr("Comparer les réseaux", "Compare the networks")),
+        h("a", { class: "button button--solid", href: "#ailleurs" }, tr("Comparer les réseaux", "Compare the networks")),
+        h("a", { class: "button button--ghost", href: "#solana" }, tr("Solana en détail", "Solana in detail")),
       ),
       primer(),
     ),
   );
 }
 
-/** "Next announced step": who, when, what, and where to check it. */
-function nextStep(e: TimelineEvent): HTMLElement {
-  const late = overdue(e, today());
+/** The soonest announced deadlines, across networks: who, when, what, and
+ * where to check it. Each stays an announcement until it is observed. */
+function nextSteps(events: TimelineEvent[]): HTMLElement {
+  const now = today();
   return h(
     "div",
-    { class: `next-step${late ? " next-step--late" : ""}` },
-    h("p", { class: "next-step__label" }, tr("Prochaine étape annoncée", "Next announced step")),
+    { class: "next-step" },
+    h("p", { class: "next-step__label" }, tr("Prochaines étapes annoncées (des annonces, pas encore des déploiements)", "Next announced steps (announcements, not yet deployments)")),
     h(
-      "p",
-      { class: "next-step__text" },
-      tr(`${e.actor ?? chainName(e.chain)} vise ${deadlineWhen(e.date)} : `, `${e.actor ?? chainName(e.chain)} aims for ${deadlineWhen(e.date)}: `),
-      title(e),
-      ". ",
-      late ? h("strong", { class: "overdue" }, tr("Échéance passée, activation à vérifier.", "Deadline passed, activation to be checked.")) : tr("C'est une annonce, pas encore un déploiement.", "This is an announcement, not yet a deployment."),
+      "ul",
+      { class: "next-step__list" },
+      ...events.map((e) =>
+        h(
+          "li",
+          null,
+          h("strong", null, capital(deadlineWhen(e.date))),
+          tr(` — ${e.actor ?? chainName(e.chain)} : `, ` — ${e.actor ?? chainName(e.chain)}: `),
+          title(e),
+          " ",
+          renderClaim(e.status, e.sources, e.retrieved),
+          overdue(e, now) ? h("strong", { class: "overdue" }, tr(" Échéance passée, activation à vérifier.", " Deadline passed, activation to be checked.")) : null,
+        ),
+      ),
     ),
-    h("p", { class: "next-step__source" }, renderClaim(e.status, e.sources, e.retrieved), " ", ...sourceLinks(e.sources), " · ", h("a", { href: "#suite" }, tr("toutes les prochaines étapes", "all next steps"))),
+    h("p", { class: "next-step__source" }, h("a", { href: "#suite" }, tr("toutes les prochaines étapes, avec leurs sources", "all next steps, with their sources"))),
   );
 }
 
@@ -392,8 +402,8 @@ function solanaSection(state: ProtocolState, replay: ReplayResult | null): HTMLE
   return h(
     "section",
     { id: "solana", class: "band", "aria-labelledby": "solana-title" },
-    tag("Solana"),
-    heading("solana-title", tr("Où en est Solana", "Where does Solana stand"), tr("face au risque quantique ?", "on the quantum threat?")),
+    tag(tr("Solana, en détail", "Solana, in detail")),
+    heading("solana-title", tr("Un réseau en détail : Solana,", "One network in detail: Solana,"), tr("surface par surface.", "surface by surface.")),
     solanaAnswer(state, replay),
     h(
       "p",
@@ -771,14 +781,14 @@ function replaySection(r: ReplayResult): HTMLElement {
 export function renderHome(app: HTMLElement, state: ProtocolState, replay: ReplayResult | null = null): void {
   const news = recentSection(state);
   const others = elsewhereSection(state);
-  // The answer first, then what comes next, Solana in detail and the other
-  // networks; the news, the replay, the timeline and the figures follow,
+  // The answer first, then what comes next, the networks compared and Solana
+  // in detail; the news, the replay, the timeline and the figures follow,
   // each reachable from the contents.
   app.replaceChildren(
     hero(state),
     nextSection(state),
-    solanaSection(state, replay),
     ...(others === null ? [] : [others]),
+    solanaSection(state, replay),
     ...(news === null ? [] : [news]),
     ...(replay === null ? [] : [replaySection(replay)]),
     timelineSection(state),
