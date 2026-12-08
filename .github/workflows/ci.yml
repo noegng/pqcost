@@ -39,6 +39,21 @@ jobs:
         with:
           path: web/dist
 
+  pqagg:
+    # Aggregation bench (palier 5): its own workspace, so the research
+    # dependencies stay out of the main build. Built and tested at n = 4; the
+    # measurements themselves run only on the bench machine.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/pqagg
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --release --all-targets -- -D warnings
+      - run: cargo test --locked --release
+
   deploy:
     # Publishes only after every check above passed on main.
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

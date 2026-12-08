@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/pqcost-core", "crates/pqcost-wasm", "crates/solana-replay", "crates/pqbench"]
+# A workspace of its own: its research dependencies stay out of the main build.
+exclude = ["crates/pqagg"]
 
 [workspace.package]
 version = "0.1.0"

@@ -277,7 +277,7 @@ pub struct Validation {
 
 /// `x / y` in per mille, rounded half away from zero; `None` when `y` is
 /// not positive or the result does not fit.
-fn permille(x: i128, y: i128) -> Option<i64> {
+pub(crate) fn permille(x: i128, y: i128) -> Option<i64> {
     if y <= 0 {
         return None;
     }

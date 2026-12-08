@@ -11,7 +11,7 @@ import { CoreError, loadCore, type Core } from "./core";
 import { h } from "./dom";
 import { lang, setLang, tr, type Lang } from "./i18n";
 import { renderHome } from "./pages/home";
-import { runValidation } from "./measured-model";
+import { runAggregationValidation, runValidation } from "./measured-model";
 import { runReplay } from "./replay-model";
 import { mountToc, unmountToc } from "./toc";
 
@@ -83,7 +83,7 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
     const labels = Object.fromEntries(
       Object.values((core.catalog() as unknown as { schemes: Record<string, { id: string; label: string }> }).schemes).map((s) => [s.id, s.label]),
     );
-    (await import("./pages/validation")).renderValidation(app, runValidation(core), labels);
+    (await import("./pages/validation")).renderValidation(app, runValidation(core), labels, runAggregationValidation(core));
   } else {
     renderHome(app, core.state(), runReplay(core));
     mountToc(app);

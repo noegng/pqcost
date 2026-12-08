@@ -590,3 +590,71 @@ Inchangés : les ratios de Jump et le temps Ed25519 supposé (40 µs) restent `t
 - R8 : la note du ratio mesuré cite les deux fichiers (schéma et Ed25519).
 - R9 : écart au plan : la bascule n'est que dans l'explorateur, parce que l'accueil n'affiche aucun temps de vérification.
 - R10 : durées toujours à une décimale (39,0 µs, IC [38,9 µs ; 39,0 µs]).
+
+## Palier 5 : mesurer l'agrégation post-quantique (FR-50 à FR-52, RQ3), 2026-12-07
+
+Plan : `docs/plan-palier-5.md`, validé par Noé le 2026-12-07. Décisions : accès aux dépôts GitHub pour le dérisquage ; trois familles (leanVM, Lemur, Falcon + LaBRADOR), chaque limite affichée ; n = 10 000 là où c'est faisable ; signataires Lemur recopiés, et affichés comme tels.
+
+### Dérisquage
+
+- leanMultisig est devenu leanVM (`leanEthereum/leanVM`). Il passe à n = 10 000 sur l'Apple M5 (24 Go).
+- condor-rs (`184c2e3`), cité par FR-50, est écarté : son exemple « aggregate_falcon » prouve un témoin aléatoire, pas de vraies signatures Falcon, et le dépôt ne bouge plus depuis septembre 2025. Remplacé par aggregate-falcon-rs (implémentation tierce, mai 2026, non auditée), seule implémentation publique trouvée qui agrège de vraies signatures Falcon-512 par LaBRADOR.
+- Lemur (artefact d'ePrint 2026/1161) n'implémente qu'un jeu de paramètres (τ = 20, prévu pour 1 024 signataires ; 8 192 « dans le profil »). Une clé prend 6 min à générer sur 10 cœurs (arbre de 2^20 créneaux) : le banc des auteurs génère 2 signataires et les recopie ; nous faisons de même.
+
+### Dépendances (crate `pqagg`, workspace à part)
+
+`crates/pqagg` est exclu du workspace racine : leanVM compte des dizaines de crates, et ni `cargo test --workspace`, ni le WASM, ni le job CI principal ne doivent les compiler. Un job CI `pqagg` le construit et le teste à n = 4.
+
+- leanVM `4c68f7e51c1c7b2e2db780760c17c357a04300ca` (Git, MIT/Apache-2.0) : `aggregation` (avec `signers-cache`), `claims`, `experimental_dispatch`, `isa`, `lean_xmss`, `allocator` (jemalloc, l'allocateur de leur banc, utilisé pour les trois familles), `bench_harness` (pic RSS par `getrusage` : l'`unsafe` reste dans la dépendance).
+- Lemur `0a32529de1b14dfc20af1065c38c075921e9044e` (Git, MIT) : `lemur-rs`.
+- aggregate-falcon-rs `c2e8e866d9fdec5a3f46e4f4ecb0079d588b5a76` (Git, MIT) : `aggregate-falcon`, et `bincode =1.3.3` pour encoder sa preuve.
+- `pqcrypto-falcon =0.4.1`, `pqcrypto-traits =0.3.5` (PQClean) : les clés et signatures Falcon-512 au format round 3 que décode aggregate-falcon-rs, aux versions de son `Cargo.lock`. `fn-dsa` 0.4.0, notre bibliothèque Falcon du palier 2, n'emballe pas les bits dans le même ordre (coefficients de la clé publique en petit-boutiste, là où Falcon round 3 commence par le bit de poids fort) : ses clés et signatures ont les mêmes tailles mais ne s'échangent pas avec les autres implémentations. Le libellé « pre-FIPS 206 encoding » des JSON du palier 2 veut dire « encodage antérieur à FIPS 206 », pas « encodage Falcon round 3 ».
+- `anyhow`, `thiserror`, `serde_json` aux versions du workspace racine.
+- Compilation : `lto = "thin"`, `codegen-units = 1` et `target-cpu=native` (`crates/pqagg/.cargo/config.toml`), les réglages de leanVM, appliqués aux trois familles. L'export refuse de tourner hors de `crates/pqagg`, où ce fichier s'applique.
+
+### Méthode
+
+- Un processus enfant par (construction, n) : la mémoire pic d'une mesure est la sienne (pic RSS du processus, génération des signataires comprise).
+- Un passage d'échauffement, puis 5 passages mesurés (n ≤ 1 024) ou 3 ; le JSON garde la médiane, le min, le max et chaque passage.
+- Chaque agrégat mesuré est vérifié à partir de ses octets et des seules données publiques (clés, message) ; un agrégat dont un bit est inversé doit être refusé, sinon la mesure échoue. Les tests (n = 4) inversent aussi le premier et le dernier octet et tronquent l'agrégat.
+- Une mesure qui avorte est retentée, 3 fois au plus ; chaque échec est écrit dans le JSON (`failed_attempts` et une note), jamais effacé.
+- leanVM : taux WHIR 1/2 (celui du point `paper`) et 1/4 (celui de l'en-tête de son README) ; mode mémoire réduite à n = 10 000 seulement (environ 20 Go sans lui). Clés élaguées à 16 indices de feuille, comme les signataires du banc de leanVM ; signatures et vérification inchangées.
+
+### Résultats (run du commit `f6d8750`, Apple M5, 2026-12-07 UTC)
+
+| Construction | n | Agrégat | Agrégation | Vérification | Mémoire pic |
+|---|---|---|---|---|---|
+| leanVM, taux 1/2 | 100 / 1 000 / 10 000 | 244 / 280 / 340 ko | 80 ms / 0,48 s / 8,8 s | 5,4 / 5,7 / 9,2 ms | 0,46 / 2,0 / 11,4 Go |
+| leanVM, taux 1/4 | 100 / 1 000 / 10 000 | 172 / 199 / 244 ko | 0,11 / 0,81 / 17,1 s | 4,8 / 5,5 / 7,7 ms | 0,53 / 2,4 / 15,2 Go |
+| Lemur | 100 / 1 024 / 8 192 / 10 000 | 163 / 191 / 213 / 214 ko | 0,10 / 1,0 / 3,5 / 5,8 s | 4,5 / 13,8 / 100 / 122 ms | 0,15 / 1,3 / 10,6 / 13,1 Go |
+| Falcon + LaBRADOR | 8 / 32 / 64 / 100 | 75 / 71 / 84 / 82 ko | 1,0 / 3,3 / 6,7 / 14,5 s | 0,83 / 2,6 / 6,3 / 11,2 s | 3,8 / 14,1 / 14,9 / 15,4 Go |
+
+Face au modèle :
+- leanVM, taux 1/2 : le seul point `paper` (1 550 signatures, 346 112 o, commit `44635ca` de leanVM) sert de borne en dessous de 1 550 et de dernière valeur au-delà. À n = 10 000, le modèle reporte 346 112 o « au-delà des points publiés » ; la mesure donne 339 920 o (−1,8 %). La version mesurée (`4c68f7e`) n'est pas celle du point : l'écart mêle l'évolution du code et la machine.
+- Lemur : le seul point `paper` (380 000 o pour 2^20 signataires) sert de borne ; mesuré de 0,43× à 0,56× de cette borne, ce qui est attendu pour 100 à 10 000 signataires.
+- Falcon + LaBRADOR : aucune valeur dans `params/` ; la vérification, non succincte, prend des secondes et croît avec n.
+
+### Écarts et limites
+
+- FR-51 (n = 10 000) : atteint pour leanVM ; Lemur à 10 000 hors de son profil (noté dans le JSON) ; Falcon + LaBRADOR jusqu'à n = 100.
+- Falcon + LaBRADOR avorte au hasard à n = 100 (panique « capacity overflow » dans aggregate-falcon-rs, qui dépend des clés tirées) : échec au premier run complet et à 2 essais manuels sur 4 ; au run retenu, la mesure a réussi du premier coup. Les clés de PQClean viennent du générateur de l'OS : ce run n'est pas rejouable à l'identique, seulement statistiquement.
+- Lemur : 2 signataires distincts recopiés jusqu'à n ; la vérification individuelle préalable de l'agrégation porte donc sur des copies.
+- leanVM écrit son cache de signataires dans sa copie Git de Cargo (`~/.cargo/git/checkouts/…`) ; Lemur écrit le sien dans `crates/pqagg/target/pqagg-cache/`. Chaque cache est revérifié au chargement.
+- Le dérisquage avait mesuré, avec le banc de leanVM, 39 s de preuve à n = 10 000 (taux 1/4, mémoire réduite) ; notre banc mesure 17,1 s. Écart non expliqué (nombre de threads ? cache des signataires ?) ; les deux chiffres sont gardés ici.
+- Premier run complet (commit `836283f`) écarté : écrit sous les anciens noms `data/measured/agg-*.json`, qui cassaient la bascule du palier 3 (elle charge tous les `data/measured/*.json`), et sans Falcon n = 100. Les mesures publiées viennent du second run.
+- Écart au PRD §6.1 : `trait Aggregator` n'a pas `aggregate_size(n)`. Une preuve n'a pas de taille prévisible par formule ; la taille est celle de l'agrégat encodé, mesurée. Le critère du plan (§4) « tailles cohérentes avec `aggregate_size(n)` » est donc remplacé par la vérification de chaque agrégat et le refus des agrégats altérés.
+
+### `to_verify`
+
+Aucun introduit : les 14 mesures sont `measured` / `verified` (commit propre). Les points `paper` comparés (leanVM, Lemur) étaient déjà `verified`.
+
+### Passage du `verifier` (2026-12-08) : OK avec réserves, toutes traitées
+
+Écarts recalculés à la main (leanVM n = 10 000 : −1,8 % ; Lemur n = 8 192 : 0,561), point leanVM `paper` relu dans le README de `44635ca`, 14 JSON cohérents ; bascule du palier 3 intacte.
+- R1 et R3 : la page disait seulement les limites du banc, en anglais, dans les notes. Chaque tableau d'agrégation porte maintenant une phrase en français et en anglais : version de leanVM différente du point publié, taux 1/4 sans valeur dans le modèle ; Lemur recopié, hors profil à 10 000, point publié d'un autre jeu de paramètres ; Falcon + LaBRADOR non audité, non succinct, échecs aléatoires à n = 100. La note n'est pas ajoutée aux JSON, pour ne pas écarter le code du run publié ; à faire au prochain run.
+- R2 : « aucune valeur publiée » était faux (le README de leanVM publie aussi le taux 1/4, Aardal et al. publient des tailles Falcon) : remplacé par « pas de valeur dans le modèle ». Ajouter ces points à `params/` reste à décider par Noé.
+- R4 : un seul format d'écart (pourcentage) dans les tableaux d'agrégation.
+- R5 : les notes du banc, en anglais, restent dans les JSON, liés sous chaque tableau.
+- R6 : commentaire corrigé (les noms des constructions viennent de la page, pas du modèle).
+- R7 : écart `aggregate_size` noté ci-dessus.
+- R8 : cette section et la liste des `to_verify`.
