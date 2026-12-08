@@ -14,11 +14,38 @@
 # `gap = true` (niveau research) : surface exposée sans mesure relevée, affichée
 # comme lacune et jamais comptée comme un niveau atteint.
 # Surfaces : accounts | propagation | consensus | programs | standards
-# Dates (`since`) : AAAA-MM-JJ ou AAAA-MM.
+# Dates (`since`) : AAAA-MM-JJ ou AAAA-MM. Échéances (`[[event]]` de type
+# `target`) : AAAA-MM-JJ, AAAA-MM ou AAAA, à la précision de la source, avec
+# l'acteur qui porte l'échéance et ce qu'il faudra constater (`done_when`).
+#
+# `[synthesis]` : le bilan daté qui ouvre l'accueil. Chaque phrase cite les
+# mesures qui la fondent ; la prochaine étape n'y est pas écrite, c'est la
+# première échéance de la chaîne. `[[step]]` (en fin de fichier) : les
+# prochaines expériences de pqcost, distinctes des engagements des réseaux.
 
 [meta]
 retrieved = "2026-12-07"
 survey = "docs/etat-des-lieux.md"
+
+[synthesis]
+chain = "solana"
+question = "Où en sont les signatures post-quantiques sur Solana ?"
+question_en = "Where do post-quantum signatures stand on Solana?"
+
+[[synthesis.sentence]]
+text = "Solana a agrandi ses transactions pour faire de la place à des signatures plus volumineuses."
+text_en = "Solana has enlarged its transactions to make room for larger signatures."
+measures = ["solana-v1-tx-4096"]
+
+[[synthesis.sentence]]
+text = "Sur son réseau principal, les signatures du protocole restent vulnérables à un futur ordinateur quantique suffisamment puissant : seul un coffre optionnel, hors protocole, protège déjà des fonds."
+text_en = "On its main network, the protocol's signatures remain vulnerable to a future, powerful enough quantum computer: only an optional vault, outside the protocol, already protects funds."
+measures = ["solana-winternitz-vault", "solana-pq-roadmap"]
+
+[[synthesis.sentence]]
+text = "Un cluster prototype d'Anza a déjà fait tourner des transactions et des votes signés en post-quantique ; la vérification Falcon est implémentée dans les deux clients, sans être activée."
+text_en = "A prototype cluster run by Anza has already processed transactions and votes signed post-quantum; Falcon verification is implemented in both clients, but not activated."
+measures = ["solana-pq-prototype-cluster", "solana-ax-votes", "solana-falcon-clients"]
 
 # ---- Solana ----------------------------------------------------------------
 
@@ -529,6 +556,9 @@ measures = ["sui-pq-testnet"]
 date = "2027-03"
 kind = "target"
 chain = "sui"
+actor = "Sui (Mysten Labs)"
+done_when = "Signatures ML-DSA-65 acceptées pour les comptes sur le mainnet (version de protocole 145 active)."
+done_when_en = "ML-DSA-65 signatures accepted for accounts on mainnet (protocol version 145 active)."
 title = "Sui : authentification post-quantique native des comptes sur le mainnet (T1 2027)"
 title_en = "Sui: native post-quantum account authentication on mainnet (Q1 2027)"
 status = "read"
@@ -540,6 +570,9 @@ measures = ["sui-pq-testnet"]
 date = "2027-03-31"
 kind = "target"
 chain = "solana"
+actor = "Anza"
+done_when = "Phase « securing assets » constatée active sur le mainnet. Notre lecture, à confirmer dans la source : un compte peut y être protégé par une signature post-quantique."
+done_when_en = "“Securing assets” phase observed active on mainnet. Our reading, to be confirmed in the source: an account can then be protected by a post-quantum signature."
 title = "Solana, phase 1 : actifs sécurisés sur le mainnet (« securing assets »)"
 title_en = "Solana, phase 1: assets secured on mainnet (“securing assets”)"
 status = "read"
@@ -551,6 +584,9 @@ measures = ["solana-pq-roadmap"]
 date = "2027-12"
 kind = "target"
 chain = "solana"
+actor = "Anza"
+done_when = "Votes et certificats du consensus signés en post-quantique sur le mainnet."
+done_when_en = "Consensus votes and certificates signed post-quantum on mainnet."
 title = "Solana, phase 2 : cryptographie du consensus remplacée sur le mainnet"
 title_en = "Solana, phase 2: consensus cryptography replaced on mainnet"
 status = "read"
@@ -562,6 +598,9 @@ measures = ["solana-pq-roadmap"]
 date = "2028-12"
 kind = "target"
 chain = "ethereum"
+actor = "Justin Drake (Ethereum Foundation)"
+done_when = "Date adoptée par l'Ethereum Foundation, puis L1 résistant au quantique sur le mainnet (exécution, consensus et données)."
+done_when_en = "Date adopted by the Ethereum Foundation, then a quantum-resistant L1 on mainnet (execution, consensus and data)."
 title = "Ethereum : cible proposée par Justin Drake (non adoptée)"
 title_en = "Ethereum: target proposed by Justin Drake (not adopted)"
 status = "read"
@@ -573,6 +612,9 @@ measures = ["ethereum-pq-deadline"]
 date = "2029-12"
 kind = "target"
 chain = "ethereum"
+actor = "Ethereum Foundation"
+done_when = "Fork du mainnet qui rend le L1 résistant au quantique (exécution, consensus et données)."
+done_when_en = "Mainnet fork that makes the L1 quantum-resistant (execution, consensus and data)."
 title = "Ethereum : échéance interne de l'EF pour un L1 résistant au quantique"
 title_en = "Ethereum: the EF's internal deadline for a quantum-resistant L1"
 status = "read"
@@ -731,3 +773,35 @@ replace = { chunk_signature = [{ scheme = "falcon-512", pk = "carried" }] }
 label = "Vers ML-DSA-44, morceaux signés en ML-DSA-44"
 label_en = "To ML-DSA-44, chunks signed with ML-DSA-44"
 replace = { target_scheme = "ml-dsa-44", chunk_signature = [{ scheme = "ml-dsa-44", pk = "carried" }] }
+
+# ---- Prochaines expériences de pqcost --------------------------------------
+#
+# Ce que l'auteur prévoit de mesurer ou de modéliser, distinct des échéances
+# des réseaux. `reviewed` : jour où Noé a confirmé le statut ; absent tant
+# qu'il ne l'a pas relu (l'interface l'indique).
+# Statuts : available (mesures publiées) | planned (accepté) | open (à arbitrer).
+
+[[step]]
+id = "aggregation-costs"
+question = "Combien pèse et combien coûte un certificat de quorum post-quantique agrégé (leanVM, Lemur, Falcon + LaBRADOR) ?"
+question_en = "How large and how costly is an aggregated post-quantum quorum certificate (leanVM, Lemur, Falcon + LaBRADOR)?"
+status = "available"
+date = "2026-12-07"
+refs = [
+  { label = "Plan de mesure de l'agrégation", label_en = "Aggregation measurement plan", url = "https://github.com/noegng/pqcost/blob/main/docs/plan-palier-5.md" },
+  { label = "Journal, palier 5", label_en = "Journal, milestone 5 (in French)", url = "https://github.com/noegng/pqcost/blob/main/docs/journal.md" },
+]
+
+[[step]]
+id = "finality-latency"
+question = "Quel effet un certificat post-quantique a-t-il sur la latence de finalité, selon la famille de signature ?"
+question_en = "What does a post-quantum certificate do to finality latency, by signature family?"
+status = "planned"
+refs = [{ label = "PRD, palier 6 (pqsim)", label_en = "PRD, milestone 6 (pqsim, in French)", url = "https://github.com/noegng/pqcost/blob/main/PRD.md" }]
+
+[[step]]
+id = "second-machine"
+question = "Les mesures du banc se reproduisent-elles sur une seconde machine (Linux x86) ?"
+question_en = "Do the bench measurements reproduce on a second machine (Linux x86)?"
+status = "open"
+refs = [{ label = "Journal, palier 2 (run Linux x86 prévu)", label_en = "Journal, milestone 2 (Linux x86 run planned, in French)", url = "https://github.com/noegng/pqcost/blob/main/docs/journal.md" }]
