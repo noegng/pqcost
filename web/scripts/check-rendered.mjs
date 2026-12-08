@@ -11,6 +11,12 @@
 //  3. FR-30: the explorer's values switch; FR-31: every value of the
 //     validation page carries a badge, aggregation runs (RQ3) included.
 //  4. No page error, no console error or warning, no host other than the local server.
+//  5. Site readability (docs/site-readability-prd.md): the dated summary in
+//     the first phone screen, no sideways scroll at 320 px, three stable
+//     header links, section addresses that survive a reload, focus on the
+//     title after a page change, the next steps, the explorer's verdict on
+//     the same phone screen as its setting, and a fallback when the model
+//     (WASM) does not load.
 //  FR-14 compares exact numbers (not substrings), the fits verdicts and the
 //  worded values (limiting factor, size basis).
 
@@ -54,8 +60,8 @@ try {
   const home = evalJson(`JSON.stringify({
     cells: document.querySelectorAll('.figures td').length,
     cellsWithBadge: [...document.querySelectorAll('.figures td')].filter(td => td.querySelector('.badge')).length,
-    measures: document.querySelectorAll('article.measure, .elsewhere tbody tr').length,
-    measuresWithClaim: [...document.querySelectorAll('article.measure, .elsewhere tbody tr')].filter(m => m.querySelector('[class*=badge--claim]')).length,
+    measures: document.querySelectorAll('article.measure, #ailleurs tbody tr').length,
+    measuresWithClaim: [...document.querySelectorAll('article.measure, #ailleurs tbody tr')].filter(m => m.querySelector('[class*=badge--claim]')).length,
   })`);
   check(home.cells > 0 && home.cells === home.cellsWithBadge, `accueil : ${home.cellsWithBadge}/${home.cells} cellules chiffrées avec badge`);
   check(home.measures > 0 && home.measures === home.measuresWithClaim, `accueil : ${home.measuresWithClaim}/${home.measures} mesures avec statut`);
@@ -110,6 +116,111 @@ try {
     broken: [...document.querySelectorAll('.toc a')].filter(a => !document.getElementById(a.hash.slice(1))).length,
   })`);
   check(toc.items > 0 && toc.items === toc.sections && toc.broken === 0, `sommaire : ${toc.items} entrées pour ${toc.sections} sections, ${toc.broken} sans cible`);
+
+  // What comes next: every deadline says who, when and what must be
+  // observed, with its status; every pqcost step its status and a reference.
+  const next = evalJson(`JSON.stringify({
+    deadlines: document.querySelectorAll('#suite table.next tbody tr').length,
+    complete: [...document.querySelectorAll('#suite table.next tbody tr')].filter(tr => tr.querySelectorAll('td').length === 5 && tr.querySelector('[class*=badge--claim]') && tr.querySelector('time') && tr.querySelectorAll('td')[3].textContent.trim() !== '—').length,
+    steps: document.querySelectorAll('#suite table.steps tbody tr').length,
+    stepsOk: [...document.querySelectorAll('#suite table.steps tbody tr')].filter(tr => tr.querySelector('.step') && tr.querySelector('a[href^="https://github.com/noegng/pqcost/"]')).length,
+    order: [...document.querySelectorAll('main > section[id]')].slice(0, 4).map(s => s.id).join(','),
+  })`);
+  check(next.deadlines > 0 && next.deadlines === next.complete, `prochaines étapes : ${next.complete}/${next.deadlines} échéances complètes (acteur, date, critère, statut)`);
+  check(next.steps > 0 && next.steps === next.stepsOk, `prochaines étapes : ${next.stepsOk}/${next.steps} expériences pqcost avec statut et référence`);
+  const ownTexts = evalJs(`document.querySelector('#suite table.steps').innerText`);
+  check(/date ouverte/.test(ownTexts) && /statut à confirmer par l'auteur|relu par l'auteur le/.test(ownTexts), "prochaines étapes : « date ouverte » et statut de relecture affichés en français");
+  check(next.order === "haut,suite,solana,ailleurs", `accueil : ordre bilan, suite, Solana, ailleurs (${next.order})`);
+
+  // ---- phone: the dated summary in the first screen ----
+  ab("set", "viewport", "390", "844");
+  ab("open", `${URL_}?w=390`);
+  wait(1500);
+  const phone = evalJson(`JSON.stringify({
+    date: document.querySelector('.hero .kicker time')?.getBoundingClientRect().bottom,
+    first: document.querySelector('.synthesis li')?.getBoundingClientRect().bottom,
+    height: innerHeight,
+  })`);
+  check(phone.date > 0 && phone.first > 0 && phone.first <= phone.height, `téléphone 390×844 : date (${Math.round(phone.date)} px) et conclusion (${Math.round(phone.first)} px) dans le premier écran`);
+  // Explorer: choose the key transport, read the verdict on the same screen.
+  ab("open", `${URL_}?w=390#/explorateur`);
+  wait(1500);
+  const verdict = evalJson(`(async () => {
+    const pk = document.querySelector('select[name=pk]');
+    pk.value = 'registered';
+    pk.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 300));
+    return JSON.stringify({
+      setting: pk.getBoundingClientRect().top,
+      verdict: document.querySelector('.txfit__verdicts')?.getBoundingClientRect().bottom,
+      other: document.querySelector('.txfit__other')?.textContent ?? '',
+      height: innerHeight,
+    });
+  })()`);
+  check(verdict.setting >= 0 && verdict.verdict <= verdict.height, `téléphone : réglage de la clé (${Math.round(verdict.setting)} px) et verdict (${Math.round(verdict.verdict)} px) sur le même écran`);
+  check(verdict.other.startsWith("Avec la clé portée"), `explorateur : effet du réglage affiché (${verdict.other.slice(0, 40)}…)`);
+  // No sideways scroll at 320 px on any page.
+  ab("set", "viewport", "320", "700");
+  const wide = [];
+  for (const route of ["", "#/explorateur", "#/validation"]) {
+    ab("open", `${URL_}?w=320${route}`);
+    wait(1200);
+    const w = evalJs(`document.documentElement.scrollWidth`);
+    if (w > 320) wide.push(`${route || "#/"} : ${w} px`);
+  }
+  check(wide.length === 0, `320 px : aucun défilement horizontal${wide.length ? ` (${wide.join(", ")})` : ""}`);
+  ab("set", "viewport", "1440", "900");
+
+  // ---- navigation: three stable links, section addresses, focus ----
+  const navOk = [];
+  for (const [route, current] of [["#/", "home"], ["#/explorateur", "explorer"], ["#/validation", "validation"]]) {
+    ab("open", `${URL_}${route}`);
+    wait(1000);
+    const nav = evalJson(`JSON.stringify([...document.querySelectorAll('.site-header .nav-link')].map(a => [a.getAttribute('href'), a.dataset.route, a.getAttribute('aria-current')]))`);
+    const hrefs = nav.map((n) => n[0]).join(" ");
+    const marked = nav.filter((n) => n[2] === "page").map((n) => n[1]);
+    if (hrefs === "#/ #/explorateur #/validation" && marked.length === 1 && marked[0] === current) navOk.push(current);
+  }
+  check(navOk.length === 3, `en-tête : trois liens identiques sur chaque page, page courante marquée (${navOk.join(", ")})`);
+  evalJs(`document.querySelector('.nav-link[data-route=explorer]').click(); "ok"`);
+  wait(1200);
+  const focused = evalJs(`document.activeElement?.tagName + "|" + document.activeElement?.textContent`);
+  check(focused.startsWith("H1|"), `focus sur le titre après changement de page (${focused.slice(0, 40)})`);
+  ab("open", `${URL_}#ailleurs`);
+  wait(1200);
+  ab("reload");
+  wait(1500);
+  const anchored = evalJson(`JSON.stringify({ hash: location.hash, top: document.getElementById('ailleurs')?.getBoundingClientRect().top })`);
+  check(anchored.hash === "#ailleurs" && Math.abs(anchored.top) < 40, `adresse de section : #ailleurs retrouvée après rechargement (haut à ${Math.round(anchored.top)} px)`);
+  const tocLink = evalJson(`(async () => {
+    const toc = document.querySelector('details.toc');
+    toc.querySelector('summary').click();
+    const a = [...toc.querySelectorAll('a')].find(x => x.hash === '#chronologie');
+    a.click();
+    await new Promise(r => setTimeout(r, 400));
+    return JSON.stringify({ hash: location.hash, open: toc.open });
+  })()`);
+  check(tocLink.hash === "#chronologie" && !tocLink.open, `sommaire : le lien inscrit la section dans l'adresse et se referme (${tocLink.hash})`);
+  // Back returns to the previous section address.
+  ab("back");
+  wait(800);
+  const backHash = evalJson(`JSON.stringify({ hash: location.hash, top: Math.round(document.getElementById('ailleurs')?.getBoundingClientRect().top ?? 9999) })`);
+  check(backHash.hash === "#ailleurs" && Math.abs(backHash.top) < 40, `bouton Retour : retour à #ailleurs (haut à ${backHash.top} px)`);
+  // Old anchors keep working.
+  ab("open", `${URL_}#m-solana-v1-tx-4096`);
+  wait(1200);
+  const old = evalJs(`Math.round(document.getElementById('m-solana-v1-tx-4096')?.getBoundingClientRect().top ?? -1)`);
+  check(old >= 0 && old < 200, `ancienne ancre #m-… toujours valide (${old} px)`);
+
+  // ---- model unavailable: the page leads to the written survey ----
+  ab("network", "route", "**/*.wasm", "--abort");
+  ab("open", `${URL_}?wasm=off`);
+  wait(1500);
+  const fallback = evalJs(`[...document.querySelectorAll('main a')].map(a => a.href).join(' ')`);
+  ab("network", "unroute", "**/*.wasm");
+  check(fallback.includes("docs/etat-des-lieux.md"), `échec du WASM : lien vers l'état des lieux rédigé`);
+  ab("errors", "--clear");
+  ab("console", "--clear");
 
   // ---- explorer: FR-14 on the rendered page ----
   ab("open", `${URL_}#/explorateur`);
@@ -186,7 +297,8 @@ try {
     rows: document.querySelectorAll('table.validation tbody tr').length,
     valueCells: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).length,
     valueCellsOk: [...document.querySelectorAll('table.validation tbody tr')].flatMap(tr => [...tr.querySelectorAll('td')].slice(0, -1)).filter(td => td.querySelector('.badge') || /aucune valeur publiée|pas de valeur dans le modèle|signature|clé publique/.test(td.textContent)).length,
-    current: document.querySelector('.nav-validation')?.getAttribute('aria-current'),
+    current: document.querySelector('.nav-link[data-route=validation]')?.getAttribute('aria-current'),
+    lessons: document.querySelectorAll('.lesson').length,
     aggTables: document.querySelectorAll('#agg-title ~ div table.validation').length,
     aggRows: document.querySelectorAll('#agg-title ~ div table.validation tbody tr').length,
     aggCells: [...document.querySelectorAll('#agg-title ~ div table.validation tbody td')].length,
@@ -195,6 +307,7 @@ try {
   check(val.tables === 3 + val.aggTables && val.rows > 0, `validation : ${val.tables} tableaux, ${val.rows} lignes`);
   check(val.valueCells === val.valueCellsOk, `validation : ${val.valueCellsOk}/${val.valueCells} valeurs avec badge (ou sans valeur publiée)`);
   check(val.current === "page", "validation : lien de l'en-tête marqué comme page courante");
+  check(val.lessons >= val.tables, `validation : ${val.lessons} phrases d'enseignement ou de limite pour ${val.tables} tableaux`);
   // RQ3 (palier 5): one table per measured aggregation construction.
   check(val.aggTables === 3 && val.aggRows > 0, `agrégation : ${val.aggTables} tableaux, ${val.aggRows} lignes`);
   check(val.aggCells === val.aggCellsOk, `agrégation : ${val.aggCellsOk}/${val.aggCells} valeurs avec badge (ou sans valeur dans le modèle)`);
@@ -210,7 +323,7 @@ try {
     chartBadges: [...document.querySelectorAll('figure.chart')].filter(f => f.querySelector('figcaption .badge')).length,
     title: document.querySelector('main h1')?.textContent,
   })`);
-  check(enExplorer.lang === "en" && enExplorer.title === "Model explorer", `anglais : explorateur traduit (${enExplorer.title}, lang=${enExplorer.lang})`);
+  check(enExplorer.lang === "en" && enExplorer.title === "Simulate a scenario", `anglais : explorateur traduit (${enExplorer.title}, lang=${enExplorer.lang})`);
   check(evalJs(`document.querySelectorAll('.toc').length`) === 0, "sommaire absent de l'explorateur");
   check(enExplorer.charts === 5 && enExplorer.chartBadges === 5, `anglais : ${enExplorer.chartBadges}/${enExplorer.charts} graphiques avec badge`);
   ab("open", URL_);
@@ -222,8 +335,15 @@ try {
     cellsWithBadge: [...document.querySelectorAll('.figures td')].filter(td => td.querySelector('.badge')).length,
     events: document.querySelectorAll('.timeline li.event').length,
     eventsWithClaim: [...document.querySelectorAll('.timeline li.event')].filter(e => e.querySelector('[class*=badge--claim]')).length,
-    french: ['Relevé du', 'Voir la chronologie', 'échéance annoncée', 'Entrées d','Mesures concernées', 'à vérifier'].filter(w => document.querySelector('main').innerText.includes(w)),
+    french: ['Relevé du', 'Ce qui vient ensuite', 'Prochaine étape', 'voir la fiche', 'date ouverte', 'échéance annoncée', 'Entrées d', 'Mesures concernées', 'à vérifier'].filter(w => document.querySelector('main').innerText.includes(w) || document.querySelector('.toc')?.textContent.includes(w)),
   })`);
+  ab("open", `${URL_}#/validation`);
+  wait(1200);
+  const enVal = evalJs(`document.querySelector('main').innerText`);
+  const frVal = ["Ce que montre", "Limite.", "Lire cette page", "sans comparaison", "aucune valeur publiée"].filter((w) => enVal.includes(w));
+  check(frVal.length === 0 && enVal.includes("What this table shows"), `anglais : page de validation traduite${frVal.length ? ` (${frVal.join(", ")})` : ""}`);
+  ab("open", URL_);
+  wait(1500);
   check(enHome.lang === "en" && enHome.pressed === "en", `anglais : choix conservé au rechargement (lang=${enHome.lang})`);
   check(enHome.cells > 0 && enHome.cells === enHome.cellsWithBadge, `anglais : ${enHome.cellsWithBadge}/${enHome.cells} cellules chiffrées avec badge`);
   check(enHome.events > 0 && enHome.events === enHome.eventsWithClaim, `anglais : ${enHome.eventsWithClaim}/${enHome.events} étapes avec statut`);
@@ -231,7 +351,7 @@ try {
   evalJs(`document.querySelector('.lang button[data-lang=fr]').click(); "ok"`);
   wait(500);
   const back = evalJs(`document.documentElement.lang + "|" + document.querySelector('#hero-title').textContent`);
-  check(back.startsWith("fr|Les blockchains"), `retour au français : ${back.slice(0, 40)}`);
+  check(back.startsWith("fr|Où en sont"), `retour au français : ${back.slice(0, 40)}`);
 
   // ---- errors and hosts ----
   const errors = ab("errors");

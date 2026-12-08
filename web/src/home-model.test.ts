@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as wasm from "./wasm/pqcost_wasm.js";
 import { makeCore } from "./core";
-import { citing, elsewhere, furthest, inputs, LEVELS, matrix, recent, SURFACES, timeline, timelineChains } from "./home-model";
+import { citing, deadlineEnd, elsewhere, furthest, inputs, LEVELS, matrix, nextTarget, overdue, recent, SURFACES, timeline, timelineChains } from "./home-model";
 
 wasm.initSync({ module: readFileSync(new URL("./wasm/pqcost_wasm_bg.wasm", import.meta.url)) });
 const state = makeCore(wasm).state();
@@ -87,4 +87,30 @@ test("showcases list their illustrative inputs and the measures citing them", ()
   if (mig === undefined) return;
   expect(inputs(mig).map((s) => s.replace(/\s/g, " "))).toEqual(["1 000 000 comptes", "3 000 TPS", "100 ‰ du débit réservés"]);
   expect(citing(state, "account-migration").map((m) => m.id)).toContain("solana-account-migration-prototype");
+});
+
+test("deadlines keep their precision and turn overdue only after their period", () => {
+  expect(deadlineEnd("2027-03-31")).toBe("2027-03-31");
+  expect(deadlineEnd("2027-02")).toBe("2027-02-28");
+  expect(deadlineEnd("2028-02")).toBe("2028-02-29");
+  expect(deadlineEnd("2029")).toBe("2029-12-31");
+  const solana = nextTarget(state, "solana")!;
+  expect(solana.date).toBe("2027-03-31");
+  expect(solana.actor).toBe("Anza");
+  expect(overdue(solana, "2027-03-31")).toBe(false);
+  expect(overdue(solana, "2027-04-01")).toBe(true);
+  const month = { ...solana, date: "2027-03" };
+  expect(overdue(month, "2027-03-31")).toBe(false);
+  expect(overdue(month, "2027-04-01")).toBe(true);
+  // A step already taken is never overdue.
+  expect(overdue({ ...solana, kind: "done" }, "2099-01-01")).toBe(false);
+});
+
+test("the synthesis and the pqcost steps come from the core", () => {
+  expect(state.synthesis.chain).toBe("solana");
+  expect(state.synthesis.sentences.length).toBeGreaterThanOrEqual(3);
+  const ids = new Set(state.measures.map((m) => m.id));
+  for (const s of state.synthesis.sentences) for (const m of s.measures) expect(ids.has(m)).toBe(true);
+  expect(state.steps.map((s) => s.status)).toContain("available");
+  for (const t of timeline(state).targets) expect(t.done_when_en).toBeTruthy();
 });

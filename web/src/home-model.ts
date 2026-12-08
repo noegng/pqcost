@@ -110,6 +110,31 @@ export function recent(state: ProtocolState, days: number): TimelineEvent[] {
     .reverse();
 }
 
+/** The last day a deadline covers: the day itself, the end of its month, or
+ * the end of its year. */
+export function deadlineEnd(date: string): string {
+  if (date.length === 4) return `${date}-12-31`;
+  if (date.length === 7) {
+    const [y, m] = date.split("-").map(Number);
+    if (y === undefined || m === undefined) return date;
+    // Day 0 of the next month is the last day of this one.
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return `${date}-${String(last).padStart(2, "0")}`;
+  }
+  return date;
+}
+
+/** A deadline whose period has ended by `today` (`YYYY-MM-DD`). The survey
+ * only records it as announced: its activation must be checked again. */
+export const overdue = (e: TimelineEvent, today: string): boolean => e.kind === "target" && deadlineEnd(e.date) < today;
+
+/** The visitor's date, `YYYY-MM-DD` (UTC). */
+export const today = (): string => new Date().toISOString().slice(0, 10);
+
+/** The first announced deadline of a chain. */
+export const nextTarget = (state: ProtocolState, chain: string): TimelineEvent | undefined =>
+  timeline(state).targets.find((e) => e.chain === chain);
+
 /** Chains present in the timeline, in order of first appearance. */
 export function timelineChains(state: ProtocolState): string[] {
   return [...new Set(state.events.map((e) => e.chain))];

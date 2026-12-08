@@ -24,3 +24,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export function externalLink(url: string, text: string): HTMLAnchorElement {
   return h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
 }
+
+/** Says a short message to screen readers through the page's live region
+ * (route change, recalculation). */
+export function announce(message: string): void {
+  const live = document.getElementById("announce");
+  if (live === null) return;
+  // Emptied first, so that the same message twice is read twice.
+  live.textContent = "";
+  window.setTimeout(() => (live.textContent = message), 50);
+}

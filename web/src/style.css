@@ -67,18 +67,23 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .site-header__name { color: #fff; text-decoration: none; font-size: 0.875rem; }
 .site-header nav { margin-left: auto; }
-/* The one page link: the explorer is another page, so it gets a button. */
-.nav-switch {
-  display: inline-block; padding: 0.35rem 0.8rem; background: var(--flame); color: #fff;
-  text-decoration: none; transition: background 160ms var(--ease);
-}
-.nav-switch:hover { background: #ff6a3a; }
-.nav-validation {
-  margin-left: 0.9rem; color: rgba(255, 255, 255, 0.78); text-decoration: none;
+/* Three pages, always the same: the current one is underlined. */
+.site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
+.nav-link {
+  color: rgba(255, 255, 255, 0.78); text-decoration: none; padding: 0.35rem 0;
   text-underline-offset: 5px; transition: color 160ms var(--ease);
 }
-.nav-validation:hover { color: #fff; }
-.nav-validation[aria-current="page"] { color: #fff; text-decoration: underline; }
+.nav-link:hover { color: #fff; }
+.nav-link[aria-current="page"] { color: #fff; text-decoration: underline; text-decoration-color: var(--flame); text-decoration-thickness: 2px; }
+.skip {
+  position: absolute; left: 0.5rem; top: -3rem; z-index: 30; padding: 0.5rem 0.9rem;
+  background: #fff; color: var(--wine-deep); font: 500 0.875rem/1.2 var(--sans);
+}
+.skip:focus { top: 0.5rem; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
 .lang { display: flex; border: 1px solid rgba(255, 255, 255, 0.35); }
 .lang button {
   font: inherit; color: rgba(255, 255, 255, 0.72); background: transparent; border: 0;
@@ -99,7 +104,7 @@ main > h1 { font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.05 var(--serif); letter-spac
 /* ---- Display type ------------------------------------------------------- */
 .display { font: 400 clamp(2.25rem, 4.6vw, 3.5rem)/1.07 var(--serif); letter-spacing: -0.02em; margin: 1.5rem 0 1.25rem; max-width: 22ch; border: 0; padding: 0; }
 .display .soft { color: var(--soft); }
-.display--hero { font-size: clamp(2.75rem, 6.4vw, 4.75rem); line-height: 0.96; max-width: 17ch; margin: 1.25rem 0 1.5rem; color: #fff; }
+.display--hero { font-size: clamp(2.75rem, 5.2vw, 4rem); line-height: 1; max-width: 20ch; margin: 1.25rem 0 1.5rem; color: #fff; }
 .display--hero .soft { color: rgba(255, 255, 255, 0.4); }
 
 .tag {
@@ -128,7 +133,6 @@ main > h1 { font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.05 var(--serif); letter-spac
 }
 .hero__copy { max-width: 44rem; }
 .kicker { margin: 0; font: 400 0.8125rem/1rem var(--mono); color: rgba(255, 255, 255, 0.72); }
-.hero .lede { font-size: 1.125rem; line-height: 1.6; color: rgba(255, 255, 255, 0.86); max-width: 40rem; margin: 0 0 2rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 1.5rem; }
 
 .button {
@@ -269,10 +273,10 @@ thead th { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
 .badge__sources li + li { margin-top: 0.25rem; }
 .badge__sources code { overflow-wrap: anywhere; }
 .badge__note { margin: 0.2rem 0 0; color: var(--muted); }
-.band--dark .badge--claim-read { color: #8fd6a8; }
-.band--dark .badge--claim-to_verify { color: #ffb36b; }
-.band--dark .badge__sources { color: var(--wine); }
-.band--dark .badge__sources a { color: var(--ember); }
+.band--dark .badge--claim-read, .hero .badge--claim-read { color: #8fd6a8; }
+.band--dark .badge--claim-to_verify, .hero .badge--claim-to_verify { color: #ffb36b; }
+.band--dark .badge__sources, .hero .badge__sources { color: var(--wine); }
+.band--dark .badge__sources a, .hero .badge__sources a { color: var(--ember); }
 
 /* ---- Footer ------------------------------------------------------------- */
 .site-footer { margin-top: 5rem; padding: 2rem var(--gutter); background: var(--wine-deep); color: rgba(253, 227, 212, 0.72); font: 400 0.8125rem/1.5 var(--mono); }
@@ -293,6 +297,8 @@ thead th { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
   .event { grid-template-columns: 1fr; gap: 0.25rem; }
   .matrix { min-width: 0; table-layout: auto; border-top: 0; }
   .matrix thead, .figures thead, .elsewhere thead { display: none; }
+  .hero h1 { font-size: clamp(2.1rem, 9vw, 2.75rem); margin: 0.75rem 0 1rem; }
+  .synthesis li { font-size: 1.0625rem; }
   .matrix tr, .figures tr, .elsewhere tr { display: block; border-bottom: 2px solid var(--line); padding: 0.5rem 0; }
   .matrix th, .matrix td, .figures th, .figures td, .elsewhere td { display: block; border: 0; padding: 0.35rem 0; width: auto; }
   .matrix td.empty { display: none; }
@@ -308,8 +314,19 @@ thead th { font: 400 0.75rem/1rem var(--mono); color: var(--muted); }
 
 /* ---- Explorer ----------------------------------------------------------- */
 main > .lede { color: var(--muted); font-size: 1.0625rem; margin-bottom: 2rem; }
-.explorer { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 2rem; align-items: start; padding-bottom: 2rem; }
-.controls { position: sticky; top: 0.5rem; max-height: calc(100vh - 1rem); overflow-y: auto; padding-right: 0.25rem; }
+.explorer { padding-bottom: 2rem; }
+/* The question: main setting beside its verdict. */
+.ask { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.ask__controls { margin: 0; }
+.txfit__other { margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px solid rgba(253, 227, 212, 0.25); }
+.more-title { font: 400 1.5rem/1.2 var(--serif); margin: 2.5rem 0 0.75rem; }
+/* Other settings: one panel per question, side by side on wide screens. */
+.more-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.75rem; align-items: start; }
+.more-list > .field__help { grid-column: 1 / -1; margin: 0; }
+.more { background: var(--panel); border: 1px solid var(--line); }
+.more summary { cursor: pointer; padding: 0.75rem 0.9rem; font-weight: 500; min-height: 1.25rem; }
+.more[open] summary { border-bottom: 1px solid var(--line); }
+.more__body { padding: 0.75rem 0.9rem 0.25rem; }
 fieldset { border: 1px solid var(--line); margin: 0 0 0.75rem; padding: 0.5rem 0.75rem 0.25rem; background: var(--panel); }
 legend { font: 400 0.8125rem/1rem var(--mono); padding: 0 0.25rem; }
 .field { display: block; margin: 0 0 0.6rem; }
@@ -351,15 +368,23 @@ table.data td, table.data th { padding: 0.2rem 0.4rem; }
 .chart figure > div[class*="legend"], .chart [class$="-swatches"] { color: var(--fg); }
 
 @media (max-width: 900px) {
-  .explorer { grid-template-columns: 1fr; }
-  .controls { position: static; max-height: none; overflow: visible; }
+  .ask { grid-template-columns: 1fr; gap: 1rem; }
 }
 
 @media (max-width: 640px) {
   /* Name and language switch on the first line, pages below. */
   /* Name on its own line; the page button and FR/EN share the next one. */
-  .site-header__name { flex-basis: 100%; }
-  .site-header nav { margin-left: 0; margin-right: auto; }
+  /* Name and FR/EN on the first line, the three pages below. */
+  .site-header { padding-block: 0.75rem 0.9rem; }
+  .site-header__name { flex: 1; font-size: 0.8125rem; }
+  .lang { order: 2; }
+  .site-header nav { order: 3; flex-basis: 100%; margin-left: 0; gap: 0 0.9rem; }
+  /* The verdict must share the screen with its setting: no help lines here. */
+  .ask__controls .field__help { display: none; }
+  main > h1 { margin-top: 1.5rem; }
+  .txfit { padding: 1rem; }
+  .txfit h2 { font-size: 1.3rem; }
+  .txfit__size { font-size: 2rem; margin: 0 0 0.5rem; }
 }
 
 /* ---- Scrollbar and table of contents ------------------------------------ */
@@ -369,47 +394,31 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
 ::-webkit-scrollbar-thumb { background: var(--ember); border: 2px solid var(--wine-deep); }
 ::-webkit-scrollbar-thumb:hover { background: var(--flame); }
 
-/* Hover zone: a strip on the right edge, below the header (its FR/EN
-   buttons stay clickable), as wide as twice the distance from the markers'
-   centre to the edge, so the markers sit in its middle. That distance is the
-   right padding of .toc, of the list and of an item, plus half a marker. */
+/* Contents: a disclosure fixed at the bottom right, opened by touch, click
+   or keyboard; the list opens upwards. */
 .toc {
-  --to-mark: calc(0.75rem + 0.5rem + 0.4rem + 3px);
-  position: fixed; right: 0; top: 5.5rem; bottom: 1rem; z-index: 20;
-  width: calc(2 * var(--to-mark)); box-sizing: border-box; padding-right: 0.75rem;
-  display: flex; align-items: center; justify-content: flex-end;
-  font: 400 0.75rem/1rem var(--mono);
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 20;
+  font: 400 0.8125rem/1.25rem var(--mono); color: #fff;
 }
-.toc ol { list-style: none; margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.toc__item {
-  display: flex; align-items: center; justify-content: flex-end;
-  padding: 0.3rem 0.4rem; text-decoration: none; color: var(--cream);
+.toc summary {
+  list-style: none; cursor: pointer; padding: 0.6rem 0.95rem; min-height: 2.75rem; box-sizing: border-box;
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--wine-deep); box-shadow: 0 0 0 1px var(--line-dark);
 }
-/* At rest, only the markers: 6px squares, readable on cream and on wine. */
-.toc__mark {
-  flex: none; width: 6px; height: 6px; order: 2;
-  background: var(--cream); outline: 1px solid var(--wine);
-  transition: background 160ms var(--ease), transform 160ms var(--ease);
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::before { content: "≡"; font-size: 1.1rem; }
+.toc[open] summary::before { content: "×"; }
+.toc summary:hover { background: var(--ember); }
+.toc nav {
+  position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: max-content; max-width: min(22rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6rem); overflow-y: auto;
+  background: rgba(61, 1, 3, 0.97); box-shadow: 0 0 0 1px var(--line-dark);
 }
-.toc__item[aria-current] .toc__mark { background: var(--flame); transform: scale(1.5); }
-/* Closed, the titles take no width: the list stays inside the strip. */
-.toc__label {
-  white-space: nowrap; max-width: 0; overflow: hidden; margin-right: 0;
-  opacity: 0; pointer-events: none;
-  transition: opacity 200ms var(--ease);
-}
-.toc ol { transition: background 200ms var(--ease); }
-/* Open on hover of the right edge or keyboard focus: the titles appear. */
-.toc ol { outline: 1px solid transparent; }
-.toc:not(.toc--rest):hover ol, .toc:focus-within ol { background: rgba(61, 1, 3, 0.94); outline-color: var(--line-dark); }
-.toc:not(.toc--rest):hover .toc__label, .toc:focus-within .toc__label { max-width: 24rem; margin-right: 0.6rem; opacity: 1; pointer-events: auto; }
-.toc__item:hover .toc__label, .toc__item[aria-current] .toc__label { color: #fff; }
-.toc__item[aria-current] .toc__label { text-decoration: underline; text-decoration-color: var(--flame); text-underline-offset: 0.3em; }
-.toc__item:hover .toc__mark { background: var(--blush); }
-
-/* Phones: the page is narrow and read with the thumb, no rail. */
-@media (max-width: 760px) { .toc { display: none; } }
-@media (prefers-reduced-motion: reduce) { .toc__label, .toc__mark, .toc ol { transition: none; } }
+.toc ol { list-style: none; margin: 0; padding: 0.4rem; }
+.toc__item { display: block; padding: 0.55rem 0.7rem; color: var(--cream); text-decoration: none; }
+.toc__item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.toc__item[aria-current] { color: #fff; box-shadow: inset 3px 0 0 var(--flame); }
+@media print { .toc { display: none; } }
 
 /* ---- Answer first: what is live, what is built, what comes next -------- */
 .answer {
@@ -424,10 +433,40 @@ html { scrollbar-width: thin; scrollbar-color: var(--ember) var(--wine-deep); }
   .answer { grid-template-columns: 1fr; }
   .answer dt { border-bottom: 0; padding-bottom: 0.2rem; }
 }
-section[tabindex="-1"]:focus { outline: none; }
+section[tabindex="-1"]:focus, h1[tabindex="-1"]:focus, main:focus { outline: none; }
 .answer dd p.answer__source { margin-top: 0.3rem; font: 400 0.8125rem/1.4rem var(--mono); color: var(--muted); }
 .answer dd p.answer__source + p { margin-top: 1rem; }
-.hero .lede:has(+ .lede--promise) { margin-bottom: 1rem; }
+/* ---- Dated summary (hero) ---------------------------------------------- */
+.synthesis { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: 40rem; }
+.synthesis li { font-size: 1.125rem; line-height: 1.55; color: rgba(255, 255, 255, 0.9); padding-left: 1.1rem; position: relative; }
+.synthesis li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; background: var(--flame); }
+.synthesis li + li { margin-top: 0.6rem; }
+.hero a.synthesis__ref { color: var(--blush); font: 400 0.75rem/1 var(--mono); white-space: nowrap; }
+.next-step {
+  max-width: 40rem; margin: 0 0 1.75rem; padding: 0.9rem 1.1rem;
+  background: rgba(61, 1, 3, 0.72); box-shadow: inset 3px 0 0 var(--flame);
+}
+.next-step p { margin: 0; }
+.next-step__label { font: 400 0.75rem/1.2rem var(--mono); color: rgba(255, 255, 255, 0.72); }
+.next-step__text { font-size: 1.0625rem; line-height: 1.5; margin-top: 0.2rem !important; }
+.next-step__source { margin-top: 0.45rem !important; font: 400 0.75rem/1.3rem var(--mono); color: rgba(255, 255, 255, 0.72); }
+.hero .next-step a { color: var(--blush); }
+.next-step--late { box-shadow: inset 3px 0 0 #fff; }
+.overdue { color: var(--warn); font-weight: 600; }
+.hero .overdue, .band--dark .overdue { color: #fff; }
+.primer { max-width: 40rem; color: rgba(255, 255, 255, 0.86); }
+.primer summary { cursor: pointer; font: 400 0.8125rem/1.25rem var(--mono); color: #fff; padding: 0.4rem 0; }
+.primer p { font-size: 1rem; line-height: 1.6; }
+.lexicon { margin: 0; display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: 0.35rem 1rem; font-size: 0.95rem; line-height: 1.5; }
+.lexicon dt { font-weight: 500; }
+.lexicon dfn { font-style: normal; }
+.lexicon dd { margin: 0; }
+@media (max-width: 640px) { .lexicon { grid-template-columns: 1fr; } .lexicon dd { margin-bottom: 0.4rem; } }
+
+/* ---- What comes next ---------------------------------------------------- */
+#suite h3 { margin: 2.5rem 0 0.5rem; }
+.step { font: 400 0.75rem/1rem var(--mono); padding: 0.15rem 0.4rem; background: var(--blush); }
+.step--available { background: var(--spec); color: #fff; }
 .questions { margin: 0 0 1.25rem; padding-left: 1.4rem; max-width: 46rem; font-size: 1.0625rem; line-height: 1.55; }
 .questions li + li { margin-top: 0.3rem; }
 
@@ -437,3 +476,11 @@ section[tabindex="-1"]:focus { outline: none; }
 .validation caption { text-align: left; font: 400 1.375rem/1.25 var(--serif); padding: 2.5rem 0 0.75rem; }
 .validation .ci { color: var(--muted); font-size: 0.875em; }
 
+
+/* A table's lesson and limit, said before its figures. */
+.lesson { max-width: 46rem; margin: 2rem 0 0; padding: 0.75rem 1rem; background: var(--panel); box-shadow: inset 3px 0 0 var(--ember); }
+.lesson p { margin: 0; line-height: 1.55; }
+.lesson p + p { margin-top: 0.35rem; }
+.lesson + .table-wrap .validation caption { padding-top: 1rem; }
+.reading { max-width: 52rem; margin-top: 1rem; }
+.reading .lexicon { padding: 0.75rem 0.9rem; }

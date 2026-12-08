@@ -1,11 +1,12 @@
-// Home page: the state of the protocols (FR-15 to FR-18, FR-72). What changed
-// lately, each Solana surface by level, the dated timeline, then the model
+// Home page: the state of the protocols (FR-15 to FR-18, FR-72). The dated
+// summary and the next steps first, then each Solana surface by level, the
+// other networks, the news, the replay, the dated timeline and the model
 // figures that size each change. No number is computed here.
 
 import { externalLink, h } from "../dom";
 import { fieldLabel, showField, traceFor } from "../fields";
 import { formatBytes, formatDate, formatDecimal, formatInt } from "../format";
-import { pick, tr } from "../i18n";
+import { dict, pick, tr } from "../i18n";
 import {
   CHAIN_TEXT,
   citing,
@@ -15,16 +16,19 @@ import {
   LEVEL_TEXT,
   LEVELS,
   matrix,
+  nextTarget,
+  overdue,
   recent,
   SURFACE_TEXT,
   SURFACES,
   timeline,
   timelineChains,
+  today,
 } from "../home-model";
 import { pointer } from "../json";
 import { badgeModel, CLAIM_TEXT, PROVENANCE_HELP, renderBadge, renderClaim } from "../provenance";
 import { percent, replayTrace, variantLabel } from "../replay-model";
-import type { Measure, ProtocolState, Provenance, ReplayResult, Showcase, TimelineEvent } from "../types";
+import type { Measure, ProtocolState, Provenance, ReplayResult, Showcase, Step, TimelineEvent } from "../types";
 
 // Order of the figures: from what is live today to what is still open.
 const SHOWCASE_ORDER = ["tx-limits", "key-transport", "account-migration", "quorum-certificate"];
@@ -61,43 +65,91 @@ function measureCard(m: Measure, state: ProtocolState): HTMLElement {
   );
 }
 
+/** The page opens on its answer: the dated summary, each sentence tied to
+ * its measure, then the chain's next announced deadline. The primer on
+ * signatures and a short lexicon wait behind a disclosure. */
 function hero(state: ProtocolState): HTMLElement {
+  const syn = state.synthesis;
+  const byId = new Map(state.measures.map((m) => [m.id, m]));
+  const next = nextTarget(state, syn.chain);
+  const sentences = syn.sentences.map((x) => {
+    // One link per sentence, to its main measure; that record cites the rest.
+    const m = byId.get(x.measures[0] ?? "");
+    return h(
+      "li",
+      null,
+      pick(x.text, x.text_en),
+      " ",
+      m === undefined ? null : h("a", { class: "synthesis__ref", href: `#m-${m.id}`, "aria-label": `${tr("Voir la fiche", "See the record")} : ${title(m)}` }, tr("voir la fiche", "see the record")),
+    );
+  });
   return h(
     "section",
     { id: "haut", class: "hero", "aria-labelledby": "hero-title" },
     h(
       "div",
       { class: "hero__copy" },
-      h("p", { class: "kicker" }, surveyOf(state)),
-      h(
-        "h1",
-        { id: "hero-title", class: "display display--hero" },
-        tr("Les blockchains passent au post-quantique, ", "Blockchains are going post-quantum, "),
-        h("span", { class: "soft" }, tr("surface par surface.", "surface by surface.")),
-      ),
-      h(
-        "p",
-        { class: "lede" },
-        tr(
-          "Aujourd'hui, une signature numérique permet au réseau de vérifier qu'une transaction a bien été autorisée. Un ordinateur quantique suffisamment puissant pourrait un jour permettre de falsifier certaines de ces signatures. Où en sont les blockchains dans la préparation de cette transition ?",
-          "Today, a digital signature lets the network check that a transaction was really authorized. A powerful enough quantum computer could one day make it possible to forge some of these signatures. How far along are blockchains in preparing for this transition?",
-        ),
-      ),
-      h(
-        "p",
-        { class: "lede lede--promise" },
-        tr(
-          "Suivez ce qui fonctionne déjà sur Solana et les autres réseaux, ce qui est encore testé, et les sources qui permettent de faire la différence.",
-          "Follow what already works on Solana and the other networks, what is still being tested, and the sources that tell the two apart.",
-        ),
-      ),
+      h("p", { class: "kicker" }, h("time", { datetime: state.meta.retrieved }, surveyOf(state))),
+      h("h1", { id: "hero-title", class: "display display--hero", tabindex: "-1" }, pick(syn.question, syn.question_en)),
+      h("ul", { class: "synthesis" }, ...sentences),
+      next === undefined ? null : nextStep(next),
       h(
         "p",
         { class: "actions" },
-        h("a", { class: "button button--solid", href: "#chronologie" }, tr("Voir la chronologie", "See the timeline")),
-        h("a", { class: "button button--ghost", href: "#solana" }, tr("Solana, surface par surface", "Solana, surface by surface")),
+        h("a", { class: "button button--solid", href: "#solana" }, tr("Voir ce qui fonctionne déjà", "See what already works")),
+        h("a", { class: "button button--ghost", href: "#ailleurs" }, tr("Comparer les réseaux", "Compare the networks")),
+      ),
+      primer(),
+    ),
+  );
+}
+
+/** "Next announced step": who, when, what, and where to check it. */
+function nextStep(e: TimelineEvent): HTMLElement {
+  const late = overdue(e, today());
+  return h(
+    "div",
+    { class: `next-step${late ? " next-step--late" : ""}` },
+    h("p", { class: "next-step__label" }, tr("Prochaine étape annoncée", "Next announced step")),
+    h(
+      "p",
+      { class: "next-step__text" },
+      tr(`${e.actor ?? chainName(e.chain)} vise ${deadlineWhen(e.date)} : `, `${e.actor ?? chainName(e.chain)} aims for ${deadlineWhen(e.date)}: `),
+      title(e),
+      ". ",
+      late ? h("strong", { class: "overdue" }, tr("Échéance passée, activation à vérifier.", "Deadline passed, activation to be checked.")) : tr("C'est une annonce, pas encore un déploiement.", "This is an announcement, not yet a deployment."),
+    ),
+    h("p", { class: "next-step__source" }, renderClaim(e.status, e.sources, e.retrieved), " ", ...sourceLinks(e.sources), " · ", h("a", { href: "#suite" }, tr("toutes les prochaines étapes", "all next steps"))),
+  );
+}
+
+const sourceLinks = (sources: ProtocolState["measures"][number]["sources"]): Array<Node | string> =>
+  sources.flatMap((s, i) => {
+    const label = pick(s.label, s.label_en);
+    return [i > 0 ? " · " : "", s.url === undefined ? label : externalLink(s.url, label)];
+  });
+
+/** The primer for a newcomer, and the words the page uses. */
+function primer(): HTMLElement {
+  const terms: Array<[string, string, string, string]> = [
+    ["Signature", "Signature", "preuve, vérifiable par tous, qu'une transaction ou un vote a été autorisé par le détenteur d'une clé.", "proof, checkable by anyone, that a transaction or a vote was authorized by the holder of a key."],
+    ["Réseau principal (mainnet)", "Main network (mainnet)", "le réseau où circulent les vrais fonds ; une mesure n'y protège quelqu'un qu'une fois activée.", "the network where real funds move; a measure protects anyone there only once activated."],
+    ["Réseau d'essai (testnet) ou prototype", "Test network (testnet) or prototype", "un réseau sans valeur réelle, pour essayer un changement avant de l'activer.", "a network without real value, to try a change before activating it."],
+    ["Consensus", "Consensus", "la façon dont les validateurs s'accordent sur les blocs ; leurs votes sont eux aussi signés.", "how validators agree on blocks; their votes are signed too."],
+  ];
+  return h(
+    "details",
+    { class: "primer" },
+    h("summary", null, tr("Pourquoi les signatures, et pourquoi le quantique ?", "Why signatures, and why quantum?")),
+    h(
+      "p",
+      null,
+      tr(
+        "Une signature numérique permet au réseau de vérifier qu'une transaction a bien été autorisée. Un ordinateur quantique suffisamment puissant pourrait un jour permettre de falsifier certaines de ces signatures. Les réseaux préparent donc des signatures dites post-quantiques, plus volumineuses.",
+        "A digital signature lets the network check that a transaction was really authorized. A powerful enough quantum computer could one day make it possible to forge some of these signatures. Networks are therefore preparing so-called post-quantum signatures, which are larger.",
       ),
     ),
+    h("dl", { class: "lexicon" }, ...terms.flatMap(([fr, en, dfr, den]) => [h("dt", null, h("dfn", null, tr(fr, en))), h("dd", null, tr(dfr, den))])),
   );
 }
 
@@ -105,11 +157,16 @@ const title = (x: { title: string; title_en: string }) => pick(x.title, x.title_
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const surveyOf = (state: ProtocolState) => `${tr("Relevé du", "Survey of")} ${formatDate(state.meta.retrieved)}`;
 
-/** A month-precision deadline means "by the end of that month". */
+/** When a deadline falls, at the precision of its source: "le 31 mars
+ * 2027", "fin mars 2027", "fin 2028". */
+function deadlineWhen(date: string): string {
+  const d = formatDate(date);
+  return date.length === 10 ? tr(`le ${d}`, d) : tr(`fin ${d}`, `the end of ${d}`);
+}
+
 function eventDate(e: TimelineEvent): string {
   if (e.kind === "done") return formatDate(e.date);
-  const d = formatDate(e.date);
-  return e.date.length === 7 ? tr(`d'ici fin ${d}`, `by end of ${d}`) : tr(`d'ici le ${d}`, `by ${d}`);
+  return tr(`d'ici ${deadlineWhen(e.date)}`, `by ${deadlineWhen(e.date)}`);
 }
 
 function eventLine(e: TimelineEvent): HTMLElement {
@@ -120,7 +177,13 @@ function eventLine(e: TimelineEvent): HTMLElement {
     h(
       "div",
       null,
-      h("p", { class: "event__chain" }, chainName(e.chain), e.kind === "target" ? h("span", { class: "event__kind" }, tr(" · échéance annoncée", " · announced deadline")) : null),
+      h(
+        "p",
+        { class: "event__chain" },
+        chainName(e.chain),
+        e.kind === "target" ? h("span", { class: "event__kind" }, tr(" · échéance annoncée", " · announced deadline")) : null,
+        overdue(e, today()) ? h("strong", { class: "overdue" }, tr(" · échéance passée, activation à vérifier", " · deadline passed, activation to be checked")) : null,
+      ),
       h("p", { class: "event__title" }, title(e)),
       h(
         "p",
@@ -129,6 +192,88 @@ function eventLine(e: TimelineEvent): HTMLElement {
         e.measures[0] === undefined ? null : h("a", { href: `#m-${e.measures[0]}`, class: "event__link" }, tr("voir la mesure", "see the measure")),
       ),
     ),
+  );
+}
+
+const STEP_TEXT: Readonly<Record<Step["status"], string>> = dict({
+  available: ["Mesures disponibles", "Measures available"],
+  planned: ["Prévu", "Planned"],
+  open: ["À arbitrer", "To be decided"],
+});
+
+/** "What comes next": the networks' commitments, then pqcost's own next
+ * experiments, kept apart so that an announced date is never read as one of
+ * the author's plans, nor the reverse. */
+function nextSection(state: ProtocolState): HTMLElement {
+  const now = today();
+  const netCols = [tr("Qui", "Who"), tr("Étape annoncée", "Announced step"), tr("Échéance", "Deadline"), tr("Ce qu'il faudra constater", "What must be observed"), tr("Source", "Source")] as const;
+  const netRows = timeline(state).targets.map((e) =>
+    h(
+      "tr",
+      { "data-chain": e.chain },
+      h("td", { "data-label": netCols[0] }, h("strong", null, e.actor ?? chainName(e.chain)), h("br"), h("span", { class: "chain" }, chainName(e.chain))),
+      h("td", { "data-label": netCols[1] }, e.measures[0] === undefined ? title(e) : h("a", { href: `#m-${e.measures[0]}` }, title(e))),
+      h(
+        "td",
+        { "data-label": netCols[2] },
+        h("time", { datetime: e.date }, capital(eventDate(e))),
+        overdue(e, now) ? h("p", { class: "overdue" }, tr("Échéance passée, activation à vérifier.", "Deadline passed, activation to be checked.")) : null,
+      ),
+      h("td", { "data-label": netCols[3] }, e.done_when === undefined ? "—" : pick(e.done_when, e.done_when_en)),
+      h("td", { "data-label": netCols[4] }, renderClaim(e.status, e.sources, e.retrieved), " ", ...sourceLinks(e.sources)),
+    ),
+  );
+  const ownCols = [tr("Question", "Question"), tr("Statut", "Status"), tr("Date", "Date"), tr("Où vérifier", "Where to check")] as const;
+  const ownRows = state.steps.map((x) =>
+    h(
+      "tr",
+      { id: `etape-${x.id}` },
+      h("td", { "data-label": ownCols[0] }, pick(x.question, x.question_en)),
+      h(
+        "td",
+        { "data-label": ownCols[1] },
+        h("span", { class: `step step--${x.status}` }, STEP_TEXT[x.status]),
+        h("br"),
+        x.reviewed === undefined
+          ? h("span", { class: "chip chip--dashed" }, tr("statut à confirmer par l'auteur", "status to be confirmed by the author"))
+          : h("span", { class: "measure__meta" }, `${tr("relu par l'auteur le", "reviewed by the author on")} ${formatDate(x.reviewed)}`),
+      ),
+      // A published step is dated by its measurements, a planned one by its target.
+      h(
+        "td",
+        { "data-label": ownCols[2] },
+        x.date === undefined ? tr("date ouverte", "open date") : x.status === "available" ? `${tr("mesures du", "measured on")} ${formatDate(x.date)}` : formatDate(x.date),
+      ),
+      h("td", { "data-label": ownCols[3] }, ...sourceLinks(x.refs)),
+    ),
+  );
+  const table = (cls: string, cols: readonly string[], rows: HTMLElement[]) =>
+    h("div", { class: "table-wrap" }, h("table", { class: `elsewhere ${cls}` }, h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))), h("tbody", null, ...rows)));
+  return h(
+    "section",
+    { id: "suite", class: "band", "aria-labelledby": "suite-title" },
+    tag(tr("Ce qui vient ensuite", "What comes next")),
+    heading("suite-title", tr("Les prochaines étapes,", "The next steps,"), tr("et comment savoir qu'elles sont franchies.", "and how to tell they are reached.")),
+    h("h3", { id: "suite-reseaux" }, tr("Engagements des réseaux", "Networks' commitments")),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        "Des dates que les projets se sont fixées. Elles restent des annonces tant que l'activation n'a pas été constatée sur le réseau principal ; une échéance dépassée est revue dans sa source avant de changer de statut.",
+        "Dates the projects have set themselves. They remain announcements until the activation is observed on the main network; a passed deadline is checked again in its source before its status changes.",
+      ),
+    ),
+    table("next", netCols, netRows),
+    h("h3", { id: "suite-pqcost" }, tr("Prochaines expériences de pqcost", "pqcost's next experiments")),
+    h(
+      "p",
+      { class: "intro" },
+      tr(
+        "Ce que ce projet de recherche mesure ou modélise ensuite. Ce sont les plans de l'auteur, pas des engagements des réseaux.",
+        "What this research project measures or models next. These are the author's plans, not commitments of the networks.",
+      ),
+    ),
+    table("steps", ownCols, ownRows),
   );
 }
 
@@ -377,16 +522,19 @@ function elsewhereIntro(state: ProtocolState): string {
 
 function elsewhereSection(state: ProtocolState): HTMLElement | null {
   if (elsewhere(state).length === 0) return null;
-  const cols = [tr("Acteur", "Actor"), tr("Mesure", "Measure"), tr("Niveau", "Level"), tr("Depuis", "Since"), tr("Statut", "Status")] as const;
+  // Each row starts with what it concerns and how far it went, then the
+  // measure itself; the status stays visible in the compact layout.
+  const cols = [tr("Acteur", "Actor"), tr("Usage concerné", "What it concerns"), tr("Niveau atteint", "Level reached"), tr("Mesure", "Measure"), tr("Depuis", "Since"), tr("Statut", "Status")] as const;
   const rows = elsewhere(state).map((m) =>
     h(
       "tr",
       { id: `m-${m.id}` },
       h("td", { "data-label": cols[0] }, h("span", { class: "chain" }, chainName(m.chain))),
-      h("td", { "data-label": cols[1] }, h("strong", null, title(m)), h("br"), h("span", { class: "measure__summary" }, pick(m.summary, m.summary_en))),
+      h("td", { "data-label": cols[1] }, SURFACE_TEXT[m.surface]),
       h("td", { "data-label": cols[2] }, h("span", { class: `level level--${m.level}` }, LEVEL_TEXT[m.level])),
-      h("td", { "data-label": cols[3] }, m.since === undefined ? "—" : formatDate(m.since)),
-      h("td", { "data-label": cols[4] }, renderClaim(m.status, m.sources, m.retrieved)),
+      h("td", { "data-label": cols[3] }, h("strong", null, title(m)), h("br"), h("span", { class: "measure__summary" }, pick(m.summary, m.summary_en))),
+      h("td", { "data-label": cols[4] }, m.since === undefined ? "—" : formatDate(m.since)),
+      h("td", { "data-label": cols[5] }, renderClaim(m.status, m.sources, m.retrieved)),
     ),
   );
   return h(
@@ -520,8 +668,8 @@ function replaySection(r: ReplayResult): HTMLElement {
       "p",
       { class: "intro" },
       tr(
-        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)}. On remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout. Le format v1 n'a pas de tables d'adresses : une transaction v0 qui y passerait devrait écrire ses adresses en entier. Les parts au-delà de 4 096 octets sont donc des minimums.`,
-        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}. Each Ed25519 signature is replaced by a post-quantum one; the rest of the message is unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all. The v1 format has no address lookup tables: a v0 transaction moving to it would have to write its addresses in full. The shares above 4,096 bytes are therefore lower bounds.`,
+        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)} : ces transactions sont observées. Le remplacement de leurs signatures, lui, est simulé : le modèle remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout. Le format v1 n'a pas de tables d'adresses : une transaction v0 qui y passerait devrait écrire ses adresses en entier. Les parts au-delà de 4 096 octets sont donc des minimums.`,
+        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}: these transactions are observed. Replacing their signatures is simulated: the model replaces each Ed25519 signature by a post-quantum one, leaving the rest of the message unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all. The v1 format has no address lookup tables: a v0 transaction moving to it would have to write its addresses in full. The shares above 4,096 bytes are therefore lower bounds.`,
       ),
     ),
     h(
@@ -564,14 +712,18 @@ function replaySection(r: ReplayResult): HTMLElement {
 export function renderHome(app: HTMLElement, state: ProtocolState, replay: ReplayResult | null = null): void {
   const news = recentSection(state);
   const others = elsewhereSection(state);
+  // The answer first, then what comes next, Solana in detail and the other
+  // networks; the news, the replay, the timeline and the figures follow,
+  // each reachable from the contents.
   app.replaceChildren(
     hero(state),
-    ...(news === null ? [] : [news]),
+    nextSection(state),
     solanaSection(state, replay),
+    ...(others === null ? [] : [others]),
+    ...(news === null ? [] : [news]),
     ...(replay === null ? [] : [replaySection(replay)]),
     timelineSection(state),
     figuresSection(state),
-    ...(others === null ? [] : [others]),
     legend(),
   );
 }

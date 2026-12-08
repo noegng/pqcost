@@ -8,7 +8,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
 import { CoreError, loadCore, type Core } from "./core";
-import { h } from "./dom";
+import { announce, h } from "./dom";
 import { lang, setLang, tr, type Lang } from "./i18n";
 import { renderHome } from "./pages/home";
 import { runAggregationValidation, runValidation } from "./measured-model";
@@ -20,25 +20,22 @@ type Route = "home" | "explorer" | "validation";
 const route = (): Route =>
   location.hash.startsWith("#/explorateur") ? "explorer" : location.hash.startsWith("#/validation") ? "validation" : "home";
 
-/** The header's first link leads from the home page to the explorer and back
- * (the home page's sections are in the table of contents on the right); the
- * second leads to the validation page. */
+const REPO = "https://github.com/noegng/pqcost/blob/main/";
+
+/** The header's three pages, the same from every route; the current one
+ * carries `aria-current`. */
 function markNav(r: Route): void {
-  const v = document.querySelector<HTMLAnchorElement>(".nav-validation");
-  if (v !== null) {
-    v.textContent = tr("Validation", "Validation");
-    if (r === "validation") v.setAttribute("aria-current", "page");
-    else v.removeAttribute("aria-current");
-  }
-  const a = document.querySelector<HTMLAnchorElement>(".nav-switch");
-  if (a === null) return;
-  const arrow = (t: string) => h("span", { "aria-hidden": "true" }, t);
-  if (r === "home") {
-    a.href = "#/explorateur";
-    a.replaceChildren(tr("Explorer le modèle", "Explore the model"), " ", arrow("→"));
-  } else {
-    a.href = "#/";
-    a.replaceChildren(arrow("←"), " ", tr("État des lieux", "State of play"));
+  const text: Record<Route, string> = {
+    home: tr("État des lieux", "State of play"),
+    explorer: tr("Simuler un scénario", "Simulate a scenario"),
+    validation: tr("Vérifier les mesures", "Check the measures"),
+  };
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(".nav-link")) {
+    const target = a.dataset["route"] as Route | undefined;
+    if (target === undefined) continue;
+    a.textContent = text[target];
+    if (target === r) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   }
 }
 
@@ -53,14 +50,18 @@ function shell(): void {
   markNav(route());
   document.querySelector(".site-header nav")?.setAttribute("aria-label", tr("Pages", "Pages"));
   for (const b of document.querySelectorAll<HTMLButtonElement>(".lang button")) b.setAttribute("aria-pressed", String(b.dataset["lang"] === l));
+  const skip = document.querySelector(".skip");
+  if (skip !== null) skip.textContent = tr("Aller au contenu", "Skip to content");
   const footer = document.getElementById("footer-text");
   if (footer !== null)
     footer.replaceChildren(
-      tr("Modèle de coûts pqcost et état des lieux de la signature post-quantique. Sources dans ", "pqcost cost model and state of play of post-quantum signatures. Sources in "),
-      h("code", null, "docs/sources.md"),
-      tr(", décisions dans ", ", decisions in "),
-      h("code", null, "docs/journal.md"),
-      tr(" (en français).", " (in French)."),
+      tr("Modèle de coûts pqcost et état des lieux de la signature post-quantique. ", "pqcost cost model and state of play of post-quantum signatures. "),
+      h("a", { href: `${REPO}docs/sources.md` }, tr("Sources", "Sources")),
+      ", ",
+      h("a", { href: `${REPO}docs/journal.md` }, tr("journal des décisions", "decision journal")),
+      ", ",
+      h("a", { href: `${REPO}docs/etat-des-lieux.md` }, tr("état des lieux rédigé", "written survey")),
+      tr(".", " (in French)."),
     );
   document.querySelector('meta[name="description"]')?.setAttribute(
     "content",
@@ -95,21 +96,51 @@ async function show(app: HTMLElement, core: Core, previous: Route | null): Promi
       : r === "validation"
         ? `${siteName()} — ${tr("validation du modèle", "model validation")}`
         : siteName();
-  if (previous !== null) window.scrollTo(0, 0);
-  // Anchor targets exist only after rendering.
+  // Anchor targets exist only after rendering. A section address scrolls to
+  // its section; otherwise a new page starts at its top, focus on its title,
+  // so that a keyboard or screen reader user starts from there.
   const id = location.hash.slice(1);
-  if (r === "home" && id !== "" && !id.startsWith("/")) document.getElementById(id)?.scrollIntoView();
+  const target = r === "home" && id !== "" && !id.startsWith("/") ? document.getElementById(id) : null;
+  if (target !== null) target.scrollIntoView();
+  else if (previous !== null) {
+    window.scrollTo(0, 0);
+    const title = app.querySelector<HTMLElement>("h1");
+    if (title !== null) {
+      title.setAttribute("tabindex", "-1");
+      title.focus({ preventScroll: true });
+    }
+    announce(document.title);
+  }
   return r;
 }
 
+/** Without the model, the page still leads to the written survey. */
 function fail(app: HTMLElement, e: unknown): void {
   const msg = e instanceof CoreError ? `${e.kind} : ${e.message}` : String(e);
-  app.replaceChildren(h("p", { class: "status status--error", role: "alert" }, `${tr("Le modèle n'a pas pu être chargé", "The model could not be loaded")} (${msg}).`));
+  app.replaceChildren(
+    h("p", { class: "status status--error", role: "alert" }, `${tr("Le modèle n'a pas pu être chargé", "The model could not be loaded")} (${msg}).`),
+    h(
+      "p",
+      { class: "status" },
+      tr("L'état des lieux reste lisible sans lui : ", "The state of play can still be read without it (in French): "),
+      h("a", { href: `${REPO}docs/etat-des-lieux.md` }, tr("état des lieux rédigé, avec ses sources", "written survey, with its sources")),
+      tr(", et les ", ", and the "),
+      h("a", { href: `${REPO}params/protocol_state.toml` }, tr("données structurées", "structured data")),
+      ".",
+    ),
+  );
   console.error(e);
 }
 
 shell();
 const app = document.getElementById("app");
+// The skip link must not change the route: it moves focus to the content.
+document.querySelector(".skip")?.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  const target = app?.querySelector<HTMLElement>("h1") ?? app;
+  target?.setAttribute("tabindex", "-1");
+  target?.focus();
+});
 if (app !== null) {
   loadCore()
     .then(async (core) => {
