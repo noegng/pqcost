@@ -761,3 +761,17 @@ Noé a partagé un tableau de 21shares (6 décembre, source secondaire) et a val
   Les titres sont affichés, pas seulement la surface. Sans eux, Solana paraîtrait « en production » au même titre qu'Algorand, alors que ses mesures en production sont des transactions agrandies (une préparation) et un coffre optionnel. Le texte d'introduction précise que « comptes protégés ne veut pas dire consensus protégé ».
 - **Écart avec 21shares :** leur tableau dit que seul NEAR est en production. Nos relevés comptent aussi Algorand et Liquid, parce que nous classons chaque mesure et non chaque réseau. C'est expliqué dans `docs/etat-des-lieux.md` §0 bis.
 - **Contrôles :** 115 tests Rust, 64 vitest, `check-rendered` vert (contrôle de la comparaison ajouté : 11 réseaux, Solana en tête).
+
+### Bilan de l'accueil : tous les réseaux, pas seulement Solana (2026-12-08)
+
+Noé a relevé que, sur `main`, le titre de l'accueil ne portait que sur Solana. Or la ligne recherche étudie toutes les chaînes ; seule `ecole` se limite à Solana. L'exemple du PRD du site, centré sur Solana, ne s'applique donc qu'à `ecole`.
+
+- `[synthesis]` n'a plus de champ `chain`. La question devient « Où en sont les blockchains face au risque quantique ? ». Les trois phrases citent maintenant des mesures de plusieurs réseaux :
+  - comptes post-quantiques en production (Algorand, NEAR, Liquid en démonstration) ;
+  - aucun consensus protégé, avec des dates annoncées de fin 2027 à 2029 ;
+  - les réseaux qui préparent le terrain.
+- `pqcost-core` exige désormais au moins une échéance, tous réseaux confondus, au lieu d'une échéance sur la chaîne du bilan. Le test vérifie que les phrases citent au moins trois réseaux.
+- Sous le bilan, la « prochaine étape annoncée » devient la liste des trois échéances les plus proches, tous réseaux confondus, chacune avec son statut.
+- Nouvel ordre de l'accueil : bilan, suite, comparaison des réseaux, puis Solana. Solana devient « un réseau en détail ». La comparaison ne met plus Solana en tête : les réseaux sont triés par niveau atteint.
+- Ces nouvelles phrases sont, elles aussi, en attente de la relecture de Noé (prévue vers le 18 décembre).
+- Contrôles : 115 tests Rust, 64 vitest, `check-rendered` vert.

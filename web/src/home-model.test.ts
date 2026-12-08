@@ -107,7 +107,9 @@ test("deadlines keep their precision and turn overdue only after their period", 
 });
 
 test("the synthesis and the pqcost steps come from the core", () => {
-  expect(state.synthesis.chain).toBe("solana");
+  // Across networks, not one chain.
+  const byId = new Map(state.measures.map((m) => [m.id, m.chain]));
+  expect(new Set(state.synthesis.sentences.flatMap((x) => x.measures.map((m) => byId.get(m)))).size).toBeGreaterThanOrEqual(3);
   expect(state.synthesis.sentences.length).toBeGreaterThanOrEqual(3);
   const ids = new Set(state.measures.map((m) => m.id));
   for (const s of state.synthesis.sentences) for (const m of s.measures) expect(ids.has(m)).toBe(true);
@@ -115,17 +117,16 @@ test("the synthesis and the pqcost steps come from the core", () => {
   for (const t of timeline(state).targets) expect(t.done_when_en).toBeTruthy();
 });
 
-test("the network comparison has one row per chain, Solana first, each with its level and next step", () => {
+test("the network comparison has one row per chain, by level, each with its level and next step", () => {
   const rows = chainRows(state);
-  expect(rows[0]?.chain).toBe("solana");
   expect(new Set(rows.map((r) => r.chain)).size).toBe(rows.length);
   expect(rows.some((r) => r.chain === "nist")).toBe(false);
   for (const r of rows) {
     expect(r.reached.length).toBeGreaterThan(0);
     expect(r.reached.every((m) => m.level === r.top && m.chain === r.chain)).toBe(true);
   }
-  // After Solana, from production down to research.
-  const levels = rows.slice(1).map((r) => LEVELS.indexOf(r.top));
+  // From production down to research.
+  const levels = rows.map((r) => LEVELS.indexOf(r.top));
   expect(levels).toEqual([...levels].sort((a, b) => a - b));
   expect(rows.find((r) => r.chain === "ethereum")?.next?.date).toBe("2027-12");
 });

@@ -18,9 +18,9 @@
 # `target`) : AAAA-MM-JJ, AAAA-MM ou AAAA, à la précision de la source, avec
 # l'acteur qui porte l'échéance et ce qu'il faudra constater (`done_when`).
 #
-# `[synthesis]` : le bilan daté qui ouvre l'accueil. Chaque phrase cite les
-# mesures qui la fondent ; la prochaine étape n'y est pas écrite, c'est la
-# première échéance de la chaîne. `[[step]]` (en fin de fichier) : les
+# `[synthesis]` : le bilan daté qui ouvre l'accueil, tous réseaux confondus.
+# Chaque phrase cite les mesures qui la fondent ; les prochaines étapes n'y
+# sont pas écrites, ce sont les échéances annoncées les plus proches. `[[step]]` (en fin de fichier) : les
 # prochaines expériences de pqcost, distinctes des engagements des réseaux.
 
 [meta]
@@ -28,24 +28,23 @@ retrieved = "2026-12-08"
 survey = "docs/etat-des-lieux.md"
 
 [synthesis]
-chain = "solana"
-question = "Où en sont les signatures post-quantiques sur Solana ?"
-question_en = "Where do post-quantum signatures stand on Solana?"
+question = "Où en sont les blockchains face au risque quantique ?"
+question_en = "Where do blockchains stand on the quantum threat?"
 
 [[synthesis.sentence]]
-text = "Solana a agrandi ses transactions pour faire de la place à des signatures plus volumineuses."
-text_en = "Solana has enlarged its transactions to make room for larger signatures."
-measures = ["solana-v1-tx-4096"]
+text = "Quelques réseaux acceptent déjà des signatures post-quantiques pour les comptes sur leur réseau principal : Algorand et NEAR, et Liquid à titre de démonstration."
+text_en = "A few networks already accept post-quantum signatures for accounts on their main network: Algorand and NEAR, and Liquid as a demonstration."
+measures = ["algorand-falcon", "near-pq-keys", "liquid-shrincs"]
 
 [[synthesis.sentence]]
-text = "Sur son réseau principal, les signatures du protocole restent vulnérables à un futur ordinateur quantique suffisamment puissant : seul un coffre optionnel, hors protocole, protège déjà des fonds."
-text_en = "On its main network, the protocol's signatures remain vulnerable to a future, powerful enough quantum computer: only an optional vault, outside the protocol, already protects funds."
-measures = ["solana-winternitz-vault", "solana-pq-roadmap"]
+text = "Aucun de nos relevés ne montre encore un consensus protégé : les validateurs signent toujours avec des courbes elliptiques, et les dates annoncées pour y remédier vont de fin 2027 à 2029."
+text_en = "None of our records yet shows a protected consensus: validators still sign with elliptic curves, and the dates announced to fix this run from late 2027 to 2029."
+measures = ["near-pq-keys", "ethereum-pq-deadline", "solana-quantumglow"]
 
 [[synthesis.sentence]]
-text = "Un cluster prototype d'Anza a déjà fait tourner des transactions et des votes signés en post-quantique ; la vérification Falcon est implémentée dans les deux clients, sans être activée."
-text_en = "A prototype cluster run by Anza has already processed transactions and votes signed post-quantum; Falcon verification is implemented in both clients, but not activated."
-measures = ["solana-pq-prototype-cluster", "solana-ax-votes", "solana-falcon-clients"]
+text = "Les autres préparent le terrain : Solana a agrandi ses transactions et teste un prototype, Sui a activé ML-DSA sur son réseau d'essai, Ethereum, BNB Chain, Bitcoin et XRP Ledger ont publié des propositions ou des feuilles de route."
+text_en = "The others are preparing: Solana has enlarged its transactions and is testing a prototype, Sui has enabled ML-DSA on its test network, Ethereum, BNB Chain, Bitcoin and XRP Ledger have published proposals or roadmaps."
+measures = ["solana-v1-tx-4096", "sui-pq-testnet", "ethereum-pq-deadline", "bnb-bep-713"]
 
 # ---- Solana ----------------------------------------------------------------
 
