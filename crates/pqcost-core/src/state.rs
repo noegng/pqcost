@@ -98,12 +98,21 @@ pub enum EventKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Event {
-    /// `YYYY-MM-DD` or `YYYY-MM`.
+    /// `YYYY-MM-DD`, `YYYY-MM` or `YYYY`: the precision of the source.
     pub date: String,
     pub kind: EventKind,
     pub chain: String,
     pub title: String,
     pub title_en: String,
+    /// Who carries an announced deadline (required for a `target`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor: Option<String>,
+    /// What must be observed for a deadline to count as met, in both
+    /// languages (required for a `target`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_when: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_when_en: Option<String>,
     pub status: ClaimStatus,
     pub retrieved: String,
     pub sources: Vec<SourceRef>,
@@ -150,12 +159,66 @@ pub struct Meta {
     pub survey: String,
 }
 
+/// One sentence of the dated summary, with the measures that ground it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sentence {
+    pub text: String,
+    pub text_en: String,
+    pub measures: Vec<String>,
+}
+
+/// The dated summary that opens the home page: a question about one chain
+/// and the sentences that answer it, each tied to its measures. The next
+/// step is not written here: it is the chain's first announced deadline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Synthesis {
+    pub chain: String,
+    pub question: String,
+    pub question_en: String,
+    #[serde(rename(deserialize = "sentence"))]
+    pub sentences: Vec<Sentence>,
+}
+
+/// Where a pqcost experiment stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StepStatus {
+    /// Measures published, with their run conditions.
+    Available,
+    /// Accepted by the author, not started.
+    Planned,
+    /// A question kept for later, not yet arbitrated.
+    Open,
+}
+
+/// A next experiment of pqcost itself, as opposed to a network's deadline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    pub id: String,
+    pub question: String,
+    pub question_en: String,
+    pub status: StepStatus,
+    /// Expected date, when there is one: `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    /// Plans and journal entries that document the step.
+    pub refs: Vec<SourceRef>,
+    /// The day the author last confirmed the status; absent until then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewed: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProtocolState {
     pub meta: Meta,
+    pub synthesis: Synthesis,
     pub measures: Vec<Measure>,
     /// Sorted by date, oldest first.
     pub events: Vec<Event>,
+    pub steps: Vec<Step>,
     pub showcases: BTreeMap<String, Showcase>,
 }
 
@@ -165,9 +228,12 @@ pub struct ProtocolState {
 #[serde(deny_unknown_fields)]
 struct RawState {
     meta: Meta,
+    synthesis: Synthesis,
     measure: Vec<Measure>,
     #[serde(default)]
     event: Vec<Event>,
+    #[serde(default)]
+    step: Vec<Step>,
     #[serde(default)]
     showcase: BTreeMap<String, RawShowcase>,
 }
@@ -209,6 +275,20 @@ fn is_month_or_date(s: &str) -> bool {
     is_iso_date(s) || (s.len() == 7 && is_iso_date(&format!("{s}-01")))
 }
 
+/// `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
+fn is_dated(s: &str) -> bool {
+    is_month_or_date(s) || (s.len() == 4 && is_iso_date(&format!("{s}-01-01")))
+}
+
+/// Both texts given and not blank, or neither.
+fn paired(fr: &Option<String>, en: &Option<String>) -> Option<bool> {
+    match (fr, en) {
+        (None, None) => Some(false),
+        (Some(fr), Some(en)) if !blank(fr) && !blank(en) => Some(true),
+        _ => None,
+    }
+}
+
 fn check_measure(m: &Measure) -> Result<()> {
     let id = m.id.as_str();
     if [
@@ -227,15 +307,11 @@ fn check_measure(m: &Measure) -> Result<()> {
             "id, chain, title, title_en, summary and summary_en must not be empty",
         ));
     }
-    match (&m.lead, &m.lead_en) {
-        (None, None) => {}
-        (Some(fr), Some(en)) if !blank(fr) && !blank(en) => {}
-        _ => {
-            return Err(invalid(
-                id,
-                "lead and lead_en go together and must not be empty",
-            ));
-        }
+    if paired(&m.lead, &m.lead_en).is_none() {
+        return Err(invalid(
+            id,
+            "lead and lead_en go together and must not be empty",
+        ));
     }
     if !is_iso_date(&m.retrieved) {
         return Err(invalid(id, "`retrieved` must be a YYYY-MM-DD date"));
@@ -285,15 +361,30 @@ fn check_event(e: &Event, measures: &BTreeSet<&str>, survey: &str) -> Result<()>
     if blank(&e.chain) || blank(&e.title) || blank(&e.title_en) {
         return Err(invalid(&id, "chain, title and title_en must not be empty"));
     }
-    if !is_month_or_date(&e.date) {
-        return Err(invalid(&id, "`date` must be YYYY-MM-DD or YYYY-MM"));
+    if !is_dated(&e.date) {
+        return Err(invalid(&id, "`date` must be YYYY-MM-DD, YYYY-MM or YYYY"));
+    }
+    let done_when = paired(&e.done_when, &e.done_when_en).ok_or_else(|| {
+        invalid(
+            &id,
+            "done_when and done_when_en go together and must not be empty",
+        )
+    })?;
+    if e.actor.as_deref().is_some_and(blank) {
+        return Err(invalid(&id, "`actor` must not be empty"));
+    }
+    if e.kind == EventKind::Target && (e.actor.is_none() || !done_when) {
+        return Err(invalid(
+            &id,
+            "a `target` names its `actor` and its `done_when`",
+        ));
     }
     if !is_iso_date(&e.retrieved) {
         return Err(invalid(&id, "`retrieved` must be a YYYY-MM-DD date"));
     }
     check_sources(&id, e.status, &e.sources)?;
-    // `YYYY-MM` sorts before the days of its month, so a month-precision
-    // deadline must lie in a later month than the survey.
+    // `YYYY` and `YYYY-MM` sort before the days they contain, so a deadline
+    // must lie in a later year or month than the survey.
     match e.kind {
         EventKind::Done if e.date.as_str() > survey => {
             return Err(invalid(
@@ -308,6 +399,61 @@ fn check_event(e: &Event, measures: &BTreeSet<&str>, survey: &str) -> Result<()>
     }
     if let Some(m) = e.measures.iter().find(|m| !measures.contains(m.as_str())) {
         return Err(invalid(&id, format!("unknown measure `{m}`")));
+    }
+    Ok(())
+}
+
+fn check_synthesis(s: &Synthesis, measures: &BTreeSet<&str>) -> Result<()> {
+    if [&s.chain, &s.question, &s.question_en]
+        .iter()
+        .any(|t| blank(t))
+    {
+        return Err(invalid(
+            "synthesis",
+            "chain, question and question_en must not be empty",
+        ));
+    }
+    if s.sentences.is_empty() {
+        return Err(invalid("synthesis", "at least one sentence is required"));
+    }
+    for x in &s.sentences {
+        if blank(&x.text) || blank(&x.text_en) {
+            return Err(invalid(
+                "synthesis",
+                "a sentence and its English version must not be empty",
+            ));
+        }
+        if x.measures.is_empty() {
+            return Err(invalid(
+                "synthesis",
+                "each sentence cites at least one measure",
+            ));
+        }
+        if let Some(m) = x.measures.iter().find(|m| !measures.contains(m.as_str())) {
+            return Err(invalid("synthesis", format!("unknown measure `{m}`")));
+        }
+    }
+    Ok(())
+}
+
+fn check_step(s: &Step) -> Result<()> {
+    let id = s.id.as_str();
+    if [id, &s.question, &s.question_en].iter().any(|t| blank(t)) {
+        return Err(invalid(
+            id,
+            "id, question and question_en must not be empty",
+        ));
+    }
+    if s.date.as_deref().is_some_and(|d| !is_dated(d)) {
+        return Err(invalid(id, "`date` must be YYYY-MM-DD, YYYY-MM or YYYY"));
+    }
+    if s.reviewed.as_deref().is_some_and(|d| !is_iso_date(d)) {
+        return Err(invalid(id, "`reviewed` must be a YYYY-MM-DD date"));
+    }
+    // A step is documented in the repository: every reference has a URL.
+    check_sources(id, ClaimStatus::Read, &s.refs)?;
+    if s.refs.iter().any(|r| r.url.is_none()) {
+        return Err(invalid(id, "every reference of a step needs a URL"));
     }
     Ok(())
 }
@@ -432,6 +578,25 @@ impl ProtocolState {
         for e in &raw.event {
             check_event(e, &ids, &raw.meta.retrieved)?;
         }
+        check_synthesis(&raw.synthesis, &ids)?;
+        // The summary's "next step" is the chain's first deadline: it must exist.
+        if !raw
+            .event
+            .iter()
+            .any(|e| e.kind == EventKind::Target && e.chain == raw.synthesis.chain)
+        {
+            return Err(invalid(
+                "synthesis",
+                "the summary's chain needs at least one announced deadline",
+            ));
+        }
+        let mut step_ids = BTreeSet::new();
+        for s in &raw.step {
+            check_step(s)?;
+            if !step_ids.insert(s.id.as_str()) {
+                return Err(invalid(&s.id, "duplicate step id"));
+            }
+        }
         let referenced: BTreeSet<&str> = raw
             .measure
             .iter()
@@ -459,8 +624,10 @@ impl ProtocolState {
         events.sort_by(|a, b| a.date.cmp(&b.date));
         Ok(ProtocolState {
             meta: raw.meta,
+            synthesis: raw.synthesis,
             measures: raw.measure,
             events,
+            steps: raw.step,
             showcases,
         })
     }
@@ -686,6 +853,75 @@ mod tests {
         );
         assert_ne!(same_day, STATE);
         assert!(load(&same_day).is_ok());
+    }
+
+    #[test]
+    fn synthesis_cites_known_measures() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert_eq!(s.synthesis.chain, "solana");
+        assert!(s.synthesis.sentences.len() >= 3);
+        let broken = STATE.replacen(
+            "measures = [\"solana-v1-tx-4096\"]\n",
+            "measures = [\"nope\"]\n",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("unknown measure"));
+        let broken = STATE.replacen("measures = [\"solana-v1-tx-4096\"]\n", "measures = []\n", 1);
+        assert!(reason(&broken).contains("at least one measure"));
+        let broken = STATE.replacen(
+            "chain = \"solana\"\nquestion",
+            "chain = \"nist\"\nquestion",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("deadline"));
+    }
+
+    #[test]
+    fn deadlines_name_an_actor_and_a_criterion() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert!(
+            s.events
+                .iter()
+                .filter(|e| e.kind == EventKind::Target)
+                .all(|e| e.actor.is_some() && e.done_when.is_some() && e.done_when_en.is_some())
+        );
+        let broken = STATE.replacen("actor = \"Anza\"\n", "", 1);
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("actor"));
+        let broken = STATE.replacen("done_when_en = ", "# done_when_en = ", 1);
+        assert!(reason(&broken).contains("done_when"));
+        // Year precision is kept as given.
+        let year = STATE.replacen("date = \"2029-12\"", "date = \"2029\"", 1);
+        assert_ne!(year, STATE);
+        assert!(load(&year).unwrap().events.iter().any(|e| e.date == "2029"));
+    }
+
+    #[test]
+    fn steps_are_documented_and_dated() {
+        let s = ProtocolState::embedded(&params()).unwrap();
+        assert!(s.steps.iter().any(|x| x.status == StepStatus::Available));
+        assert!(
+            s.steps
+                .iter()
+                .all(|x| x.refs.iter().all(|r| r.url.is_some()))
+        );
+        let broken = STATE.replacen("id = \"second-machine\"", "id = \"finality-latency\"", 1);
+        assert!(reason(&broken).contains("duplicate step"));
+        let broken = STATE.replacen(
+            "id = \"finality-latency\"",
+            "id = \"finality-latency\"\nreviewed = \"bientôt\"",
+            1,
+        );
+        assert!(reason(&broken).contains("reviewed"));
+        let broken = STATE.replacen(
+            "url = \"https://github.com/noegng/pqcost/blob/main/PRD.md\" }",
+            "}",
+            1,
+        );
+        assert_ne!(broken, STATE);
+        assert!(reason(&broken).contains("URL"));
     }
 
     #[test]

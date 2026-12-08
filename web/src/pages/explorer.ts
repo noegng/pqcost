@@ -3,7 +3,7 @@
 
 import { saturationChart, loadChart, qcChart } from "../charts";
 import { CoreError, EXPECTED_API_VERSION, type Core } from "../core";
-import { h } from "../dom";
+import { announce, h } from "../dom";
 import {
   buildRequest,
   fromRequest,
@@ -126,73 +126,79 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
       h("input", { type: "radio", name: "values", value: v, ...(valuesMode() === v ? { checked: "" } : {}) }),
       label,
     );
-  form.append(
-    h(
-      "fieldset",
-      null,
-      h("legend", null, tr("Valeurs", "Values")),
-      valuesRadio("paper", tr("Publications et hypothèses (par défaut)", "Publications and assumptions (default)")),
-      valuesRadio(
-        "measured",
-        machine === undefined
-          ? tr("Mesurées (aucune mesure chargée)", "Measured (no measurement loaded)")
-          : tr(`Mesurées sur notre banc (${machine.cpu}, ${formatDate(machine.date)})`, `Measured on our bench (${machine.cpu}, ${formatDate(machine.date)})`),
-      ),
-      h(
-        "p",
-        { class: "field__help" },
-        tr("Seuls les temps de vérification changent : les tailles restent celles des normes. Écarts entre les deux : ", "Only verification times change: sizes stay those of the standards. Gaps between the two: "),
-        h("a", { href: "#/validation" }, tr("page Validation", "Validation page")),
-        ".",
-      ),
-    ),
-    h(
-      "fieldset",
-      null,
-      h("legend", null, tr("Scénario", "Scenario")),
-      field(tr("Scénario de référence", "Reference scenario"), preset, tr("Les 5 scénarios figés du cœur ; toute modification passe en « personnalisé ».", "The core's 5 frozen scenarios; any change switches to “custom”.")),
-      h("p", { class: "field__help" }, tr("Les valeurs saisies ici sont des entrées : seuls les paramètres sourcés portent une provenance.", "Values entered here are inputs: only sourced parameters carry a provenance.")),
-    ),
-    h(
-      "fieldset",
-      null,
-      h("legend", null, "Signature"),
-      field(tr("Schéma", "Scheme"), scheme),
-      field(tr("Clé publique", "Public key"), pk),
-      field(tr("Hybride avec", "Hybrid with"), hybrid, tr("Deuxième signature par signataire, ex. Ed25519 pendant une migration.", "Second signature per signer, e.g. Ed25519 during a migration.")),
-      field(tr("Clé du second schéma", "Key of the second scheme"), hybridPk),
+  // The question comes first: a resolved example, its main setting and its
+  // verdict on one screen. Every other setting waits in a panel named after
+  // the question it answers.
+  const panel = (title: string, ...body: HTMLElement[]) => h("details", { class: "more" }, h("summary", null, title), h("div", { class: "more__body" }, ...body));
+  const main = h(
+    "fieldset",
+    { class: "ask__controls" },
+    h("legend", null, tr("Votre transaction", "Your transaction")),
+    field(tr("Exemple de départ", "Starting example"), preset, tr("Les 5 scénarios de référence du cœur ; toute modification passe en « personnalisé ».", "The core's 5 reference scenarios; any change switches to “custom”.")),
+    field(tr("Schéma de signature", "Signature scheme"), scheme),
+    field(tr("Clé publique", "Public key"), pk, tr("Portée : la clé voyage dans chaque transaction. Enregistrée : elle est publiée une fois, puis référencée.", "Carried: the key travels in every transaction. Registered: it is published once, then referenced.")),
+  );
+  const more = h(
+    "div",
+    { class: "more-list" },
+    panel(
+      tr("Combien de signataires, quel message ?", "How many signers, which message?"),
       field(tr("Signataires par transaction", "Signers per transaction"), signers),
       field(tr("Message (octets)", "Message (bytes)"), message, tr("Vide : message d'un transfert simple (paramètre sourcé).", "Empty: message of a simple transfer (sourced parameter).")),
+      field(tr("Hybride avec", "Hybrid with"), hybrid, tr("Deuxième signature par signataire, ex. Ed25519 pendant une migration.", "Second signature per signer, e.g. Ed25519 during a migration.")),
+      field(tr("Clé du second schéma", "Key of the second scheme"), hybridPk),
     ),
-    h(
-      "fieldset",
-      null,
-      h("legend", null, tr("Réseau et consensus", "Network and consensus")),
+    panel(
+      tr("Quel débit, combien de stockage ?", "Which throughput, how much storage?"),
       field(tr("Débit (TPS)", "Throughput (TPS)"), tps),
       field(tr("Rétention du ledger (jours)", "Ledger retention (days)"), retention),
+    ),
+    panel(
+      tr("Quel consensus ?", "Which consensus?"),
       field(tr("Validateurs (n)", "Validators (n)"), validators),
       field(tr("Certificat de quorum", "Quorum certificate"), qc),
     ),
-    h(
-      "fieldset",
-      null,
-      h("legend", null, tr("Matériel du validateur", "Validator hardware")),
+    panel(
+      tr("Sur quel matériel ?", "On which hardware?"),
       field(tr("Profil", "Profile"), profile),
       field(tr("Cœurs", "Cores"), cores, tr("Vide : valeur du profil.", "Empty: the profile's value.")),
       field(tr("Lien (bit/s)", "Link (bit/s)"), link),
       field(tr("Disque du ledger (octets)", "Ledger disk (bytes)"), disk),
     ),
+    panel(
+      tr("Valeurs publiées ou mesurées ?", "Published or measured values?"),
+      h(
+        "div",
+        { role: "radiogroup", "aria-label": tr("Valeurs", "Values") },
+        valuesRadio("paper", tr("Publications et hypothèses (par défaut)", "Publications and assumptions (default)")),
+        valuesRadio(
+          "measured",
+          machine === undefined
+            ? tr("Mesurées (aucune mesure chargée)", "Measured (no measurement loaded)")
+            : tr(`Mesurées sur notre banc (${machine.cpu}, ${formatDate(machine.date)})`, `Measured on our bench (${machine.cpu}, ${formatDate(machine.date)})`),
+        ),
+      ),
+      h(
+        "p",
+        { class: "field__help" },
+        tr("Seuls les temps de vérification changent : les tailles restent celles des normes. Écarts entre les deux : ", "Only verification times change: sizes stay those of the standards. Gaps between the two: "),
+        h("a", { href: "#/validation" }, tr("Vérifier les mesures", "Check the measures")),
+        ".",
+      ),
+    ),
+    h("p", { class: "field__help" }, tr("Les valeurs saisies sont des entrées : seuls les paramètres sourcés portent une provenance.", "Values entered are inputs: only sourced parameters carry a provenance.")),
   );
 
   const alert = h("p", { class: "status status--error", role: "alert", hidden: "" });
   const txBox = h("section", { class: "txfit", "aria-labelledby": "txfit-title" });
   const metrics = h("div", { class: "metrics" });
   const charts = h("div", { class: "charts" });
-  const results = h("div", { class: "results", "aria-live": "polite" }, alert, txBox, metrics, h("h2", null, tr("Courbes", "Charts")), charts);
+  form.append(h("div", { class: "ask" }, main, h("div", { class: "ask__answer" }, alert, txBox)), h("h2", { class: "more-title" }, tr("Affiner le scénario", "Refine the scenario")), more);
+  const results = h("div", { class: "results" }, h("h2", null, tr("Ce que coûte ce scénario au réseau", "What this scenario costs the network")), metrics, h("h2", null, tr("Courbes", "Charts")), charts);
 
   app.replaceChildren(
-    h("h1", null, tr("Explorateur du modèle", "Model explorer")),
-    h("p", { class: "lede" }, tr("Faites varier le schéma, le débit, le nombre de validateurs, le certificat ou le matériel : chaque chiffre est recalculé par pqcost-core dans votre navigateur.", "Vary the scheme, the throughput, the number of validators, the certificate or the hardware: every figure is recomputed by pqcost-core in your browser.")),
+    h("h1", null, tr("Simuler un scénario", "Simulate a scenario")),
+    h("p", { class: "lede" }, tr("Une transaction signée en post-quantique tient-elle encore dans un paquet Solana ? Chaque chiffre est recalculé par le modèle pqcost-core dans votre navigateur.", "Does a transaction signed post-quantum still fit in a Solana packet? Every figure is recomputed by the pqcost-core model in your browser.")),
     h("div", { class: "explorer" }, form, results),
   );
 
@@ -240,7 +246,29 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   }
 
   // ---- rendering ----
-  function renderTx(r: Json): void {
+  /** The same scenario with the other key transport, evaluated by the core:
+   * the effect of the main setting, shown under the verdict. */
+  function otherKey(c: Controls): HTMLElement | null {
+    const flipped: Controls = { ...c, primary: { ...c.primary, pk: c.primary.pk === "carried" ? "registered" : "carried" } };
+    let r: Json;
+    try {
+      r = core.evaluate({ ...(buildRequest(flipped, cat, EXPECTED_API_VERSION) as { [k: string]: Json }), ...measuredField(valuesMode()) });
+    } catch {
+      return null;
+    }
+    const total = pointer(r, "/tx/total_bytes");
+    if (typeof total !== "number" && typeof total !== "bigint") return null;
+    const verdicts = (["legacy", "v1"] as const).map((k) => `${showField(`/tx/${k}/fits`, pointer(r, `/tx/${k}/fits`)).text} ${tr("dans", "in")} ${limitText(r, `/tx/${k}/limit_bytes`)}`);
+    return h(
+      "p",
+      { class: "txfit__other" },
+      flipped.primary.pk === "registered" ? tr("Avec la clé enregistrée : ", "With the key registered: ") : tr("Avec la clé portée : ", "With the key carried: "),
+      h("strong", null, formatBytes(total)),
+      ` (${verdicts.join(", ")}).`,
+    );
+  }
+
+  function renderTx(r: Json, c: Controls): void {
     // Sizes and limits all come from the core's result (params/).
     const int = (path: string): number => {
       const v = pointer(r, path);
@@ -266,6 +294,12 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
       h("p", { class: "txfit__size" }, formatBytes(total), " ", trace === undefined ? null : renderBadge(badgeModel(trace))),
       bar,
       h("ul", { class: "txfit__verdicts" }, ...verdicts),
+      otherKey(c) ?? "",
+    );
+    window.clearTimeout(sayTimer);
+    sayTimer = window.setTimeout(
+      () => announce(`${tr("Transaction de", "Transaction of")} ${formatBytes(total)} : ${verdicts.map((v) => v.textContent ?? "").join(", ")}.`),
+      600,
     );
   }
 
@@ -343,6 +377,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   }
 
   let chartTimer: number | undefined;
+  let sayTimer: number | undefined;
   function update(): void {
     hybridPk.disabled = hybrid.value === "";
     let c: Controls;
@@ -364,7 +399,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     }
     alert.hidden = true;
     kept = { preset: preset.value, controls: c };
-    renderTx(r);
+    renderTx(r, c);
     renderMetrics(r);
     window.clearTimeout(chartTimer);
     chartTimer = window.setTimeout(() => renderCharts(c, req), 120);

@@ -1,14 +1,16 @@
-// Table of contents on the right edge of the home page: a rail of markers,
-// one per section, that opens into the section titles when the pointer
-// reaches the right edge (or on keyboard focus). Scrolling only moves the
-// current marker.
+// Contents of the home page: a disclosure button fixed at the bottom right,
+// usable by touch and keyboard, that opens the list of named sections. Its
+// links are plain anchors: each section gets its own address in the URL,
+// which survives a reload and the Back button. The current section is marked
+// while scrolling.
 
 import { h } from "./dom";
 import { tr } from "./i18n";
 
 let previous: AbortController | undefined;
 
-/** Builds the rail for the `section[id]` of `app` that carry a `.tag` label. */
+/** Builds the contents for the `section[id]` of `app` that carry a `.tag`
+ * label (the opening section is "the summary"). */
 export function mountToc(app: HTMLElement): void {
   unmountToc();
   const live = new AbortController();
@@ -16,29 +18,26 @@ export function mountToc(app: HTMLElement): void {
   const sections = [...app.querySelectorAll<HTMLElement>("section[id]")];
   const items = sections.map((s) => ({
     section: s,
-    label: s.querySelector(".tag")?.textContent ?? "Introduction",
+    label: s.querySelector(".tag")?.textContent ?? tr("Le bilan", "The summary"),
   }));
-  const links = items.map(({ section, label }) =>
-    h("a", { href: `#${section.id}`, class: "toc__item" }, h("span", { class: "toc__mark", "aria-hidden": "true" }), h("span", { class: "toc__label" }, label)),
+  const links = items.map(({ section, label }) => h("a", { href: `#${section.id}`, class: "toc__item" }, label));
+  const toc = h(
+    "details",
+    { class: "toc" },
+    h("summary", null, tr("Sommaire", "Contents")),
+    h("nav", { "aria-label": tr("Sommaire de la page", "Page contents") }, h("ol", null, ...links.map((a) => h("li", null, a)))),
   );
-  const toc = h("nav", { class: "toc", "aria-label": tr("Sommaire", "Contents") }, h("ol", null, ...links.map((a) => h("li", null, a))));
   document.body.append(toc);
 
-  // Anchor links keep the hash for the router: scroll by hand instead.
+  // Following a link closes the list; Escape closes it and gives focus back.
   toc.addEventListener("click", (ev) => {
-    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("a.toc__item");
-    if (a === null) return;
-    ev.preventDefault();
-    const target = document.getElementById(a.hash.slice(1));
-    if (target === null) return;
-    target.scrollIntoView({ behavior: "smooth" });
-    // Close the panel: focus moves to the section (keyboard users continue
-    // from there), and hover stays off until the pointer leaves the edge.
-    target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
-    toc.classList.add("toc--rest");
+    if ((ev.target as HTMLElement).closest("a.toc__item") !== null) toc.open = false;
   });
-  toc.addEventListener("pointerleave", () => toc.classList.remove("toc--rest"));
+  toc.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || !toc.open) return;
+    toc.open = false;
+    toc.querySelector("summary")?.focus();
+  });
 
   // Current section: the last one whose top has passed a third of the screen.
   const mark = () => {

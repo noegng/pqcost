@@ -10,24 +10,27 @@
     <link rel="preload" as="image" href="./img/acropole-trame.webp" media="(min-width: 1201px)" />
   </head>
   <body>
+    <a class="skip" href="#app">Aller au contenu</a>
     <header class="site-header">
       <a class="site-header__name" href="#/">Vers des blockchains post-quantiques</a>
       <nav aria-label="Pages">
-        <a class="nav-switch" href="#/explorateur">Explorer le modèle <span aria-hidden="true">→</span></a>
-        <a class="nav-validation" href="#/validation">Validation</a>
+        <a class="nav-link" data-route="home" href="#/">État des lieux</a>
+        <a class="nav-link" data-route="explorer" href="#/explorateur">Simuler un scénario</a>
+        <a class="nav-link" data-route="validation" href="#/validation">Vérifier les mesures</a>
       </nav>
       <div class="lang" role="group" aria-label="Langue / Language">
         <button type="button" data-lang="fr" aria-pressed="true" lang="fr" title="Français">FR</button>
         <button type="button" data-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
       </div>
     </header>
-    <main id="app" aria-live="polite">
+    <main id="app" tabindex="-1">
       <p class="status">Chargement du modèle… / Loading the model…</p>
     </main>
     <footer class="site-footer">
-      <p><span id="footer-text">Modèle de coûts pqcost et état des lieux de la signature post-quantique. Sources dans <code>docs/sources.md</code>, décisions dans <code>docs/journal.md</code>.</span></p>
+      <p><span id="footer-text">Modèle de coûts pqcost et état des lieux de la signature post-quantique. <a href="https://github.com/noegng/pqcost/blob/main/docs/sources.md">Sources</a>, <a href="https://github.com/noegng/pqcost/blob/main/docs/journal.md">journal des décisions</a>.</span></p>
     </footer>
-    <noscript>Ce tableau de bord exécute le modèle pqcost dans le navigateur (WebAssembly) : JavaScript est nécessaire. / This dashboard runs the pqcost model in the browser (WebAssembly): JavaScript is required.</noscript>
+    <p id="announce" class="visually-hidden" aria-live="polite"></p>
+    <noscript>Ce tableau de bord exécute le modèle pqcost dans le navigateur (WebAssembly) : JavaScript est nécessaire. L'état des lieux se lit aussi sans : <a href="https://github.com/noegng/pqcost/blob/main/docs/etat-des-lieux.md">docs/etat-des-lieux.md</a>. / This dashboard runs the pqcost model in the browser (WebAssembly): JavaScript is required. The state of play can also be read without it (in French): <a href="https://github.com/noegng/pqcost/blob/main/docs/etat-des-lieux.md">docs/etat-des-lieux.md</a>.</noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

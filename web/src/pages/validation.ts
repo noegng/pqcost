@@ -20,11 +20,22 @@ function modelCell(g: Gap, show: (v: NonNullable<Gap["model"]>) => string): Arra
 }
 
 function gapCell(g: Gap): string {
-  if (g.model === null) return tr("nouveau", "new");
+  // No published value: nothing to compare, which is not a zero gap.
+  if (g.model === null) return tr("sans comparaison", "no comparison");
   if (g.deviation_permille === undefined || g.ratio_permille === undefined) return "—";
   if (Number(g.deviation_permille) === 0) return tr("identique", "identical");
   // Beyond ±50 %, a factor reads better than a percentage.
   return Math.abs(Number(g.deviation_permille)) < 500 ? formatDeviation(g.deviation_permille) : formatFactor(g.ratio_permille);
+}
+
+/** What a table teaches and where it stops, said before the table. */
+function lesson(teaches: [string, string], limit: [string, string]): HTMLElement {
+  return h(
+    "div",
+    { class: "lesson" },
+    h("p", null, h("strong", null, tr("Ce que montre ce tableau. ", "What this table shows. ")), tr(...teaches)),
+    h("p", null, h("strong", null, tr("Limite. ", "Limit. ")), tr(...limit)),
+  );
 }
 
 function table(caption: string, cols: readonly string[], rows: HTMLElement[]): HTMLElement {
@@ -65,6 +76,16 @@ function timesTable(v: Validation, label: (id: string) => string): HTMLElement {
   return h(
     "div",
     null,
+    lesson(
+      [
+        "Le temps que le modèle suppose pour vérifier une signature, face au temps mesuré par notre banc, schéma par schéma.",
+        "The time the model assumes to verify one signature, against the time measured by our bench, scheme by scheme.",
+      ],
+      [
+        "Une seule machine (ARM), où plusieurs bibliothèques n'ont pas d'instructions vectorielles ; le temps mesuré inclut le décodage de la clé publique.",
+        "A single machine (ARM), where several libraries have no vector instructions; the measured time includes decoding the public key.",
+      ],
+    ),
     table(tr("Temps d'une vérification de signature", "Time of one signature verification"), cols, rows),
     h(
       "p",
@@ -91,7 +112,15 @@ function ratioTable(v: Validation, label: (id: string) => string): HTMLElement |
       h("td", { "data-label": cols[3] }, g.ratio_permille === undefined ? "—" : formatFactor(g.ratio_permille)),
     ),
   );
-  return table(tr("Vérification rapportée à Ed25519", "Verification relative to Ed25519"), cols, rows);
+  return h(
+    "div",
+    null,
+    lesson(
+      ["Le rapport publié entre chaque schéma et Ed25519, que le modèle utilise, face au même rapport mesuré.", "The published ratio between each scheme and Ed25519, which the model uses, against the same ratio measured."],
+      ["La source publiée ne dit ni le matériel ni la bibliothèque : on ne peut pas refaire sa mesure.", "The published source states neither the hardware nor the library: its measurement cannot be redone."],
+    ),
+    table(tr("Vérification rapportée à Ed25519", "Verification relative to Ed25519"), cols, rows),
+  );
 }
 
 function sizesTable(v: Validation, label: (id: string) => string): HTMLElement {
@@ -123,7 +152,15 @@ function sizesTable(v: Validation, label: (id: string) => string): HTMLElement {
       ),
     ];
   });
-  return table(tr("Tailles : la norme et ce que produit la bibliothèque (FR-22)", "Sizes: the standard and what the library produces (FR-22)"), cols, rows);
+  return h(
+    "div",
+    null,
+    lesson(
+      ["Les tailles fixées par les normes, face aux octets que produisent réellement les bibliothèques.", "The sizes set by the standards, against the bytes the libraries really produce."],
+      ["Une taille conforme ne dit rien du temps de calcul ni de la sécurité de l'implémentation.", "A conforming size says nothing about the computing time or the security of the implementation."],
+    ),
+    table(tr("Tailles : la norme et ce que produit la bibliothèque (FR-22)", "Sizes: the standard and what the library produces (FR-22)"), cols, rows),
+  );
 }
 
 function runFacts(v: Validation): HTMLElement {
@@ -253,13 +290,13 @@ function aggTable(construction: string, rows: AggRow[]): HTMLElement {
   return h(
     "div",
     null,
+    context === undefined ? null : h("div", { class: "lesson" }, h("p", null, h("strong", null, tr("Limite. ", "Limit. ")), tr(context[0], context[1]))),
     table(aggName(construction), cols, body),
     first === undefined
       ? null
       : h(
           "p",
           { class: "field__help" },
-          context === undefined ? "" : `${tr(context[0], context[1])} `,
           tr("Implémentation : ", "Implementation: "),
           externalLink(first.repo, first.library),
           tr(". Fichiers de mesure (avec les notes du banc, en anglais) : ", ". Measurement files (with the bench's notes): "),
@@ -280,6 +317,19 @@ function aggregationSection(a: AggValidation): HTMLElement {
     "section",
     { "aria-labelledby": "agg-title" },
     h("h2", { id: "agg-title" }, tr("Agrégation post-quantique : ce que coûte un certificat (RQ3)", "Post-quantum aggregation: what a certificate costs (RQ3)")),
+    h(
+      "div",
+      { class: "lesson" },
+      h(
+        "p",
+        null,
+        h("strong", null, tr("Ce que montrent ces tableaux. ", "What these tables show. ")),
+        tr(
+          "La taille d'un certificat qui agrège n signatures post-quantiques, et le temps pour le produire et le vérifier. Chaque tableau précise sa limite avant les chiffres.",
+          "The size of a certificate that aggregates n post-quantum signatures, and the time to produce and check it. Each table states its limit before the figures.",
+        ),
+      ),
+    ),
     h(
       "p",
       null,
@@ -304,7 +354,7 @@ function why(): HTMLElement {
   return h(
     "section",
     { "aria-labelledby": "why-title" },
-    h("h2", { id: "why-title" }, tr("D'où viennent les écarts", "Where the gaps come from")),
+    h("h3", { id: "why-title" }, tr("D'où viennent les écarts, avant de les lire", "Where the gaps come from, before reading them")),
     h(
       "ul",
       { class: "replay__facts" },
@@ -343,18 +393,45 @@ function why(): HTMLElement {
   );
 }
 
+/** How to tell a local measurement, a published value and a computation
+ * apart, and the three cases where a comparison is missing or partial. */
+function readingGuide(): HTMLElement {
+  const chip = (cls: string, text: string) => h("span", { class: `chip ${cls}` }, text);
+  return h(
+    "details",
+    { class: "reading more" },
+    h("summary", null, tr("Lire cette page : mesuré, publié, calculé", "Reading this page: measured, published, computed")),
+    h(
+      "dl",
+      { class: "lexicon" },
+      h("dt", null, chip("badge--measured", "measured")),
+      h("dd", null, tr("mesuré sur notre machine ; le badge ouvre le fichier du banc et ses conditions.", "measured on our machine; the badge opens the bench file and its conditions.")),
+      h("dt", null, chip("badge--paper", "paper"), " ", chip("badge--spec", "spec")),
+      h("dd", null, tr("valeur publiée par une publication ou une norme ; le badge ouvre la source.", "value published in a paper or a standard; the badge opens the source.")),
+      h("dt", null, tr("Modèle", "Model")),
+      h("dd", null, tr("calculé par pqcost-core à partir de ces valeurs ; son badge porte la provenance la plus faible de ses entrées.", "computed by pqcost-core from these values; its badge carries the weakest provenance of its inputs.")),
+      h("dt", null, tr("« pas de valeur »", "“no value”")),
+      h("dd", null, tr("donnée absente : rien de publié à comparer (« sans comparaison »).", "missing data: nothing published to compare (“no comparison”).")),
+      h("dt", null, tr("« borne », « au-delà »", "“bound”, “beyond”")),
+      h("dd", null, tr("jeu de paramètres ou nombre de signataires différent : le chiffre du modèle n'est qu'un repère.", "a different parameter set or number of signers: the model's figure is only a landmark.")),
+      h("dt", null, chip("chip--dashed", tr("· à vérifier", "· to verify"))),
+      h("dd", null, tr("valeur pas encore confirmée dans sa source primaire.", "value not yet confirmed in its primary source.")),
+    ),
+  );
+}
+
 export function renderValidation(app: HTMLElement, v: Validation | null, labels: Labels, agg: AggValidation | null = null): void {
   const label = (id: string) => labels[id] ?? id;
   if (v === null) {
     app.replaceChildren(
-      h("h1", null, tr("Validation", "Validation")),
+      h("h1", null, tr("Vérifier les mesures", "Check the measures")),
       h("p", { class: "lede" }, tr("Aucune mesure n'est chargée : lancez le banc pqbench (voir le README).", "No measurement is loaded: run the pqbench bench (see the README).")),
     );
     return;
   }
   const measuredUrl = withValues("measured", `${location.origin}${location.pathname}${location.search}#/explorateur`);
   app.replaceChildren(
-    h("h1", null, tr("Validation : le modèle face aux mesures", "Validation: the model against measurements")),
+    h("h1", null, tr("Vérifier les mesures : le modèle face à notre banc", "Check the measures: the model against our bench")),
     h(
       "p",
       { class: "lede" },
@@ -365,6 +442,17 @@ export function renderValidation(app: HTMLElement, v: Validation | null, labels:
       " ",
       h("a", { href: measuredUrl }, tr("Voir le modèle avec les valeurs mesurées.", "See the model with the measured values.")),
     ),
-    h("div", { class: "validation-page" }, runFacts(v), timesTable(v, label), ratioTable(v, label), sizesTable(v, label), why(), agg === null ? null : aggregationSection(agg)),
+    h(
+      "div",
+      { class: "validation-page" },
+      readingGuide(),
+      h("h2", { id: "sig-title" }, tr("Signatures : temps et tailles", "Signatures: times and sizes")),
+      runFacts(v),
+      why(),
+      timesTable(v, label),
+      ratioTable(v, label),
+      sizesTable(v, label),
+      agg === null ? null : aggregationSection(agg),
+    ),
   );
 }

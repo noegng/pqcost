@@ -61,13 +61,18 @@ export interface Measure {
 }
 
 export interface TimelineEvent {
-  /** `YYYY-MM-DD` or `YYYY-MM`. */
+  /** `YYYY-MM-DD`, `YYYY-MM` or `YYYY`: the precision of the source. */
   date: string;
   /** `done`: happened; `target`: a date announced for the future. */
   kind: "done" | "target";
   chain: string;
   title: string;
   title_en: string;
+  /** Who carries a deadline, and what must be observed for it to be met
+   * (always given for a `target`). */
+  actor?: string;
+  done_when?: string;
+  done_when_en?: string;
   status: ClaimStatus;
   retrieved: string;
   sources: SourceRef[];
@@ -94,11 +99,39 @@ export interface Showcase {
   variants: Variant[];
 }
 
+export interface Sentence {
+  text: string;
+  text_en: string;
+  measures: string[];
+}
+
+/** The dated summary that opens the home page. */
+export interface Synthesis {
+  chain: string;
+  question: string;
+  question_en: string;
+  sentences: Sentence[];
+}
+
+/** A next experiment of pqcost itself. */
+export interface Step {
+  id: string;
+  question: string;
+  question_en: string;
+  status: "available" | "planned" | "open";
+  date?: string;
+  refs: SourceRef[];
+  /** The day the author last confirmed the status. */
+  reviewed?: string;
+}
+
 export interface ProtocolState {
   meta: { retrieved: string; survey: string };
+  synthesis: Synthesis;
   measures: Measure[];
   /** Sorted by date by the core, oldest first. */
   events: TimelineEvent[];
+  steps: Step[];
   showcases: Record<string, Showcase>;
 }
 
