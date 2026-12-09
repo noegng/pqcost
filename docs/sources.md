@@ -61,3 +61,11 @@ Sources de `params/protocol_state.toml` et de `docs/etat-des-lieux.md` §0, lues
 | NEAR, « quantum-safe roadmap » (2026-08-24) | https://near.org/blog/near-quantum-safe-roadmap | première étape : ML-DSA | 2026-12-07 |
 | Algorand, « How Algorand uses post-quantum signatures » (2026-11-02) | https://algorand.co/blog/how-algorand-uses-post-quantum-signatures | comptes Falcon (LogicSig, nov. 2025 ; natifs Falcon-1024, août 2026) | 2026-12-07 |
 | CertiK, tracker post-quantique | https://www.certik.com/post-quantum | 12 projets sur 53 sur le mainnet (contexte, non repris) | 2026-12-07 |
+
+## Menace quantique (relevé du 2026-12-09)
+
+Contexte de `docs/etat-des-lieux.md` §0 ter. N'alimente aucun paramètre du modèle.
+
+| Référence | URL | Utilisée pour | Lu |
+|---|---|---|---|
+| Khattar, Zalcman, Ekerå, Babbush, Gidney, « Quantum attacks on elliptic curve cryptography within the block times of most cryptocurrencies », arXiv 2612.13694v1 (2026-12-08, non relu par les pairs) | https://arxiv.org/abs/2612.13694 | ~21 s après la révélation de la clé (secp256k1), 13 ou 37 machines, tableau 1 des probabilités par chaîne, conclusion du §I.3.1 | 2026-12-09 (version HTML : résumé, §I.2, §I.3.1, tableau 1) |

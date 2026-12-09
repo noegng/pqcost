@@ -1,6 +1,6 @@
 # État des lieux — sécurité post-quantique des blockchains à haut débit
 
-> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0), **puis le 2026-12-08** (§0 bis, à partir d'un tableau de 21shares du 6 décembre, source secondaire, recoupé dans les sources primaires quand elles sont accessibles). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
+> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0), **puis le 2026-12-08** (§0 bis, à partir d'un tableau de 21shares du 6 décembre, source secondaire, recoupé dans les sources primaires quand elles sont accessibles), **et le 2026-12-09** (§0 ter, chiffrage de la menace). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
 >
 > **Version structurée** : `params/protocol_state.toml`, lue et validée par `pqcost-core`, alimente la page d'accueil du dashboard. Toute modification de ce document doit y être reportée (et inversement), avec le même statut.
 >
@@ -36,6 +36,16 @@ Point de départ : le tableau « Major blockchains make quantum safety a priorit
 | 2026-12-04 | Hyperliquid | Signatures PQ « top priority » ; proposition technique au T1 2027, puis testnet et mainnet ; aucun schéma choisi. | [Cointelegraph](https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027) | à vérifier |
 | 2026-12-03 | Zcash (Zakura) | Bonsai, signatures SPHINCS pour le pool transparent seulement ; livraison visée « within weeks », sans ZIP ni hauteur d'activation. | [Unchained](https://unchainedcrypto.com/zakura-aims-to-bring-post-quantum-bonsai-signatures-to-zcash-within-weeks/) | à vérifier |
 | 2026-12-04 | Bitcoin | Neuf développeurs, à titre individuel, promettent des brouillons de BIP post-quantiques pour fin janvier 2027 (schéma, intégration au Script, nouveau type de sortie). | [The Block](https://www.theblock.co/news/ecosystems/2026-12-04-f2pool-cofounder-backs-post-quantum-bitcoin-upgrade-developers-target-january-proposals-450176) | à vérifier |
+
+## 0 ter. Menace : chiffrage du 2026-12-08
+
+Pas une mesure post-quantique ni un paramètre du modèle : un chiffrage de la menace qui justifie la migration. Non repris dans `protocol_state.toml`, comme CertiK au §0.
+
+| Date | Acteur | Fait | Source | Statut |
+|---|---|---|---|---|
+| 2026-12-08 | Google Quantum AI, KTH (Khattar, Zalcman, Ekerå, Babbush, Gidney) | Article sur arXiv (v1, sans relecture par les pairs). L'essentiel de l'algorithme de Shor s'exécute **avant** que la clé publique soit connue ; une fois la clé révélée, une seule addition de points fenêtrée suffit, soit « ~21 seconds » sur une architecture supraconductrice rapide, avec au plus 13 machines reliées par un réseau quantique ou 37 par un réseau classique. Probabilité de retrouver la clé avant l'inclusion de la transaction (tableau 1) : Bitcoin de 61,4 % à 96,6 %, Litecoin de 14,2 % à 87,0 %, Zcash transparent de 2,0 % à 75,7 %, Dogecoin de 0,8 % à 70,6 %, Ethereum de 0,0 % à 9,8 %. Une machine 100 fois plus lente (2100 s) dépasse encore 3 % contre Bitcoin. Conclusion des auteurs (§I.3.1) : « fast transaction processing, single-use accounts and hashing public keys at rest cannot substitute for post-quantum digital signatures ». | [arXiv 2612.13694](https://arxiv.org/abs/2612.13694) | lu (résumé, §I.2, §I.3.1, tableau 1) |
+
+Lecture pour Solana (**notre lecture**, pas celle de l'article) : l'article ne chiffre que secp256k1 et ne cite pas Solana ; il indique seulement que la même approche vaut pour des courbes de taille comparable, dont Ed25519. Sur Solana, l'adresse d'un compte est en général sa clé publique Ed25519 (à vérifier dans la doc Solana avant citation) : la clé est donc exposée dès la création du compte, et l'attaque n'a pas besoin de tenir dans un slot. La rapidité de Solana ne protège pas les comptes ; seule une signature post-quantique le fait, ce qui conforte le sujet B (taille des transactions) et le registre de clés PQ (§0).
 
 ## 1. Vue d'ensemble
 
