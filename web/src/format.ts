@@ -23,7 +23,7 @@ export const byteUnit = (): string => tr("o", "B");
 const BYTE_UNITS = { fr: ["o", "ko", "Mo", "Go", "To", "Po", "Eo"], en: ["B", "kB", "MB", "GB", "TB", "PB", "EB"] } as const;
 
 /** Bytes: exact below 10 000, otherwise a decimal unit plus the exact value. */
-export function formatBytes(v: Int): string {
+export function formatBytes(v: Int, mode: "exact" | "compact" = "exact"): string {
   const n = Number(v);
   const units = BYTE_UNITS[lang()];
   if (Math.abs(n) < 10_000) return `${formatInt(v)} ${units[0]}`;
@@ -34,7 +34,8 @@ export function formatBytes(v: Int): string {
     i += 1;
   }
   const sign = n < 0 ? "-" : "";
-  return `${sign}${nf(2).format(x)} ${units[i]} (${formatInt(v)} ${units[0]})`;
+  const scaled = `${sign}${nf(2).format(x)} ${units[i]}`;
+  return mode === "compact" ? scaled : `${scaled} (${formatInt(v)} ${units[0]})`;
 }
 
 /** Durations given in seconds by the core. */

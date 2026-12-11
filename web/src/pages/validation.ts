@@ -6,7 +6,7 @@ import { h, externalLink } from "../dom";
 import { formatBytes, formatDate, formatDeviation, formatFactor, formatInt, formatNs } from "../format";
 import { tr } from "../i18n";
 import { repoFile, withValues } from "../measured-model";
-import { paramBadgeModel, renderBadge, badgeModel } from "../provenance";
+import { PROVENANCE_LABEL, paramBadgeModel, renderBadge, badgeModel } from "../provenance";
 import type { AggRow, AggValidation, Gap, SizeBasis, Validation } from "../types";
 
 type Labels = Readonly<Record<string, string>>;
@@ -213,8 +213,8 @@ const AGG_CONTEXT: Readonly<Record<string, readonly [string, string]>> = {
     "The model's published point comes from an earlier leanVM version (commit 44635ca) and the proven regime at rate 1/2: rate 1/4 has no value in the model. The gap therefore mixes code changes and the machine. Keys pruned as in leanVM's own benchmark; leanXMSS parameters not final.",
   ],
   lemur: [
-    "Deux signataires distincts, recopiés jusqu'à n, comme dans le banc des auteurs : une clé prend plusieurs minutes à générer. Le seul jeu de paramètres implémenté est prévu pour 1 024 signataires ; la mesure à 10 000 sort de ce profil. Le point publié du modèle (2^20 signataires) vient d'un autre jeu de paramètres : il ne sert que de borne.",
-    "Two distinct signers, replicated up to n, as in the authors' benchmark: a key takes minutes to generate. The only implemented parameter set is sized for 1,024 signers; the run at 10,000 is outside that profile. The model's published point (2^20 signers) comes from another parameter set: it is only a bound.",
+    "Deux signataires distincts, recopiés jusqu'à n, comme dans le banc des auteurs : une clé prend plusieurs minutes à générer. Le seul jeu de paramètres implémenté est prévu pour 1 024 signataires ; les mesures à 8 192 et 10 000 sortent de ce profil. Le point publié du modèle (2^20 signataires) vient d'un autre jeu de paramètres : il ne sert que de borne.",
+    "Two distinct signers, replicated up to n, as in the authors' benchmark: a key takes minutes to generate. The only implemented parameter set is sized for 1,024 signers; the runs at 8,192 and 10,000 are outside that profile. The model's published point (2^20 signers) comes from another parameter set: it is only a bound.",
   ],
   "falcon-labrador": [
     "Implémentation tierce, non auditée, dont la vérification n'est pas succincte (elle croît avec n). La mémoire limite n à une centaine ; à n = 100, l'implémentation avorte parfois, selon les clés tirées au hasard (détail dans le journal). Le modèle n'a pas de valeur pour cette construction.",
@@ -253,7 +253,7 @@ function aggModelCell(r: AggRow): Array<Node | string> {
   if (m === undefined) return [tr("pas de valeur dans le modèle", "no value in the model")];
   // One format for every row: the deviation, in per cent.
   const gap = m.deviation_permille === undefined ? "" : ` ; ${tr("mesuré", "measured")} ${formatDeviation(m.deviation_permille)}`;
-  return [formatBytes(m.bytes), " ", renderBadge(badgeModel(m.trace)), h("span", { class: "ci" }, ` (${basisText(m.basis)}${gap})`)];
+  return [formatBytes(m.bytes, "compact"), " ", renderBadge(badgeModel(m.trace)), h("span", { class: "ci" }, ` (${basisText(m.basis)}${gap})`)];
 }
 
 function signersCell(r: AggRow): string {
@@ -264,11 +264,90 @@ function signersCell(r: AggRow): string {
   return `${n}${distinct}${rate}${low}`;
 }
 
+function aggregationComparison(construction: string, rows: AggRow[]): HTMLElement | null {
+  const rates = construction === "leanvm-xmss";
+  const sorted = [...rows].sort((a, b) => Number(a.n) - Number(b.n));
+  const pairs = sorted.flatMap(left => sorted
+    .filter(right => rates
+      ? Number(left.log_inv_rate) === 1 && Number(right.log_inv_rate) === 2 && left.n === right.n &&
+        left.low_memory === right.low_memory && left.distinct_signers === right.distinct_signers
+      : Number(left.n) < Number(right.n) && left.log_inv_rate === right.log_inv_rate)
+    .map(right => ({ left, right })));
+  if (!pairs.length) return null;
+
+  const picker = h("select", { id: rates ? "signatures" : `signatures-${construction}` },
+    ...pairs.map(({ left, right }) => h("option", { value: rates ? String(left.n) : `${left.n}-${right.n}` },
+      rates ? formatInt(left.n) : `${formatInt(left.n)} → ${formatInt(right.n)}`)));
+  if (rates) picker.selectedIndex = Math.floor(pairs.length / 2);
+  const output = h("div", { "aria-live": "polite" });
+  const metrics = [
+    ["aggregate_bytes", tr("Taille du certificat", "Certificate size")],
+    ["aggregate_ns", tr("Temps de création", "Time to create")],
+    ["verify_ns", tr("Temps de vérification", "Time to verify")],
+    ["peak_memory_bytes", tr("Mémoire maximale", "Peak memory")],
+  ] as const;
+  const update = () => {
+    const pair = pairs[picker.selectedIndex];
+    if (!pair) return;
+    const { left, right } = pair;
+    const start = formatInt(left.n);
+    const end = formatInt(right.n);
+    const first = rates ? tr("Taux 1/2", "Rate 1/2") : `${start} signatures`;
+    const second = rates ? tr("Taux 1/4", "Rate 1/4") : `${end} signatures`;
+    const bytes = (row: AggRow) => formatBytes(row.aggregate_bytes.value, "compact");
+    const smaller = Number(right.aggregate_bytes.value) < Number(left.aggregate_bytes.value);
+    const slower = Number(right.aggregate_ns.value) > Number(left.aggregate_ns.value);
+    const summary = rates ? (smaller && slower ? tr(
+      `Pour ${start} signatures, le taux 1/4 produit un certificat plus petit que le taux 1/2, mais sa création prend plus de temps.`,
+      `For ${start} signatures, rate 1/4 produces a smaller certificate than rate 1/2, but takes longer to create it.`)
+      : tr("Comparaison des deux taux sur la même machine.", "Both rates were tested on the same machine."))
+      : tr(
+        `En passant de ${start} à ${end} signatures, la taille du certificat passe de ${bytes(left)} à ${bytes(right)}.`,
+        `Increasing the count from ${start} to ${end} signatures changes certificate size from ${bytes(left)} to ${bytes(right)}.`);
+    let note = "";
+    if (rates && left.low_memory) note = tr("Les deux essais utilisent le mode mémoire réduite.", "Both runs use low-memory mode.");
+    if (construction === "lemur") {
+      note = tr("Le banc réutilise les signatures de deux signataires distincts.", "The benchmark replicates signatures from two distinct signers.");
+      if (Number(right.n) > 1024) note += tr(" Au-delà de 1 024 signatures, on dépasse le profil prévu.", "Counts above 1,024 exceed the intended profile.");
+    }
+    if (construction === "falcon-labrador") {
+      note = tr("Cette implémentation tierce n’a pas été auditée.", "This third-party implementation has not been audited.");
+      if (Number(right.n) === 100) note += tr(" À 100 signatures, certains essais échouent selon les clés utilisées.", "At 100 signatures, some runs fail depending on the keys used.");
+    }
+    const lines = metrics.map(([key, title]) => {
+      const a = Number(left[key].value);
+      const b = Number(right[key].value);
+      const scale = Math.max(a, b, 1);
+      const value = (n: number, label: string) => h("div", { class: "rate-value" },
+        h("span", null, label),
+        h("strong", null, key.endsWith("_ns") ? formatNs(n) : formatBytes(n, "compact")),
+        h("div", { class: "overflow-chart__track", "aria-hidden": "true" },
+          h("span", { class: "overflow-chart__fill", style: `transform:scaleX(${n / scale})` })));
+      return h("div", { class: "rate-row" },
+        h("div", { class: "rate-label" }, title,
+          h("strong", null, a ? formatDeviation(Math.round(1000 * (b - a) / a)) : "—")),
+        value(a, first), value(b, second));
+    });
+    output.replaceChildren(
+      h("p", { class: "rate-summary" }, summary),
+      ...lines,
+      h("p", { class: "cost-hint" }, tr(
+        `Les écarts sont calculés par rapport à la première colonne (${first}). Chaque ligne a sa propre échelle. Les temps sont des médianes.`,
+        `Changes are relative to the first column (${first}). Each row has its own scale. Times are medians.`)),
+      note ? h("p", { class: "cost-hint" }, note) : "");
+  };
+  picker.addEventListener("change", update);
+  update();
+  return h("div", { class: "bench-chart rate-chart" },
+    h("div", { class: "cost-controls" }, h("label", { for: picker.id }, tr("Nombre de signatures", "Number of signatures")), picker),
+    output);
+}
+
 function aggTable(construction: string, rows: AggRow[]): HTMLElement {
   const cols = [
     tr("Signatures", "Signatures"),
     tr("Agrégat mesuré", "Measured aggregate"),
-    tr("Modèle au même n", "Model at the same n"),
+    tr("Repère du modèle", "Model reference"),
     tr("Agrégation (médiane)", "Aggregation (median)"),
     tr("Vérification (médiane)", "Verification (median)"),
     tr("Mémoire pic", "Peak memory"),
@@ -278,16 +357,16 @@ function aggTable(construction: string, rows: AggRow[]): HTMLElement {
       "tr",
       null,
       h("th", { scope: "row" }, signersCell(r)),
-      h("td", { "data-label": cols[1] }, ...paramCell(r.aggregate_bytes, formatBytes)),
+      h("td", { "data-label": cols[1] }, ...paramCell(r.aggregate_bytes, n => formatBytes(n, "compact"))),
       h("td", { "data-label": cols[2] }, ...aggModelCell(r)),
       h("td", { "data-label": cols[3] }, ...paramCell(r.aggregate_ns, formatNs)),
       h("td", { "data-label": cols[4] }, ...paramCell(r.verify_ns, formatNs)),
-      h("td", { "data-label": cols[5] }, ...paramCell(r.peak_memory_bytes, formatBytes)),
+      h("td", { "data-label": cols[5] }, ...paramCell(r.peak_memory_bytes, n => formatBytes(n, "compact"))),
     ),
   );
   const first = rows[0];
   const context = AGG_CONTEXT[construction];
-  return h(
+  const details = h(
     "div",
     null,
     context === undefined ? null : h("div", { class: "lesson" }, h("p", null, h("strong", null, tr("Limite. ", "Limit. ")), tr(context[0], context[1]))),
@@ -300,10 +379,17 @@ function aggTable(construction: string, rows: AggRow[]): HTMLElement {
           tr("Implémentation : ", "Implementation: "),
           externalLink(first.repo, first.library),
           tr(". Fichiers de mesure (avec les notes du banc, en anglais) : ", ". Measurement files (with the bench's notes): "),
-          ...rows.flatMap((r, i) => [i === 0 ? "" : ", ", externalLink(repoFile(r.source), `n=${formatInt(r.n)}${r.log_inv_rate === undefined ? "" : `/${String(r.log_inv_rate)}`}`)]),
+          ...rows.flatMap((r, i) => [i === 0 ? "" : ", ", externalLink(repoFile(r.source), signersCell(r))]),
           ".",
         ),
   );
+  const comparison = aggregationComparison(construction, rows);
+  if (!comparison) return details;
+  details.className = "more__body";
+  return h("div", null, comparison,
+    h("details", { class: "more" },
+      h("summary", null, tr("Toutes les mesures, le modèle et les sources", "All measurements, model and sources")),
+      details));
 }
 
 function aggregationSection(a: AggValidation): HTMLElement {
@@ -311,42 +397,37 @@ function aggregationSection(a: AggValidation): HTMLElement {
   const known = Object.keys(AGG_NAMES);
   const rank = (c: string) => (known.includes(c) ? known.indexOf(c) : known.length);
   const constructions = [...new Set(a.rows.map((r) => r.construction))].sort((x, y) => rank(x) - rank(y));
+  const picker = h("select", { id: "construction" },
+    ...constructions.map(c => h("option", { value: c }, aggName(c))));
+  const tables = constructions.map(c => aggTable(c, a.rows.filter(r => r.construction === c)));
+  const showTable = () => tables.forEach((table, i) => { table.hidden = i !== picker.selectedIndex; });
+  picker.addEventListener("change", showTable);
+  showTable();
   const e = a.env;
   const commit = e.bench_commit.replace(/-dirty$/, "");
   return h(
     "section",
     { "aria-labelledby": "agg-title" },
-    h("h2", { id: "agg-title" }, tr("Agrégation post-quantique : ce que coûte un certificat (RQ3)", "Post-quantum aggregation: what a certificate costs (RQ3)")),
-    h(
-      "div",
-      { class: "lesson" },
-      h(
-        "p",
-        null,
-        h("strong", null, tr("Ce que montrent ces tableaux. ", "What these tables show. ")),
-        tr(
-          "La taille d'un certificat qui agrège n signatures post-quantiques, et le temps pour le produire et le vérifier. Chaque tableau précise sa limite avant les chiffres.",
-          "The size of a certificate that aggregates n post-quantum signatures, and the time to produce and check it. Each table states its limit before the figures.",
+    h("h2", { id: "agg-title" }, tr("Coût d’un certificat agrégé", "Cost of an aggregated certificate")),
+    h("p", null, tr("Combien de temps et de mémoire faut-il pour réunir plusieurs signatures dans un seul certificat ?",
+      "How much time and memory does it take to combine multiple signatures into one certificate?")),
+    h("div", { class: "cost-controls" }, h("label", { for: picker.id }, tr("Méthode d’agrégation", "Aggregation method")), picker),
+    ...tables,
+    h("details", { class: "more" },
+      h("summary", null, tr("Machine et protocole de test", "Test machine and procedure")),
+      h("div", { class: "more__body lesson" },
+        h("p", null, tr(
+          "Nous avons testé les versions des auteurs pour leanVM et Lemur, et une version tierce pour Falcon + LaBRADOR. Chaque certificat a été accepté, puis refusé après modification d’un bit.",
+          "We tested the authors’ implementations for leanVM and Lemur and a third-party implementation for Falcon + LaBRADOR. Each certificate passed verification and failed after a single bit was changed.")),
+        h(
+          "p",
+          { class: "field__help" },
+          tr(`Machine : ${e.cpu}, ${e.os}. Run du ${formatDate(e.date)}, commit du banc `, `Machine: ${e.cpu}, ${e.os}. Run of ${formatDate(e.date)}, bench commit `),
+          externalLink(`https://github.com/noegng/quantum-atlas/commit/${commit}`, commit.slice(0, 7)),
+          e.bench_commit.endsWith("-dirty") ? tr(" (arbre modifié : à vérifier)", " (modified tree: to verify)") : "",
+          ".",
         ),
-      ),
-    ),
-    h(
-      "p",
-      null,
-      tr(
-        "Trois familles mesurées sur notre machine, avec des implémentations de recherche publiques : celles des auteurs pour leanVM et Lemur, une implémentation tierce pour Falcon + LaBRADOR. Chaque agrégat mesuré a été vérifié, et un agrégat altéré d'un bit a été refusé. Le modèle n'a de taille publiée que pour leanVM et Lemur, chacune à un seul nombre de signataires : la colonne « Modèle » dit d'où vient son chiffre.",
-        "Three families measured on our machine, with public research implementations: the authors' own for leanVM and Lemur, a third-party one for Falcon + LaBRADOR. Every measured aggregate was verified, and an aggregate altered by one bit was refused. The model has a size only for leanVM and Lemur, each at a single number of signers: the “Model” column says where its figure comes from.",
-      ),
-    ),
-    h(
-      "p",
-      { class: "field__help" },
-      tr(`Machine : ${e.cpu}, ${e.os}. Run du ${formatDate(e.date)}, commit du banc `, `Machine: ${e.cpu}, ${e.os}. Run of ${formatDate(e.date)}, bench commit `),
-      externalLink(`https://github.com/noegng/quantum-atlas/commit/${commit}`, commit.slice(0, 7)),
-      e.bench_commit.endsWith("-dirty") ? tr(" (arbre modifié : à vérifier)", " (modified tree: to verify)") : "",
-      ".",
-    ),
-    ...constructions.map((c) => aggTable(c, a.rows.filter((r) => r.construction === c))),
+      )),
   );
 }
 
@@ -404,12 +485,12 @@ function readingGuide(): HTMLElement {
     h(
       "dl",
       { class: "lexicon" },
-      h("dt", null, chip("badge--measured", "measured")),
+      h("dt", null, chip("badge--measured", PROVENANCE_LABEL.measured)),
       h("dd", null, tr("mesuré sur notre machine ; le badge ouvre le fichier du banc et ses conditions.", "measured on our machine; the badge opens the bench file and its conditions.")),
-      h("dt", null, chip("badge--paper", "paper"), " ", chip("badge--spec", "spec")),
+      h("dt", null, chip("badge--paper", PROVENANCE_LABEL.paper), " ", chip("badge--spec", PROVENANCE_LABEL.spec)),
       h("dd", null, tr("valeur publiée par une publication ou une norme ; le badge ouvre la source.", "value published in a paper or a standard; the badge opens the source.")),
       h("dt", null, tr("Modèle", "Model")),
-      h("dd", null, tr("calculé par pqcost-core à partir de ces valeurs ; son badge porte la provenance la plus faible de ses entrées.", "computed by pqcost-core from these values; its badge carries the weakest provenance of its inputs.")),
+      h("dd", null, tr("calculé par le modèle à partir de ces valeurs ; son badge porte la provenance la plus faible de ses entrées.", "computed by the model from these values; its badge carries the weakest provenance of its inputs.")),
       h("dt", null, tr("« pas de valeur »", "“no value”")),
       h("dd", null, tr("donnée absente : rien de publié à comparer (« sans comparaison »).", "missing data: nothing published to compare (“no comparison”).")),
       h("dt", null, tr("« borne », « au-delà »", "“bound”, “beyond”")),
@@ -418,6 +499,53 @@ function readingGuide(): HTMLElement {
       h("dd", null, tr("valeur pas encore confirmée dans sa source primaire.", "value not yet confirmed in its primary source.")),
     ),
   );
+}
+
+function measurementChart(v: Validation, label: (id: string) => string): HTMLElement {
+  const selector = h("select", { id: "measurement" },
+    h("option", { value: "verify_ns" }, tr("Temps de vérification", "Verification time")),
+    h("option", { value: "sig_bytes" }, tr("Taille de la signature", "Signature size")),
+    h("option", { value: "pk_bytes" }, tr("Taille de la clé publique", "Public key size")));
+  const list = h("ul", { class: "bench-rows", "aria-live": "polite" });
+  const hint = h("p", { class: "cost-hint" });
+  const update = () => {
+    hint.textContent = tr(
+      "Toutes les barres suivent la même échelle. Un écart positif indique une mesure supérieure au modèle.",
+      "All bars share one scale. A positive gap means the measurement exceeds the estimate.",
+    ) + (selector.value === "verify_ns" ? tr(
+      " Les temps indiqués sont des médianes et incluent le décodage de la clé.",
+      " Times are medians and include key decoding.",
+    ) : "");
+    const gaps = v.gaps.filter(g => g.quantity === selector.value);
+    const scale = Math.max(1, ...gaps.flatMap(g => [Number(g.measured), Number(g.model ?? 0)]));
+    const format = selector.value === "verify_ns" ? formatNs : formatBytes;
+    list.replaceChildren(...gaps.map(g => {
+      const pair = (measured: boolean) => {
+        const value = measured ? g.measured : g.model;
+        return h("div", { class: measured ? "bench-line bench-line--measured" : "bench-line" },
+          h("span", null, measured ? tr("Mesuré", "Measured") : tr("Modèle", "Model")),
+          value === null ? h("span", { class: "bench-missing" }, tr("Valeur non publiée", "No published value"))
+            : h("div", { class: "overflow-chart__track", "aria-hidden": "true" },
+                h("span", { class: "overflow-chart__fill", style: `transform:scaleX(${Number(value) / scale})` })),
+          value === null ? null : h("div", { class: "bench-number" }, h("strong", null, format(value)), " ", measured ? measuredBadge(g) : renderBadge(badgeModel(g.trace))));
+      };
+      const gap = g.model === null ? tr("Mesure seule", "Measurement only")
+        : g.deviation_permille === undefined || g.ratio_permille === undefined ? tr("Écart indisponible", "Gap unavailable")
+        : Number(g.deviation_permille) === 0 ? tr("Aucun écart", "No difference")
+        : Math.abs(Number(g.deviation_permille)) >= 500
+          ? tr(`Mesure / modèle · ${gapCell(g)}`, `Measured / model · ${gapCell(g)}`)
+          : tr(`Écart · ${gapCell(g)}`, `Gap · ${gapCell(g)}`);
+      return h("li", null, h("div", { class: "bench-name" },
+        h("strong", null, label(g.scheme)), h("span", null, gap)),
+        h("div", null, pair(false), pair(true)));
+    }));
+  };
+  selector.addEventListener("change", update);
+  update();
+  return h("section", { class: "bench-chart", "aria-label": tr("Modèle et mesures", "Model and measurements") },
+    h("div", { class: "cost-controls" }, h("label", { for: selector.id }, tr("Comparer", "Compare")), selector,
+      h("span", { class: "bench-machine" }, v.env.cpu, " · ", formatDate(v.env.date))),
+    list, hint);
 }
 
 export function renderValidation(app: HTMLElement, v: Validation | null, labels: Labels, agg: AggValidation | null = null): void {
@@ -431,13 +559,13 @@ export function renderValidation(app: HTMLElement, v: Validation | null, labels:
   }
   const measuredUrl = withValues("measured", `${location.origin}${location.pathname}${location.search}#/explorateur`);
   app.replaceChildren(
-    h("h1", null, tr("Vérifier les mesures : le modèle face à notre banc", "Check the measures: the model against our bench")),
+    h("h1", null, tr("Vérifier les mesures", "Check the measures")),
     h(
       "p",
       { class: "lede" },
       tr(
-        "Le modèle part des chiffres publiés et de quelques hypothèses. Notre banc mesure les mêmes schémas, avec de vraies bibliothèques. Pour chaque paramètre mesuré, voici les deux valeurs et leur écart.",
-        "The model starts from published figures and a few assumptions. Our bench measures the same schemes, with real libraries. For each measured parameter, here are both values and their gap.",
+        "Comparez les prévisions du modèle aux résultats obtenus sur notre machine.",
+        "Compare model estimates with results measured on our machine.",
       ),
       " ",
       h("a", { href: measuredUrl }, tr("Voir le modèle avec les valeurs mesurées.", "See the model with the measured values.")),
@@ -445,10 +573,12 @@ export function renderValidation(app: HTMLElement, v: Validation | null, labels:
     h(
       "div",
       { class: "validation-page" },
+      measurementChart(v, label),
       readingGuide(),
       h("h2", { id: "sig-title" }, tr("Signatures : temps et tailles", "Signatures: times and sizes")),
-      runFacts(v),
-      why(),
+      h("details", { class: "more bench-method" },
+        h("summary", null, tr("Conditions de mesure et causes des écarts", "Test conditions and sources of differences")),
+        h("div", { class: "more__body" }, runFacts(v), why())),
       timesTable(v, label),
       ratioTable(v, label),
       sizesTable(v, label),

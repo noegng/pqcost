@@ -3,6 +3,7 @@
 // other networks, the news, the replay, the dated timeline and the model
 // figures that size each change. No number is computed here.
 
+import { sizeBar } from "../size-bar";
 import { externalLink, h } from "../dom";
 import { fieldLabel, showField, traceFor } from "../fields";
 import { formatBytes, formatDate, formatDecimal, formatInt } from "../format";
@@ -26,7 +27,7 @@ import {
   today,
 } from "../home-model";
 import { pointer } from "../json";
-import { badgeModel, CLAIM_TEXT, PROVENANCE_HELP, renderBadge, renderClaim } from "../provenance";
+import { badgeModel, mergeTraces, CLAIM_TEXT, PROVENANCE_HELP, PROVENANCE_LABEL, renderBadge, renderClaim } from "../provenance";
 import { percent, replayTrace, variantLabel } from "../replay-model";
 import type { Measure, ProtocolState, Provenance, ReplayResult, Showcase, Step, TimelineEvent } from "../types";
 
@@ -37,6 +38,13 @@ const RECENT_DAYS = 30;
 const NEXT_IN_SUMMARY = 3;
 
 const chainName = (c: string) => CHAIN_TEXT[c] ?? c;
+
+function actorName(e: TimelineEvent): string {
+  if (e.actor === "Neuf développeurs Bitcoin, à titre individuel") {
+    return tr(e.actor, "Nine Bitcoin developers acting in a personal capacity");
+  }
+  return e.actor ?? chainName(e.chain);
+}
 
 /** Section label: mono text on a tinted block. */
 const tag = (text: string) => h("p", { class: "tag" }, text);
@@ -122,7 +130,7 @@ function nextSteps(events: TimelineEvent[]): HTMLElement {
           "li",
           null,
           h("strong", null, capital(deadlineWhen(e.date))),
-          tr(` — ${e.actor ?? chainName(e.chain)} : `, ` — ${e.actor ?? chainName(e.chain)}: `),
+          tr(` — ${actorName(e)} : `, ` — ${actorName(e)}: `),
           title(e),
           " ",
           renderClaim(e.status, e.sources, e.retrieved),
@@ -222,7 +230,7 @@ function nextSection(state: ProtocolState): HTMLElement {
     h(
       "tr",
       { "data-chain": e.chain },
-      h("td", { "data-label": netCols[0] }, h("strong", null, e.actor ?? chainName(e.chain)), h("br"), h("span", { class: "chain" }, chainName(e.chain))),
+      h("td", { "data-label": netCols[0] }, h("strong", null, actorName(e)), h("br"), h("span", { class: "chain" }, chainName(e.chain))),
       h("td", { "data-label": netCols[1] }, e.measures[0] === undefined ? title(e) : h("a", { href: `#m-${e.measures[0]}` }, title(e))),
       h(
         "td",
@@ -461,25 +469,98 @@ function timelineSection(state: ProtocolState): HTMLElement {
   );
 }
 
+function costComparison(sc: Showcase): HTMLElement {
+  const selector = h("select", { id: `cost-${sc.id}` },
+    ...sc.highlight.map(path => h("option", { value: path }, fieldLabel(path, sc.variants[0]?.result))));
+  if (sc.id === "tx-limits") selector.value = "/tx/legacy/margin_bytes";
+  if (sc.highlight.includes("/v1/duration_s")) selector.value = "/v1/duration_s";
+  const source = h("div", { class: "cost-source" });
+  const hint = h("p", { class: "cost-hint" });
+  const metric = h("p", { class: "cost-current" });
+  const rows = sc.variants.map(v => {
+    const bar = sizeBar();
+    const value = h("strong", { class: "value" });
+    const explanation = h("small", null);
+    const row = h("li", null, h("span", null, pick(v.label, v.label_en)), bar.track,
+      h("div", { class: "cost-result" }, value, explanation));
+    return { row, value, bar, explanation };
+  });
+  const update = () => {
+    const path = selector.value;
+    metric.textContent = fieldLabel(path, sc.variants[0]?.result);
+    const values = sc.variants.map(v => pointer(v.result, path));
+    const traces = sc.variants.flatMap(v => traceFor(v.result, path) ?? []);
+    source.replaceChildren(renderBadge(badgeModel(mergeTraces(traces))));
+    // Compare total transaction lengths on one scale, including the packet
+    // limit even when every transaction fits. Keep signed values in the labels.
+    const packet = path.match(/^(.+)\/(fits|margin_bytes)$/)?.[1];
+    const limit = packet ? Number(pointer(sc.variants[0]!.result, `${packet}/limit_bytes`)) : 0;
+    const sizes = sc.variants.map(v => {
+      const n = pointer(v.result, packet ? "/tx/total_bytes" : path);
+      return typeof n === "number" || typeof n === "bigint" ? Number(n) : null;
+    });
+    const maximum = Math.max(limit, ...sizes.map(n => n ?? 0));
+    const scale = packet ? maximum * 1.04 : maximum;
+    hint.textContent = packet
+      ? tr(`Le trait marque la limite de ${formatBytes(limit)}. La partie verte tient dans le paquet. Le rouge montre les octets en trop.`,
+           `The line marks the ${formatBytes(limit)} limit. Green fits in the packet. Red shows the excess bytes.`)
+      : maximum > 0 ? tr("La barre la plus longue correspond à la valeur maximale affichée.", "The longest bar represents the largest value shown.") : "";
+    hint.hidden = !hint.textContent;
+    rows.forEach(({ row, value, bar, explanation }, i) => {
+      const shown = showField(path, values[i], "compact");
+      const size = sizes[i];
+      row.className = `tone--${shown.tone}`;
+      value.textContent = shown.text;
+      bar.update(size ?? null, scale, packet ? limit : undefined);
+      explanation.textContent = "";
+      if (!packet || size == null) return;
+      const n = limit - size;
+      if (path.endsWith("/margin_bytes")) {
+        explanation.textContent = n < 0 ? tr("Limite dépassée", "Over the limit")
+          : n > 0 ? tr("Place restante", "Space remaining") : tr("Limite atteinte", "Exactly at the limit");
+      } else {
+        const amount = formatBytes(Math.abs(n));
+        explanation.textContent = n < 0
+          ? tr(`Dépassement de ${amount}`, `${amount} over the limit`)
+          : n > 0 ? tr(`${amount} disponibles`, `${amount} remaining`) : tr("Limite atteinte", "Exactly at the limit");
+      }
+    });
+  };
+  selector.addEventListener("change", update);
+  update();
+  return h("div", { class: "cost-chart" },
+    h("div", { class: "cost-controls" },
+      h("label", { for: selector.id }, tr("Comparer", "Compare")), selector, source),
+    h("div", { "aria-live": "polite", "aria-atomic": "true" },
+      metric, h("ul", { class: "cost-rows" }, ...rows.map(r => r.row)), hint));
+}
+
+function costTable(sc: Showcase): HTMLElement {
+  const transpose = sc.kind === "migration";
+  const label = (v: Showcase["variants"][number]) => pick(v.label, v.label_en);
+  const fields = sc.highlight.map(p => fieldLabel(p, sc.variants[0]?.result));
+  const variants = sc.variants.map(label);
+  const columns = transpose ? variants : fields;
+  const rows = transpose ? fields : variants;
+  const corner = transpose ? tr("Indicateur", "Metric") : tr("Variante", "Variant");
+  const head = h("tr", null, h("th", { scope: "col" }, corner),
+    ...columns.map(text => h("th", { scope: "col" }, text)));
+  const body = rows.map((text, i) => h("tr", null, h("th", { scope: "row" }, text),
+    ...columns.map((column, j) => {
+      const v = sc.variants[transpose ? j : i]!;
+      const path = sc.highlight[transpose ? i : j]!;
+      const shown = showField(path, pointer(v.result, path), "compact");
+      const trace = traceFor(v.result, path);
+      return h("td", { "data-label": column, class: `tone--${shown.tone}` },
+        h("span", { class: "value" }, shown.text),
+        trace === undefined ? null : renderBadge(badgeModel(trace)));
+    })));
+  return h("details", { class: "cost-details" },
+    h("summary", null, tr("Tableau complet et sources", "Full table and sources")),
+    h("table", { class: "figures", "aria-label": title(sc) }, h("thead", null, head), h("tbody", null, ...body)));
+}
+
 function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
-  const head = h("tr", null, h("th", { scope: "col" }, tr("Variante", "Variant")), ...sc.highlight.map((p) => h("th", { scope: "col" }, fieldLabel(p, sc.variants[0]?.result))));
-  const rows = sc.variants.map((v) =>
-    h(
-      "tr",
-      null,
-      h("th", { scope: "row" }, pick(v.label, v.label_en)),
-      ...sc.highlight.map((p) => {
-        const shown = showField(p, pointer(v.result, p));
-        const trace = traceFor(v.result, p);
-        return h(
-          "td",
-          { "data-label": fieldLabel(p, v.result), class: `tone--${shown.tone}` },
-          h("span", { class: "value" }, shown.text),
-          trace === undefined ? null : renderBadge(badgeModel(trace)),
-        );
-      }),
-    ),
-  );
   const ins = inputs(sc);
   const measures = citing(state, sc.id);
   return h(
@@ -488,7 +569,9 @@ function showcaseBlock(sc: Showcase, state: ProtocolState): HTMLElement {
     h("h3", null, title(sc)),
     h("p", { class: "question" }, pick(sc.question, sc.question_en)),
     ins.length === 0 ? null : h("p", { class: "inputs" }, tr("Entrées d'illustration (saisies, ce ne sont pas des paramètres) : ", "Illustrative inputs (entered, not parameters): "), ins.join(" · "), "."),
-    h("div", { class: "table-wrap" }, h("table", { class: "figures" }, h("thead", null, head), h("tbody", null, ...rows))),
+    costComparison(sc),
+    costTable(sc),
+
     h(
       "p",
       { class: "measure__figures" },
@@ -506,14 +589,14 @@ function figuresSection(state: ProtocolState): HTMLElement {
     { id: "chiffres", class: "band", "aria-labelledby": "chiffres-title" },
     tag(tr("Chiffré par le modèle", "Quantified by the model")),
     heading("chiffres-title", tr("Ce que chaque évolution change,", "What each change costs,"), tr("en octets et en transactions.", "in bytes and transactions.")),
-    h("p", { class: "intro" }, tr("Chaque tableau répond à une question :", "Each table answers one question:")),
+    h("p", { class: "intro" }, tr("Choisissez une question.", "Choose a question.")),
     h("ol", { class: "questions" }, ...shown.map((s) => h("li", null, h("a", { href: `#fig-${s.id}` }, pick(s.question, s.question_en))))),
     h(
       "p",
       { class: "intro" },
       tr(
-        "Les tableaux sont calculés à l'ouverture de la page par le modèle pqcost-core (WebAssembly), à partir des paramètres sourcés. Cliquez sur un badge pour voir les paramètres utilisés et leurs sources.",
-        "The tables are computed when the page opens by the pqcost-core model (WebAssembly), from the sourced parameters. Click a badge to see the parameters used and their sources.",
+        "Sélectionnez un indicateur pour comparer les variantes. Le badge résume les sources du calcul. Ouvrez le tableau complet pour les consulter valeur par valeur.",
+        "Select a metric to compare variants. The badge summarizes the sources for the comparison. Open the full table for the sources behind each value.",
       ),
     ),
     ...shown.map((s) => showcaseBlock(s, state)),
@@ -627,7 +710,7 @@ function elsewhereSection(state: ProtocolState): HTMLElement | null {
 
 function legend(): HTMLElement {
   const items = (Object.keys(PROVENANCE_HELP) as Provenance[]).map((p) =>
-    h("li", null, h("span", { class: `chip badge--${p}` }, p), ` ${PROVENANCE_HELP[p]}`),
+    h("li", null, h("span", { class: `chip badge--${p}` }, PROVENANCE_LABEL[p]), ` ${PROVENANCE_HELP[p]}`),
   );
   return h(
     "section",
@@ -638,7 +721,7 @@ function legend(): HTMLElement {
       "ul",
       { class: "legend" },
       ...items,
-      h("li", null, h("span", { class: "chip badge--input" }, "input"), tr(" valeur saisie, sans paramètre", " input value, no parameter")),
+      h("li", null, h("span", { class: "chip badge--input" }, PROVENANCE_LABEL.input), tr(" valeur saisie, sans paramètre", " input value, no parameter")),
       h("li", null, h("span", { class: "chip chip--dashed" }, `· ${CLAIM_TEXT.to_verify}`), tr(" au moins un paramètre n'a pas encore été confirmé dans sa source primaire", " at least one parameter is not yet confirmed in its primary source")),
       h(
         "li",
@@ -703,6 +786,64 @@ function signatureShares(r: ReplayResult): string {
   return parts.join(", ");
 }
 
+/** Compare the same limit across all variants. Counts and rounded shares
+ * both come from the core, including for the non-vote subset. */
+function replayChart(r: ReplayResult): HTMLElement {
+  const v1 = h("input", { type: "radio", name: "replay-limit", value: "v1", checked: "" });
+  const legacy = h("input", { type: "radio", name: "replay-limit", value: "legacy" });
+  const hasVotes = r.by_category.some(c => c.value === "vote" && c.transactions > 0);
+  const exclude = h("input", { type: "checkbox" });
+  const controls = h("div", { class: "overflow-chart__controls" },
+    h("div", { class: "overflow-chart__limits", role: "group", "aria-label": tr("Limite de taille", "Size limit") },
+      h("label", null, v1, h("span", null, tr("v1 · 4 096 o", "v1 · 4,096 B"))),
+      h("label", null, legacy, h("span", null, tr("Legacy / v0 · 1 232 o", "Legacy / v0 · 1,232 B")))),
+    hasVotes && h("label", { class: "overflow-chart__votes" }, exclude, tr("Exclure les votes", "Exclude votes")));
+  const description = h("p", { class: "overflow-chart__description" });
+  const rows = r.variants.map((variant) => {
+    const fill = h("span", { class: "overflow-chart__fill" });
+    const verdict = h("span", { class: "overflow-verdict" });
+    const share = h("strong", null);
+    const count = h("small", null);
+    const row = h("li", null,
+      h("span", { class: "overflow-chart__label" }, variantLabel(variant.signature)),
+      h("div", { class: "overflow-chart__track" }, fill, verdict),
+      share, count);
+    return { row, variant, fill, verdict, share, count };
+  });
+  const update = () => {
+    const subset = exclude.checked ? "without_votes" : "all";
+    const total = formatInt(r.variants[0]?.[subset].transactions ?? 0);
+    description.textContent = v1.checked
+      ? tr(`Sur ${total} transactions, quelle part dépasserait même la limite du format v1 ?`,
+           `Of ${total} transactions, what share would exceed even the v1 limit?`)
+      : tr(`Sur ${total} transactions, quelle part serait trop grande pour les formats legacy et v0 ?`,
+           `Of ${total} transactions, what share would be too large for legacy and v0?`);
+    for (const { variant, fill, verdict, share, count } of rows) {
+      const sample = variant[subset];
+      const exceeded = v1.checked ? sample.over_v1 : sample.over_legacy;
+      const rate = v1.checked ? sample.over_v1_permyriad : sample.over_legacy_permyriad;
+      fill.style.transform = `scaleX(${sample.transactions ? exceeded / sample.transactions : 0})`;
+      // Rounding can display 100% even when a few transactions still fit.
+      const allOver = sample.transactions > 0 && exceeded === sample.transactions;
+      verdict.textContent = allOver
+        ? tr("Limite dépassée", "All exceed the limit")
+        : "";
+      share.textContent = !sample.transactions ? "—" : !allOver && rate >= 9995 ? `< ${pct(10000)}` : pct(rate);
+      count.textContent = tr(`${formatInt(exceeded)} tx`, `${formatInt(exceeded)} txs`);
+    }
+  };
+  controls.addEventListener("change", update);
+  update();
+  return h("figure", { class: "overflow-chart" },
+    h("figcaption", null, tr("Transactions trop grandes", "Oversized transactions"), " ", renderBadge(badgeModel(replayTrace(r)))),
+    controls,
+    h("div", { "aria-live": "polite", "aria-atomic": "true" },
+      description, h("ol", null, ...rows.map(({ row }) => row))),
+    h("p", { class: "overflow-chart__note" },
+      tr("Plus la barre est longue, plus il y a de transactions trop grandes. À 100 %, aucune ne tient dans le format choisi. Une clé enregistrée est stockée une fois sur le compte. Une clé portée est ajoutée à chaque transaction.",
+         "Longer bars mean more oversized transactions. At 100%, none fit the selected format. A registered key is stored once on the account. A carried key travels with every transaction.")));
+}
+
 /** RQ2: real transactions replayed with post-quantum signatures. */
 function replaySection(r: ReplayResult): HTMLElement {
   const badge = () => renderBadge(badgeModel(replayTrace(r)));
@@ -737,42 +878,52 @@ function replaySection(r: ReplayResult): HTMLElement {
       "p",
       { class: "intro" },
       tr(
-        `${formatInt(r.transactions)} transactions lues dans ${formatInt(m.blocks_read)} blocs de l'epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)} : ces transactions sont observées. Le remplacement de leurs signatures, lui, est simulé : le modèle remplace chaque signature Ed25519 par une signature post-quantique, sans toucher au reste du message. Jusqu'à 1 232 octets, une transaction passe dans tous les formats ; au-delà, elle doit utiliser le format v1, limité à 4 096 octets ; au-delà de 4 096, elle ne passe plus du tout. Le format v1 n'a pas de tables d'adresses : une transaction v0 qui y passerait devrait écrire ses adresses en entier. Les parts au-delà de 4 096 octets sont donc des minimums.`,
-        `${formatInt(r.transactions)} transactions read in ${formatInt(m.blocks_read)} blocks of mainnet epoch ${m.epoch}, collected on ${formatDate(m.collected)}: these transactions are observed. Replacing their signatures is simulated: the model replaces each Ed25519 signature by a post-quantum one, leaving the rest of the message unchanged. Up to 1,232 bytes, a transaction fits every format; above, it must use the v1 format, capped at 4,096 bytes; above 4,096, it does not fit at all. The v1 format has no address lookup tables: a v0 transaction moving to it would have to write its addresses in full. The shares above 4,096 bytes are therefore lower bounds.`,
+        `Nous avons repris ${formatInt(r.transactions)} transactions réelles du réseau Solana et simulé le remplacement des signatures Ed25519. Comparez les cinq scénarios à taille de message inchangée.`,
+        `We replayed ${formatInt(r.transactions)} real Solana transactions, simulating a switch from Ed25519 signatures. Compare five scenarios with the message size held constant.`,
       ),
     ),
-    h(
-      "div",
-      { class: "table-wrap" },
+    replayChart(r),
+    h("p", { class: "replay-caveat" },
+      tr("Au-delà de 1 232 octets, seul le format v1 reste possible, jusqu’à 4 096 octets. Les dépassements de cette seconde limite sont des minimums. Passer de v0 à v1 peut encore augmenter la taille, car les adresses doivent être écrites en entier.",
+         "Above 1,232 bytes, only v1 can fit the transaction, up to 4,096 bytes. The share exceeding this second limit is a lower bound. Moving from v0 to v1 can add bytes because addresses must be written out in full.")),
+    h("details", { class: "replay-details" },
+      h("summary", null, tr("Tableau complet et méthode", "Full table and method"), votes?.transactions ? tr(" · votes inclus", " · votes included") : null),
+      h("p", null, tr(
+        `Échantillon de ${formatInt(m.blocks_read)} blocs de l’epoch ${m.epoch} du réseau principal, relevés le ${formatDate(m.collected)}. La médiane partage les transactions en deux groupes de taille égale. Le 99e centile indique la taille que 99 % des transactions ne dépassent pas.`,
+        `Sample of ${formatInt(m.blocks_read)} mainnet blocks from epoch ${m.epoch}, collected on ${formatDate(m.collected)}. The median is the middle transaction size. The 99th percentile is the size at or below which 99% of transactions fall.`)),
       h(
-        "table",
-        { class: "figures replay" },
-        h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))),
-        h("tbody", null, ...rows),
-      ),
-    ),
-    h(
-      "ul",
-      { class: "replay__facts" },
-      h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${pct(v.permyriad)}`).join(", "), ". ", badge()),
-      h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), signatureShares(r), ". ", badge()),
-      h(
-        "li",
-        null,
-        votes === undefined
-          ? tr("Aucune transaction de vote dans l'échantillon.", "No vote transaction in the sample.")
-          : tr(`Transactions de vote : ${pct(votes.permyriad)}.`, `Vote transactions: ${pct(votes.permyriad)}.`),
-        tr(` Transferts simples : ${pct(transfers)}. `, ` Simple transfers: ${pct(transfers)}. `),
-        badge(),
-      ),
-      h(
-        "li",
-        null,
-        tr(
-          `Méthode : ${formatInt(m.blocks_requested)} slots répartis régulièrement sur l'epoch ; un slot sans bloc est remplacé par l'un des suivants`,
-          `Method: ${formatInt(m.blocks_requested)} slots evenly spread over the epoch; a slot without a block is replaced by one of the next ones`,
+        "div",
+        { class: "table-wrap" },
+        h(
+          "table",
+          { class: "figures replay" },
+          h("thead", null, h("tr", null, ...cols.map((t) => h("th", { scope: "col" }, t)))),
+          h("tbody", null, ...rows),
         ),
-        tr(`. RPC public en lecture seule (${m.rpc}), collecteur au commit ${m.collector_commit.slice(0, 7)}.`, `. Read-only public RPC (${m.rpc}), collector at commit ${m.collector_commit.slice(0, 7)}.`),
+      ),
+      h(
+        "ul",
+        { class: "replay__facts" },
+        h("li", null, tr("Formats observés : ", "Formats seen: "), r.by_version.map((v) => `${VERSION_TEXT[v.value] ?? v.value} ${pct(v.permyriad)}`).join(", "), ". ", badge()),
+        h("li", null, tr("Signatures par transaction : ", "Signatures per transaction: "), signatureShares(r), ". ", badge()),
+        h(
+          "li",
+          null,
+          votes === undefined
+            ? tr("Aucune transaction de vote dans l'échantillon.", "No vote transaction in the sample.")
+            : tr(`Transactions de vote : ${pct(votes.permyriad)}.`, `Vote transactions: ${pct(votes.permyriad)}.`),
+          tr(` Transferts simples : ${pct(transfers)}. `, ` Simple transfers: ${pct(transfers)}. `),
+          badge(),
+        ),
+        h(
+          "li",
+          null,
+          tr(
+            `Méthode : ${formatInt(m.blocks_requested)} slots répartis régulièrement sur l'epoch ; un slot sans bloc est remplacé par l'un des suivants`,
+            `Method: ${formatInt(m.blocks_requested)} slots evenly spread over the epoch; a slot without a block is replaced by one of the next ones`,
+          ),
+          tr(`. RPC public en lecture seule (${m.rpc}), collecteur au commit ${m.collector_commit.slice(0, 7)}.`, `. Read-only public RPC (${m.rpc}), collector at commit ${m.collector_commit.slice(0, 7)}.`),
+        ),
       ),
     ),
   );

@@ -21,10 +21,11 @@ export function mountToc(app: HTMLElement): void {
     label: s.querySelector(".tag")?.textContent ?? tr("Le bilan", "The summary"),
   }));
   const links = items.map(({ section, label }) => h("a", { href: `#${section.id}`, class: "toc__item" }, label));
+  const position = h("span", { class: "toc__position", "aria-hidden": "true" });
   const toc = h(
     "details",
     { class: "toc" },
-    h("summary", null, tr("Sommaire", "Contents")),
+    h("summary", null, tr("Sommaire", "Contents"), position),
     h("nav", { "aria-label": tr("Sommaire de la page", "Page contents") }, h("ol", null, ...links.map((a) => h("li", null, a)))),
   );
   document.body.append(toc);
@@ -39,6 +40,13 @@ export function mountToc(app: HTMLElement): void {
     toc.querySelector("summary")?.focus();
   });
 
+  const dismiss = (ev: Event) => {
+    if (toc.open && ev.target instanceof Node && !toc.contains(ev.target)) toc.open = false;
+  };
+  document.addEventListener("pointerdown", dismiss, { signal: live.signal });
+  document.addEventListener("focusin", dismiss, { signal: live.signal });
+
+  let active = -1;
   // Current section: the last one whose top has passed a third of the screen.
   const mark = () => {
     const line = window.innerHeight / 3;
@@ -46,7 +54,12 @@ export function mountToc(app: HTMLElement): void {
     items.forEach(({ section }, i) => {
       if (section.getBoundingClientRect().top <= line) current = i;
     });
-    links.forEach((a, i) => (i === current ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) current = items.length - 1;
+    if (current === active) return;
+    links[active]?.removeAttribute("aria-current");
+    links[current]?.setAttribute("aria-current", "true");
+    position.textContent = String(current + 1).padStart(2, "0") + " / " + String(items.length).padStart(2, "0");
+    active = current;
   };
 
   const onScroll = () => (toc.isConnected ? mark() : unmountToc());

@@ -38,5 +38,5 @@ test("bigint inputs reach the core exactly", () => {
 });
 
 test("an API version mismatch is refused", () => {
-  expect(() => makeCore({ ...wasm, apiVersion: () => 2 })).toThrow(/expects 1/);
+  expect(() => makeCore({ ...wasm, apiVersion: () => 2 })).toThrow(/Version attendue : 1/);
 });

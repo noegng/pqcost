@@ -41,3 +41,8 @@ test("fits and margins carry a tone", () => {
   expect(showField("/qc/basis", "upper_bound").tone).toBe("warn");
   expect(showField("/cpu_complete", false).tone).toBe("warn");
 });
+
+test("migration ledger uses compact units without masking impossible plans", () => {
+  expect(showField("/v1/ledger_bytes", 423257000000, "compact").text).toBe("423,26 Go");
+  expect(showField("/v1/ledger_bytes", null, "compact").text).toBe("impossible");
+});

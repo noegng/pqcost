@@ -66,6 +66,41 @@ try {
   check(home.cells > 0 && home.cells === home.cellsWithBadge, `accueil : ${home.cellsWithBadge}/${home.cells} cellules chiffrées avec badge`);
   check(home.measures > 0 && home.measures === home.measuresWithClaim, `accueil : ${home.measuresWithClaim}/${home.measures} mesures avec statut`);
 
+  const costs = evalJson(`JSON.stringify([...document.querySelectorAll(".figure-block")].map(block => {
+    const select = block.querySelector("select");
+    const table = block.querySelector(".figures");
+    const details = block.querySelector(".cost-details");
+    const original = select.value;
+    details.open = true;
+    const fits = table.scrollWidth <= details.clientWidth + 1;
+    const matches = [...select.options].every((option, i) => {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change"));
+      return [...block.querySelectorAll(".cost-rows .value")].every((value, j) => {
+        const migration = block.id === "fig-account-migration";
+        const cell = table.tBodies[0].rows[migration ? i : j].cells[1 + (migration ? j : i)];
+        if (option.value.endsWith("/margin_bytes") || option.value.endsWith("/fits")) {
+          const track = value.closest("li").querySelector(".cost-margin");
+          if (!track || track.hidden) return false;
+          const fraction = el => parseFloat(el.style.transform.slice(7));
+          const green = fraction(track.firstElementChild);
+          const red = fraction(track.querySelector(".cost-excess"));
+          const limit = parseFloat(track.style.getPropertyValue("--threshold")) / 100;
+          if (!(green > 0 && green <= limit + 0.00001 && green + red <= 1)) return false;
+          if (red > 0 && Math.abs(green - limit) > 0.00001) return false;
+          if ((red > 0) !== value.closest("li").classList.contains("tone--bad")) return false;
+        }
+        if (option.value.endsWith("ledger_bytes") && value.textContent.includes("(")) return false;
+        return cell.querySelector(".value").textContent === value.textContent;
+      });
+    });
+    select.value = original;
+    select.dispatchEvent(new Event("change"));
+    details.open = false;
+    return fits && matches;
+  }))`);
+  check(costs.length === 4 && costs.every(Boolean), "coûts : quatre tableaux sans débordement et indicateurs identiques aux cellules");
+
   // Replay of real transactions (palier 4): shown whenever data/replay/ has a
   // sample, every cell measured, and quoted in the Solana answer.
   const replay = evalJson(`JSON.stringify({
@@ -84,6 +119,32 @@ try {
     replay.samples === 0 ? !replay.section : replay.section && replay.rows > 0 && replay.measured === replay.cells && replay.answer,
     `rejeu : ${replay.samples} échantillon(s), ${replay.rows} variantes, ${replay.measured}/${replay.cells} cellules measured, cité dans la réponse : ${replay.answer}`,
   );
+
+  if (replay.samples) {
+    const chart = evalJson(`(() => {
+      const root = document.querySelector(".overflow-chart");
+      const values = () => [...root.querySelectorAll("ol strong")].map(e => e.textContent);
+      const matches = column => values().length === document.querySelectorAll("#reel tbody tr").length &&
+        values().every((value, i) => document.querySelectorAll("#reel tbody tr")[i].cells[column].firstChild.textContent === value);
+      const v1 = matches(2);
+      root.querySelector('[value="legacy"]').click();
+      const legacy = matches(1);
+      const warnings = [...root.querySelectorAll("ol li")].every(row => {
+        const full = row.querySelector("strong").textContent === "100 %";
+        return full === (row.querySelector(".overflow-verdict").textContent === "Limite dépassée");
+      });
+      const note = root.querySelector(".overflow-chart__description");
+      const original = note.textContent;
+      const checkbox = root.querySelector('[type="checkbox"]');
+      checkbox?.click();
+      const filtered = checkbox ? original !== note.textContent :
+        document.querySelector(".replay__facts").textContent.includes("Aucune transaction de vote");
+      checkbox?.click();
+      root.querySelector('[value="v1"]').click();
+      return JSON.stringify({ v1, legacy, warnings, filtered, restored: matches(2) });
+    })()`);
+    check(chart.v1 && chart.legacy && chart.warnings && chart.filtered && chart.restored, "rejeu : les barres correspondent aux deux colonnes et le filtre dépend de la présence de votes");
+  }
 
   // Timeline: every step carries its status; a link to a measure lands on one;
   // deadlines stay below the survey line; the chain filter hides the others.
@@ -150,6 +211,22 @@ try {
   // Explorer: choose the key transport, read the verdict on the same screen.
   ab("open", `${URL_}?w=390#/explorateur`);
   wait(1500);
+  const readablePresets = evalJs(`(() => {
+    const picker = document.querySelector('select[name=preset]');
+    const description = document.getElementById(picker.getAttribute("aria-describedby"));
+    const initial = picker.value;
+    const select = value => {
+      picker.value = value;
+      picker.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const texts = [...picker.options].filter(o => o.value).map(o => {
+      select(o.value);
+      return description.offsetHeight && description.scrollWidth <= description.clientWidth && description.innerText;
+    });
+    select(initial);
+    return texts.every(Boolean) && new Set(texts).size === 5;
+  })()`);
+  check(readablePresets, "téléphone : les cinq exemples affichent leur description complète");
   const verdict = evalJson(`(async () => {
     const pk = document.querySelector('select[name=pk]');
     pk.value = 'registered';
@@ -281,6 +358,18 @@ try {
   check(files.length === 5 && missing === 0, `FR-14 page rendue : ${expected - missing}/${expected} attendus trouvés à l'identique (${files.length} scénarios)`);
   check(chartsOk === files.length, `explorateur : 5 graphiques badgés pour ${chartsOk}/${files.length} préréglages`);
 
+  // Check visible charts on the final preset before switching data sources.
+  check(evalJs(`(() => {
+    const picker = document.querySelector("select[name=chart]");
+    const charts = [...document.querySelectorAll("figure.chart")];
+    return picker.options.length === 5 && [...picker.options].every((option, i) => {
+      picker.value = option.value;
+      picker.dispatchEvent(new Event("change"));
+      const visible = charts.filter(chart => chart.offsetHeight);
+      return visible.length === 1 && visible[0] === charts[i];
+    });
+  })()`), "explorateur : seul le graphique choisi est visible");
+
   // ---- FR-30: values switch of the explorer ----
   ab("open", `${URL_}?valeurs=mesurees#/explorateur`);
   wait(1500);
@@ -294,9 +383,70 @@ try {
   const paperMode = evalJson(`JSON.stringify({ search: location.search, measuredBadges: document.querySelectorAll('.results .badge--measured').length })`);
   check(paperMode.search === "" && paperMode.measuredBadges === 0, `bascule : retour aux publications (adresse « ${paperMode.search} », ${paperMode.measuredBadges} badge measured)`);
 
+  const chartSwitch = evalJs(`(() => {
+    const picker = document.querySelector("select[name=chart]");
+    return [...picker.options].every((option, i) => {
+      picker.value = option.value;
+      picker.dispatchEvent(new Event("change"));
+      const charts = [...document.querySelectorAll("figure.chart")];
+      return charts.filter(c => !c.hidden).length === 1 && charts[i].clientHeight > 0;
+    });
+  })()`);
+  check(chartSwitch, "simulateur : les cinq graphiques restent accessibles après la bascule");
+
   // ---- FR-31: validation page ----
   ab("open", `${URL_}#/validation`);
   wait(1200);
+  const checkLocale = (locale, page) => {
+    const leaks = evalJson(`JSON.stringify([...new Set(
+      [...document.querySelectorAll("main, .toc, header, footer")].flatMap(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        while (walker.nextNode()) {
+          const t = walker.currentNode.textContent.trim();
+          if (/pqcost/i.test(t) || ("${locale}" === "en"
+            ? /[éèàçœêù]|Voir les données|Neuf développeurs|note in French/i.test(t)
+            : /^(assumption|spec|measured|paper|input)( ·|$)|View data|Our next experiments|Nine Bitcoin developers/.test(t))) texts.push(t.slice(0, 90));
+        }
+        return texts;
+      })
+    )])`);
+    check(!leaks.length, `${locale} / ${page} : langue des textes et détails (${leaks.join(", ")})`);
+  };
+  checkLocale("fr", "validation");
+  const benchSwitch = evalJs(`(() => {
+    const picker = document.querySelector("#measurement");
+    const views = [...picker.options].map(option => {
+      picker.value = option.value;
+      picker.dispatchEvent(new Event("change"));
+      return document.querySelector(".bench-rows").innerText;
+    });
+    const aggregation = document.querySelector("#construction");
+    return views.every(Boolean) && new Set(views).size === 3 && [...aggregation.options].every(option => {
+      aggregation.value = option.value;
+      aggregation.dispatchEvent(new Event("change"));
+      const chart = [...document.querySelectorAll(".rate-chart")].find(c => c.offsetHeight);
+      if (!chart || chart.nextElementSibling.open) return false;
+      const counts = chart.querySelector("select");
+      const rates = option.value === "leanvm-xmss";
+      const expected = rates ? 3 : 6;
+      if (counts.options.length !== expected) return false;
+      const results = [...counts.options].map(count => {
+        counts.value = count.value;
+        counts.dispatchEvent(new Event("change"));
+        const rows = [...chart.querySelectorAll(".rate-row")];
+        if (rows.length !== 4 || rows.some(r => r.querySelectorAll(".rate-value").length !== 2)) return "";
+        if (!rates && !count.value.split("-").every(n => rows[0].innerText.replace(/\\s/g, "").includes(n + "signatures"))) return "";
+        return rows[0].innerText;
+      });
+      if (!results.every(Boolean) || new Set(results).size !== expected) return false;
+      if (rates && !chart.innerText.includes("mémoire réduite")) return false;
+      chart.nextElementSibling.open = true;
+      const visible = [...document.querySelectorAll("#agg-title ~ div table.validation")].filter(t => t.clientHeight);
+      return visible.length === 1 && visible[0].caption.textContent === option.textContent;
+    });
+  })()`);
+  check(benchSwitch, "mesures : trois indicateurs, 15 comparaisons et les trois tableaux détaillés");
   const val = evalJson(`JSON.stringify({
     tables: document.querySelectorAll('table.validation').length,
     rows: document.querySelectorAll('table.validation tbody tr').length,
@@ -319,9 +469,12 @@ try {
   ab("open", `${URL_}#/explorateur`);
   wait(1500);
 
+  checkLocale("fr", "explorateur");
   // ---- English version: same badges, English texts, choice kept on reload ----
   evalJs(`document.querySelector('.lang button[data-lang=en]').click(); "ok"`);
   wait(800);
+  checkLocale("en", "explorateur");
+  check(evalJs(`document.querySelector(".chart__data summary")?.textContent`) === "View data", "anglais : accès aux données du graphique");
   const enExplorer = evalJson(`JSON.stringify({
     lang: document.documentElement.lang,
     charts: document.querySelectorAll('figure.chart').length,
@@ -333,6 +486,8 @@ try {
   check(enExplorer.charts === 5 && enExplorer.chartBadges === 5, `anglais : ${enExplorer.chartBadges}/${enExplorer.charts} graphiques avec badge`);
   ab("open", URL_);
   wait(1500);
+  checkLocale("en", "accueil");
+  check(evalJs(`document.querySelector("#suite-pqcost")?.textContent`) === "Our next experiments", "anglais : titre des expériences");
   const enHome = evalJson(`JSON.stringify({
     lang: document.documentElement.lang,
     pressed: document.querySelector('.lang button[aria-pressed=true]')?.dataset.lang,
@@ -344,6 +499,7 @@ try {
   })`);
   ab("open", `${URL_}#/validation`);
   wait(1200);
+  checkLocale("en", "validation");
   const enVal = evalJs(`document.querySelector('main').innerText`);
   const frVal = ["Ce que montre", "Limite.", "Lire cette page", "sans comparaison", "aucune valeur publiée"].filter((w) => enVal.includes(w));
   check(frVal.length === 0 && enVal.includes("What this table shows"), `anglais : page de validation traduite${frVal.length ? ` (${frVal.join(", ")})` : ""}`);
@@ -355,6 +511,8 @@ try {
   check(enHome.french.length === 0, `anglais : aucun texte français repéré${enHome.french.length ? ` (${enHome.french.join(", ")})` : ""}`);
   evalJs(`document.querySelector('.lang button[data-lang=fr]').click(); "ok"`);
   wait(500);
+  checkLocale("fr", "accueil");
+  check(evalJs(`document.querySelector("#suite-pqcost")?.textContent`) === "Nos prochaines expériences", "français : titre des expériences");
   const back = evalJs(`document.documentElement.lang + "|" + document.querySelector('#hero-title').textContent`);
   check(back.startsWith("fr|Où en sont les blockchains"), `retour au français : ${back.slice(0, 40)}`);
 

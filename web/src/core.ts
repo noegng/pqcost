@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 // The only door to the model: pqcost-core compiled to WebAssembly (plan D1).
 // Every number shown by the dashboard comes through here.
 
@@ -41,7 +42,7 @@ export function makeCore(b: Bindings): Core {
   if (version !== EXPECTED_API_VERSION) {
     throw new CoreError(
       "api_version",
-      `pqcost-core speaks API ${version}, this dashboard expects ${EXPECTED_API_VERSION}`,
+      tr(`Version de l’API du modèle : ${version}. Version attendue : ${EXPECTED_API_VERSION}.`, `Model API version ${version}. Expected version ${EXPECTED_API_VERSION}.`),
     );
   }
   let state: ProtocolState | undefined;

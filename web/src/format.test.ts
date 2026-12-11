@@ -11,6 +11,7 @@ test("integers keep every digit, including bigints", () => {
 });
 
 test("bytes: exact when small, decimal unit plus exact value otherwise", () => {
+  expect(formatBytes(423257000000, "compact")).toBe("423,26 Go");
   expect(sp(formatBytes(1714))).toBe("1 714 o");
   expect(sp(formatBytes(-482))).toBe("-482 o");
   expect(sp(formatBytes(444347))).toBe("444,35 ko (444 347 o)");
@@ -34,6 +35,7 @@ test("English: grouping, byte units, days and dates follow the language", () => 
   setLang("en");
   try {
     expect(formatInt(444347)).toBe("444,347");
+    expect(formatBytes(7720767000000, "compact")).toBe("7.72 TB");
     expect(formatBytes(1714)).toBe("1,714 B");
     expect(formatBytes(444347)).toBe("444.35 kB (444,347 B)");
     expect(formatDuration(1316667)).toBe("15.2 days");

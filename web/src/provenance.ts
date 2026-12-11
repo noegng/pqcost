@@ -2,9 +2,31 @@
 // `renderBadge` turns it into DOM.
 
 import { formatBytes, formatInt } from "./format";
-import { dict, pick, tr } from "./i18n";
+import englishNotes from "./notes-en.json";
+import { dict, lang, pick, tr } from "./i18n";
 import { repoFile } from "./measured-model";
 import type { ClaimStatus, Param, Provenance, SourceRef, Trace } from "./types";
+
+export const PROVENANCE_LABEL = dict({
+  spec: ["norme", "spec"],
+  paper: ["publication", "paper"],
+  measured: ["mesuré", "measured"],
+  assumption: ["hypothèse", "assumption"],
+  input: ["saisie", "input"],
+});
+
+// Match the original note so changes to a source cannot silently reuse a stale translation.
+const translations: Readonly<Record<string, string>> = englishNotes;
+
+export function parameterNote(note: string): string {
+  if (lang() === "fr") return note;
+  if (Object.hasOwn(translations, note)) return translations[note]!;
+  // Benchmark notes include sample counts, timings and build identifiers.
+  return note
+    .replace(/^Médiane de (\d+) échantillons, IC95 /, "Median of $1 samples, 95% CI ")
+    .replace(/^Médiane de (\d+) passages (.+) après un passage d'échauffement/, "Median of $1 runs $2 after one warm-up run")
+    .replace("commit du banc", "benchmark commit");
+}
 
 export const PROVENANCE_HELP: Readonly<Record<Provenance, string>> = dict({
   spec: ["norme ou spécification", "standard or specification"],
@@ -90,7 +112,7 @@ export function badgeModel(trace: Trace): BadgeModel {
       : tr(`provenance la plus faible : ${PROVENANCE_HELP[kind]}`, `weakest provenance: ${PROVENANCE_HELP[kind]}`);
   return {
     kind,
-    text: trace.to_verify ? `${kind} · ${tr("à vérifier", "to verify")}` : kind,
+    text: PROVENANCE_LABEL[kind] + (trace.to_verify ? tr(" · à vérifier", " · to verify") : ""),
     toVerify: trace.to_verify,
     help,
     sources: trace.params.map(toSource),
@@ -127,12 +149,11 @@ export function renderBadge(m: BadgeModel): HTMLElement {
   const ul = el("ul", "badge__sources");
   for (const src of m.sources) {
     const li = el("li");
-    li.append(el("code", undefined, src.id), ` = ${src.value} · ${src.provenance}`);
+    li.append(el("code", undefined, src.id), ` = ${src.value} · ${PROVENANCE_LABEL[src.provenance]}`);
     if (src.toVerify) li.append(" · ", el("strong", undefined, tr("à vérifier", "to verify")));
     li.append(` · ${tr("relevé le", "retrieved")} ${src.retrieved}`);
     if (src.url !== undefined) li.append(" · ", link(src.url, "source"));
-    // Parameter notes live in params/ in French only.
-    if (src.note !== undefined) li.append(el("p", "badge__note", tr(src.note, `(note in French) ${src.note}`)));
+    if (src.note !== undefined) li.append(el("p", "badge__note", parameterNote(src.note)));
     ul.append(li);
   }
   if (m.sources.length === 0) ul.append(el("li", undefined, tr("Valeur saisie, aucun paramètre.", "Input value, no parameter.")));

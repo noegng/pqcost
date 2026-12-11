@@ -1,6 +1,7 @@
 // Explorer of the model (FR-10 to FR-13). Controls → request → pqcost-core;
 // every displayed figure carries the badge of the trace it depends on.
 
+import { sizeBar } from "../size-bar";
 import { saturationChart, loadChart, qcChart } from "../charts";
 import { CoreError, EXPECTED_API_VERSION, type Core } from "../core";
 import { announce, h } from "../dom";
@@ -17,7 +18,7 @@ import {
   type PkMode,
   type QcOption,
 } from "../explorer-model";
-import { fieldLabel, limitText, showField, traceFor } from "../fields";
+import { fieldLabel, showField, traceFor } from "../fields";
 import { formatBytes, formatDate } from "../format";
 import { pick, tr } from "../i18n";
 import { parseJson, pointer } from "../json";
@@ -49,10 +50,10 @@ const PRESETS: Preset[] = Object.entries(RAW)
 const GROUPS: Array<{ title: () => string; fields: string[] }> = [
   { title: () => "Transaction", fields: ["/tx/total_bytes", "/tx/auth_bytes", "/tx/legacy/margin_bytes", "/tx/v1/margin_bytes"] },
   { title: () => tr("Bande passante", "Bandwidth"), fields: ["/bandwidth/tx_bytes_per_s", "/bandwidth/tx_bits_per_s", "/bandwidth/auth_bytes_per_s"] },
-  { title: () => "Ledger", fields: ["/ledger/bytes", "/ledger/bytes_per_day"] },
+  { title: () => tr("Stockage du registre", "Ledger storage"), fields: ["/ledger/bytes", "/ledger/bytes_per_day"] },
   { title: () => tr("Vérification", "Verification"), fields: ["/cpu/verify_ns_per_tx", "/cpu/core_ns_per_s", "/cpu/cores_busy"] },
   { title: () => tr("Certificat de quorum", "Quorum certificate"), fields: ["/qc/total_bytes", "/qc/quorum", "/qc/certificate_bytes", "/qc/bitmap_bytes", "/qc/basis", "/qc/msgs/votes_per_node", "/qc/msgs/vote_bytes_per_node", "/qc/msgs/votes_network"] },
-  { title: () => tr("Frontière de saturation", "Saturation frontier"), fields: ["/saturation/max_tps", "/saturation/limiting", "/saturation/incomplete", "/saturation/network/max_tps", "/saturation/disk/max_tps", "/saturation/cpu/max_tps"] },
+  { title: () => tr("Débit maximal et limites", "Maximum throughput and limits"), fields: ["/saturation/max_tps", "/saturation/limiting", "/saturation/incomplete", "/saturation/network/max_tps", "/saturation/disk/max_tps", "/saturation/cpu/max_tps"] },
 ];
 
 // ---- form helpers ----------------------------------------------------------
@@ -99,7 +100,17 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   const hwProfile = cat.hardware;
 
   const form = h("form", { class: "controls", "aria-label": tr("Paramètres du scénario", "Scenario parameters") });
-  const preset = select("preset", [["", tr("Personnalisé", "Custom")], ...PRESETS.map((p): [string, string] => [p.id, pick(p.name, p.nameEn)])]);
+  const shortNames: Record<string, string> = {
+    "01-ed25519-baseline": tr("Ed25519 · transfert simple", "Ed25519 · simple transfer"),
+    "02-falcon-carried": tr("Falcon-512 · clé portée", "Falcon-512 · carried key"),
+    "03-falcon-registered": tr("Falcon-512 · clé enregistrée", "Falcon-512 · registered key"),
+    "04-ml-dsa-44-two-signers": tr("ML-DSA-44 · 2 signataires", "ML-DSA-44 · 2 signers"),
+    "05-hybrid-aerie": "Ed25519 + Falcon-512",
+  };
+  const preset = select("preset", [["", tr("Personnalisé", "Custom")],
+    ...PRESETS.map((p): [string, string] => [p.id, shortNames[p.id] ?? pick(p.name, p.nameEn)])]);
+  const presetInfo = h("span", { id: "preset-info", class: "field__help" });
+  preset.setAttribute("aria-describedby", presetInfo.id);
   const scheme = select("scheme", schemeOpts);
   const pk = select("pk", pkOpts);
   const hybrid = select("hybrid", [["", tr("aucun", "none")], ...schemeOpts]);
@@ -134,7 +145,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     "fieldset",
     { class: "ask__controls" },
     h("legend", null, tr("Votre transaction", "Your transaction")),
-    field(tr("Exemple de départ", "Starting example"), preset, tr("Les 5 scénarios de référence du cœur ; toute modification passe en « personnalisé ».", "The core's 5 reference scenarios; any change switches to “custom”.")),
+    field(tr("Exemple de départ", "Starting example"), preset), presetInfo,
     field(tr("Schéma de signature", "Signature scheme"), scheme),
     field(tr("Clé publique", "Public key"), pk, tr("Portée : la clé voyage dans chaque transaction. Enregistrée : elle est publiée une fois, puis référencée.", "Carried: the key travels in every transaction. Registered: it is published once, then referenced.")),
   );
@@ -194,11 +205,24 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
   const metrics = h("div", { class: "metrics" });
   const charts = h("div", { class: "charts" });
   form.append(h("div", { class: "ask" }, main, h("div", { class: "ask__answer" }, alert, txBox)), h("h2", { class: "more-title" }, tr("Affiner le scénario", "Refine the scenario")), more);
-  const results = h("div", { class: "results" }, h("h2", null, tr("Ce que coûte ce scénario au réseau", "What this scenario costs the network")), metrics, h("h2", null, tr("Courbes", "Charts")), charts);
+  const chartChoice = select("chart", [
+    ["individual", tr("Certificat sans agrégation", "Unaggregated certificate")],
+    ["aggregated", tr("Certificat avec agrégation", "Aggregated certificate")],
+    ["capacity", tr("Débit maximal par schéma", "Maximum throughput by scheme")],
+    ["bandwidth", tr("Bande passante", "Bandwidth")],
+    ["storage", tr("Stockage du registre", "Ledger storage")],
+  ]);
+  const showChart = () => {
+    charts.querySelectorAll<HTMLElement>("figure.chart").forEach((chart, i) => {
+      chart.hidden = i !== chartChoice.selectedIndex;
+    });
+  };
+  chartChoice.addEventListener("change", showChart);
+  const results = h("div", { class: "results" }, h("h2", null, tr("Ce que coûte ce scénario au réseau", "What this scenario costs the network")), metrics, h("h2", null, tr("Comparer les scénarios", "Compare scenarios")), field(tr("Graphique", "Chart"), chartChoice), charts);
 
   app.replaceChildren(
     h("h1", null, tr("Simuler un scénario", "Simulate a scenario")),
-    h("p", { class: "lede" }, tr("Une transaction signée en post-quantique tient-elle encore dans un paquet Solana ? Chaque chiffre est recalculé par le modèle pqcost-core dans votre navigateur.", "Does a transaction signed post-quantum still fit in a Solana packet? Every figure is recomputed by the pqcost-core model in your browser.")),
+    h("p", { class: "lede" }, tr("Changez la signature ou la clé pour voir si la transaction tient dans chaque format Solana.", "Change the signature or key to see whether the transaction fits each Solana format.")),
     h("div", { class: "explorer" }, form, results),
   );
 
@@ -219,7 +243,6 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     setNum(cores, c.cores);
     setNum(link, c.linkBps);
     setNum(disk, c.diskBytes);
-    hybridPk.disabled = hybrid.value === "";
   }
 
   function read(): Controls {
@@ -258,13 +281,14 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     }
     const total = pointer(r, "/tx/total_bytes");
     if (typeof total !== "number" && typeof total !== "bigint") return null;
-    const verdicts = (["legacy", "v1"] as const).map((k) => `${showField(`/tx/${k}/fits`, pointer(r, `/tx/${k}/fits`)).text} ${tr("dans", "in")} ${limitText(r, `/tx/${k}/limit_bytes`)}`);
+    const fits = pointer(r, "/tx/legacy/fits") ? tr("les deux formats", "both formats")
+      : pointer(r, "/tx/v1/fits") ? tr("v1 uniquement", "v1 only") : tr("aucun format", "neither format");
     return h(
       "p",
       { class: "txfit__other" },
       flipped.primary.pk === "registered" ? tr("Avec la clé enregistrée : ", "With the key registered: ") : tr("Avec la clé portée : ", "With the key carried: "),
       h("strong", null, formatBytes(total)),
-      ` (${verdicts.join(", ")}).`,
+      ` (${fits}).`,
     );
   }
 
@@ -277,22 +301,25 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
     };
     const total = int("/tx/total_bytes");
     const limits = ["legacy", "v1"] as const;
-    const scale = Math.max(total, ...limits.map((k) => int(`/tx/${k}/limit_bytes`)));
-    const bar = h("div", { class: "txbar", role: "img", "aria-label": tr(`Transaction de ${total} octets`, `Transaction of ${total} bytes`) });
-    bar.append(h("div", { class: "txbar__fill", style: `width:${(100 * total) / scale}%` }));
-    for (const k of limits) {
-      const lim = int(`/tx/${k}/limit_bytes`);
-      bar.append(h("div", { class: "txbar__limit", style: `left:${(100 * lim) / scale}%` }, h("span", null, formatBytes(lim))));
-    }
-    const verdicts = limits.map((k) => {
+    const scale = Math.max(total, ...limits.map(k => int(`/tx/${k}/limit_bytes`))) * 1.04;
+    const verdicts = limits.map(k => {
       const shown = showField(`/tx/${k}/fits`, pointer(r, `/tx/${k}/fits`));
-      return h("li", { class: `tone--${shown.tone}` }, h("span", { class: "value" }, shown.text), ` ${tr("dans", "in")} ${limitText(r, `/tx/${k}/limit_bytes`)}`);
+      const limit = int(`/tx/${k}/limit_bytes`);
+      const margin = int(`/tx/${k}/margin_bytes`);
+      const amount = formatBytes(Math.abs(margin), "compact");
+      const detail = margin < 0 ? tr(`${amount} de trop`, `${amount} over`)
+        : margin > 0 ? tr(`${amount} libres`, `${amount} left`) : tr("Limite atteinte", "At capacity");
+      const bar = sizeBar();
+      bar.update(total, scale, limit);
+      return h("li", { class: `tone--${shown.tone}` },
+        h("span", { class: "value" }, shown.text), " ",
+        h("span", { class: "tx-format" }, k === "legacy" ? "Legacy" : "v1", " · ", formatBytes(limit)),
+        h("strong", null, detail), bar.track);
     });
     const trace = traceFor(r, "/tx/total_bytes");
     txBox.replaceChildren(
-      h("h2", { id: "txfit-title" }, tr("La transaction tient-elle dans un paquet ?", "Does the transaction fit in a packet?")),
+      h("h2", { id: "txfit-title" }, tr("Taille de la transaction", "Transaction size")),
       h("p", { class: "txfit__size" }, formatBytes(total), " ", trace === undefined ? null : renderBadge(badgeModel(trace))),
-      bar,
       h("ul", { class: "txfit__verdicts" }, ...verdicts),
       otherKey(c) ?? "",
     );
@@ -372,13 +399,17 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
       ),
       saturationChart(saturationByScheme(core, req, schemes, c.primary.pk), width),
       loadChart(load, loadSeries, "bandwidthBytesPerS", tr("Débit entrant par validateur", "Incoming throughput per validator"), tr("octets/s", "bytes/s"), c.tps, width, schemeNote),
-      loadChart(load, loadSeries, "ledgerBytes", tr(`Ledger sur ${c.retentionDays} jours`, `Ledger over ${c.retentionDays} days`), tr("octets", "bytes"), c.tps, width, schemeNote),
+      loadChart(load, loadSeries, "ledgerBytes", tr(`Registre sur ${c.retentionDays} jours`, `Ledger over ${c.retentionDays} days`), tr("octets", "bytes"), c.tps, width, schemeNote),
     );
+    showChart();
   }
 
   let chartTimer: number | undefined;
   let sayTimer: number | undefined;
   function update(): void {
+    const selected = PRESETS.find(p => p.id === preset.value);
+    presetInfo.textContent = selected ? pick(selected.name, selected.nameEn) : "";
+    presetInfo.hidden = !selected;
     hybridPk.disabled = hybrid.value === "";
     let c: Controls;
     let req: Json;
@@ -388,6 +419,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
       req = { ...(buildRequest(c, cat, EXPECTED_API_VERSION) as { [k: string]: Json }), ...measuredField(valuesMode()) };
       r = core.evaluate(req);
     } catch (e) {
+      txBox.hidden = results.hidden = true;
       alert.hidden = false;
       alert.textContent =
         e instanceof CoreError
@@ -397,6 +429,7 @@ export function renderExplorer(app: HTMLElement, core: Core): void {
           : String(e);
       return;
     }
+    txBox.hidden = results.hidden = false;
     alert.hidden = true;
     kept = { preset: preset.value, controls: c };
     renderTx(r, c);

@@ -20,14 +20,14 @@ type Label = (result: Json | undefined) => string;
 
 interface Field {
   label: Label;
-  show: (v: Json) => Shown;
+  show: (v: Json, mode?: "exact" | "compact") => Shown;
 }
 
 const neutral = (text: string): Shown => ({ text, tone: "neutral" });
 const isInt = (v: Json | undefined): v is number | bigint =>
   (typeof v === "number" && Number.isInteger(v)) || typeof v === "bigint";
 
-const bytes = (v: Json): Shown => (isInt(v) ? neutral(formatBytes(v)) : missing(v));
+const bytes: Field["show"] = (v, mode) => (isInt(v) ? neutral(formatBytes(v, mode)) : missing(v));
 const count = (v: Json): Shown => (isInt(v) ? neutral(formatInt(v)) : missing(v));
 const tps = (v: Json): Shown => (isInt(v) ? neutral(`${formatInt(v)} TPS`) : missing(v));
 const duration = (v: Json): Shown => (isInt(v) ? neutral(formatDuration(v)) : missing(v));
@@ -60,7 +60,7 @@ function planField(limit: string): Record<string, Field> {
   return {
     [`${p}/txs_per_account`]: { label: (r) => `${tr("Transactions par compte", "Transactions per account")} (${l(r)})`, show: (v) => (v === null ? { text: tr("impossible : la partie fixe remplit le paquet", "impossible: the fixed part fills the packet"), tone: "bad" } : count(v)) },
     [`${p}/duration_s`]: { label: (r) => `${tr("Durée minimale", "Minimum duration")} (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : duration(v)) },
-    [`${p}/ledger_bytes`]: { label: (r) => `${tr("Ajout au ledger", "Added to the ledger")} (${l(r)})`, show: (v) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v)) },
+    [`${p}/ledger_bytes`]: { label: (r) => `${tr("Ajout au ledger", "Added to the ledger")} (${l(r)})`, show: (v, mode) => (v === null ? { text: "impossible", tone: "bad" } : bytes(v, mode)) },
     [`${p}/total_bytes`]: { label: (r) => `${tr("Octets au total", "Total bytes")} (${l(r)})`, show: bytes },
   };
 }
@@ -112,10 +112,10 @@ export function fieldLabel(path: string, result?: Json): string {
   return l === undefined ? path : l(result);
 }
 
-export function showField(path: string, value: Json | undefined): Shown {
+export function showField(path: string, value: Json | undefined, mode: "exact" | "compact" = "exact"): Shown {
   if (value === undefined) return { text: tr("absent", "missing"), tone: "warn" };
   const f = FIELDS[path];
-  return f === undefined ? neutral(String(value)) : f.show(value);
+  return f === undefined ? neutral(String(value)) : f.show(value, mode);
 }
 
 /** The trace a value depends on: its section's, else the result's. */

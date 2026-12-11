@@ -45,6 +45,9 @@ const siteName = () => tr("Vers des blockchains post-quantiques", "The road to p
 function shell(): void {
   const l = lang();
   document.documentElement.lang = l;
+  document.querySelector(".lang")?.setAttribute("aria-label", tr("Langue", "Language"));
+  const loading = document.querySelector("#app > .status");
+  if (loading) loading.textContent = tr("Chargement du modèle…", "Loading the model…");
   const name = document.querySelector(".site-header__name");
   if (name !== null) name.textContent = siteName();
   markNav(route());
@@ -151,6 +154,11 @@ if (app !== null) {
         const l = b?.dataset["lang"];
         if ((l !== "fr" && l !== "en") || l === lang()) return;
         setLang(l as Lang);
+        const url = new URL(location.href);
+        if (url.searchParams.has("lang")) {
+          url.searchParams.set("lang", l);
+          history.replaceState(history.state, "", url);
+        }
         shell();
         const y = window.scrollY;
         show(app, core, null)

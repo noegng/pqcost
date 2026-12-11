@@ -33,12 +33,17 @@ const isBound = (b: string) => b === "upper_bound" || b === "beyond_published_ra
 /** Every chart carries the provenance of all its points (CLAUDE.md §2.4, FR-12);
  * the data table gives it per row. */
 function figure(title: string, caption: string, chart: Element, table: HTMLTableElement, traces: Trace[]): HTMLElement {
+  // Present one localized chart name instead of Plot's English mark names.
+  // The adjacent data table provides the individual values.
+  const svg = chart.matches("svg") ? chart : chart.querySelector("svg.plot, svg[class^=plot-]");
+  svg?.setAttribute("role", "img");
+  svg?.setAttribute("aria-label", title);
   return h(
     "figure",
     { class: "chart" },
     h("figcaption", null, h("strong", null, title, " ", renderBadge(badgeModel(mergeTraces(traces)))), h("span", null, caption)),
     chart,
-    h("details", { class: "chart__data" }, h("summary", null, "Voir les données"), h("div", { class: "table-wrap" }, table)),
+    h("details", { class: "chart__data" }, h("summary", null, tr("Voir les données", "View data")), h("div", { class: "table-wrap" }, table)),
   );
 }
 
@@ -119,7 +124,7 @@ export function saturationChart(rows: SatRow[], width: number): HTMLElement {
       // (a literal colour cannot share the categorical fill channel).
       Plot.dot(known, { x: "maxTps", y: "scheme", stroke: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], fill: k.bg, r: 5, strokeWidth: 2 }),
       Plot.dot(known.filter((r) => r.limiting), { x: "maxTps", y: "scheme", stroke: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], fill: (r: SatRow) => CONSTRAINT_TEXT[r.constraint], r: 7, strokeWidth: 2 }),
-      Plot.tip(known, Plot.pointer({ fill: k.bg, stroke: k.line,  x: "maxTps", y: "scheme", title: (r: SatRow) => `${r.maxTps === null ? "—" : formatInt(r.maxTps)} TPS\n${r.scheme} · ${CONSTRAINT_TEXT[r.constraint]}${r.limiting ? " (facteur limitant)" : ""}` })),
+      Plot.tip(known, Plot.pointer({ fill: k.bg, stroke: k.line,  x: "maxTps", y: "scheme", title: (r: SatRow) => `${r.maxTps === null ? "—" : formatInt(r.maxTps)} TPS\n${r.scheme} · ${CONSTRAINT_TEXT[r.constraint]}${r.limiting ? tr(" (facteur limitant)", " (limiting factor)") : ""}` })),
     ],
   });
   const table = dataTable(
