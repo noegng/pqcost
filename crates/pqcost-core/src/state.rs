@@ -916,7 +916,7 @@ mod tests {
         );
         assert!(reason(&broken).contains("reviewed"));
         let broken = STATE.replacen(
-            "url = \"https://github.com/noegng/pqcost/blob/main/PRD.md\" }",
+            "url = \"https://github.com/noegng/quantum-atlas/blob/main/PRD.md\" }",
             "}",
             1,
         );

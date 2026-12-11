@@ -10,7 +10,7 @@ Le contenu décisif existe déjà. La première livraison consiste à remonter l
 
 ## 2. Audit du parcours actuel
 
-Relevé dans un navigateur sur le [site publié](https://noegng.github.io/pqcost/), en français, à 1 440 × 900 puis 390 × 844 pixels CSS. Parcours effectué de l’accueil vers l’explorateur puis la validation. Vérification complémentaire dans le dépôt au commit `5d8144e`. Les distances ci-dessous décrivent ce rendu. Les difficultés de compréhension sont des hypothèses à tester auprès de lecteurs. L’audit porte sur la présentation des travaux et ne constitue pas une relecture des publications scientifiques.
+Relevé dans un navigateur sur le [site publié](https://noegng.github.io/quantum-atlas/), en français, à 1 440 × 900 puis 390 × 844 pixels CSS. Parcours effectué de l’accueil vers l’explorateur puis la validation. Vérification complémentaire dans le dépôt au commit `5d8144e`. Les distances ci-dessous décrivent ce rendu. Les difficultés de compréhension sont des hypothèses à tester auprès de lecteurs. L’audit porte sur la présentation des travaux et ne constitue pas une relecture des publications scientifiques.
 
 | Priorité et surface | Observation | Conséquence probable et décision proposée |
 |---|---|---|

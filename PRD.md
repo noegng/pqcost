@@ -1,4 +1,4 @@
-# PRD — `pqcost` : modèle de coûts et banc de mesures de la signature post-quantique pour blockchains à haut débit
+# PRD — Quantum Atlas : modèle de coûts et banc de mesures de la signature post-quantique pour blockchains à haut débit
 
 | | |
 |---|---|
@@ -12,13 +12,13 @@
 
 ## 1. Résumé
 
-`pqcost` est un projet de recherche appliquée en trois couches reliées :
+Quantum Atlas est un projet de recherche appliquée en trois couches reliées :
 
 1. un **modèle de coûts** (Rust, compilé en WASM) qui calcule, pour un schéma de signature donné, les tailles de transaction et de certificat de quorum, la bande passante, le stockage du ledger et la charge de vérification ;
 2. un **banc de mesures** (Rust) qui exécute de vrais schémas (Falcon, ML-DSA, SLH-DSA, XMSS, agrégation) et produit des mesures reproductibles ;
 3. un **dashboard interactif** (web) qui expose le modèle, compare les valeurs « papier » et « mesurées », et affiche des données réelles de Solana.
 
-**Cœur du rendu : les évolutions de protocole.** `pqcost` est un projet de recherche sur une migration en cours, pas un exercice théorique. Ce que les blockchains ont déjà mis en place (ou implémenté, ou proposé) est un résultat à mettre en avant, pas un détail de contexte. Le dashboard part donc de l'état réel et daté des protocoles, et le modèle chiffre chaque évolution : ce qu'elle permet, ce qu'elle ne règle pas, ce qu'il reste à faire. Quand le PRD et la réalité divergent, la réalité l'emporte et l'écart est consigné dans `docs/journal.md`.
+**Cœur du rendu : les évolutions de protocole.** Quantum Atlas est un projet de recherche sur une migration en cours, pas un exercice théorique. Ce que les blockchains ont déjà mis en place (ou implémenté, ou proposé) est un résultat à mettre en avant, pas un détail de contexte. Le dashboard part donc de l'état réel et daté des protocoles, et le modèle chiffre chaque évolution : ce qu'elle permet, ce qu'elle ne règle pas, ce qu'il reste à faire. Quand le PRD et la réalité divergent, la réalité l'emporte et l'écart est consigné dans `docs/journal.md`.
 
 Il sert de support quantitatif à un projet de recherche annuel sur deux sujets : les certificats de quorum (QC) dans les blockchains PoS sans agrégation BLS, et l'impact de la taille des signatures PQ sur Solana.
 
@@ -39,7 +39,7 @@ Solana limite une transaction à **1232 octets** (MTU IPv6 de 1280 moins 48 octe
 
 ### 2.3 Lacune adressée
 
-Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement ramenées à une même grille de coûts. Les hypothèses d'ingénierie (paquets, rétention, fanout) sont peu explicitées. `pqcost` fournit une grille unique, des mesures reproductibles et une confrontation avec des données réelles.
+Les comparaisons existantes sont éparses (papiers, billets de blog) et rarement ramenées à une même grille de coûts. Les hypothèses d'ingénierie (paquets, rétention, fanout) sont peu explicitées. Quantum Atlas fournit une grille unique, des mesures reproductibles et une confrontation avec des données réelles.
 
 ## 3. Objectifs et non-objectifs
 
@@ -277,7 +277,7 @@ Toutes les constantes de cette section sont des paramètres de `params/` avec pr
 2. Valeur de σ_agg pour BLS dans le modèle (96 o ou 192 o) : à trancher après lecture de la spec de consensus visée.
 3. Fournisseur RPC Solana pour le rejeu, et taille de l'échantillon.
 4. ~~Licence et visibilité du dépôt~~ : tranché le 2026-12-07, licence MIT, dépôt public.
-5. ~~Nom public du projet~~ : tranché le 2026-12-07, le site s'appelle « Vers des blockchains post-quantiques » / « The road to post-quantum blockchains » ; `pqcost` reste le nom du dépôt et du modèle.
+5. ~~Nom public du projet~~ : tranché le 2026-12-07, le site s'appelle « Vers des blockchains post-quantiques » / « The road to post-quantum blockchains » ; le projet s’appelle Quantum Atlas et le dépôt `quantum-atlas`.
 6. Matériel de référence « validateur » pour la frontière de saturation (cœurs, RAM, disque, lien) : valeurs initiales à fixer à partir des exigences publiées par les opérateurs.
 7. Fable 5.2 : comportement exact vis-à-vis du quota du plan (à vérifier dans les paramètres du compte).
 

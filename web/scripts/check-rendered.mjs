@@ -123,7 +123,7 @@ try {
     deadlines: document.querySelectorAll('#suite table.next tbody tr').length,
     complete: [...document.querySelectorAll('#suite table.next tbody tr')].filter(tr => tr.querySelectorAll('td').length === 5 && tr.querySelector('[class*=badge--claim]') && tr.querySelector('time') && tr.querySelectorAll('td')[3].textContent.trim() !== '—').length,
     steps: document.querySelectorAll('#suite table.steps tbody tr').length,
-    stepsOk: [...document.querySelectorAll('#suite table.steps tbody tr')].filter(tr => tr.querySelector('.step') && tr.querySelector('a[href^="https://github.com/noegng/pqcost/"]')).length,
+    stepsOk: [...document.querySelectorAll('#suite table.steps tbody tr')].filter(tr => tr.querySelector('.step') && tr.querySelector('a[href^="https://github.com/noegng/quantum-atlas/"]')).length,
     order: [...document.querySelectorAll('main > section[id]')].slice(0, 4).map(s => s.id).join(','),
   })`);
   check(next.deadlines > 0 && next.deadlines === next.complete, `prochaines étapes : ${next.complete}/${next.deadlines} échéances complètes (acteur, date, critère, statut)`);

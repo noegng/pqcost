@@ -275,7 +275,7 @@ function nextSection(state: ProtocolState): HTMLElement {
       ),
     ),
     table("next", netCols, netRows),
-    h("h3", { id: "suite-pqcost" }, tr("Prochaines expériences de pqcost", "pqcost's next experiments")),
+    h("h3", { id: "suite-pqcost" }, tr("Nos prochaines expériences", "Our next experiments")),
     h(
       "p",
       { class: "intro" },

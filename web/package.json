@@ -1,9 +1,9 @@
 {
-  "name": "pqcost-dashboard",
+  "name": "quantum-atlas-dashboard",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Dashboard de pqcost : état des protocoles post-quantiques et explorateur du modèle de coûts",
+  "description": "Tableau de bord de Quantum Atlas : état des protocoles post-quantiques et explorateur du modèle de coûts",
   "engines": {
     "node": ">=24"
   },

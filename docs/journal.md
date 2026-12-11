@@ -335,7 +335,7 @@ Non vérifié (reste ouvert) : billets solana.com (HTTP 429), date de Devcon, ac
 
 ## 2026-12-07 — Publication sur GitHub Pages
 
-- Décision de Noé : dépôt rendu public, site publié sur GitHub Pages (https://noegng.github.io/pqcost/).
+- Décision de Noé : dépôt rendu public, site publié sur GitHub Pages (https://noegng.github.io/quantum-atlas/).
 - `ci.yml` : le job `check` téléverse `web/dist` comme artefact Pages, sur un push vers `main` seulement ; le job `deploy` (`actions/deploy-pages@v4`) publie après le succès de tous les contrôles. Pages configuré en mode « workflow ».
 - Image du hero (`web/public/img/acropole-trame*.webp`) : d'après Noé, son auteur l'a partagée en autorisant explicitement une utilisation gratuite. Nom de l'auteur et lien de partage à ajouter ici pour la traçabilité.
 - Licence : le dépôt porte une licence MIT (fichier `LICENSE`), alors que le PRD §14 la liste encore comme question ouverte : à aligner. Déploiement vérifié en ligne le 2026-12-07 (accueil, chronologie, 64 cellules badgées, explorateur à 5 graphiques, aucune erreur).
@@ -775,3 +775,7 @@ Noé a relevé que, sur `main`, le titre de l'accueil ne portait que sur Solana.
 - Nouvel ordre de l'accueil : bilan, suite, comparaison des réseaux, puis Solana. Solana devient « un réseau en détail ». La comparaison ne met plus Solana en tête : les réseaux sont triés par niveau atteint.
 - Ces nouvelles phrases sont, elles aussi, en attente de la relecture de Noé (prévue vers le 18 décembre).
 - Contrôles : 115 tests Rust, 64 vitest, `check-rendered` vert.
+
+## 2026-12-11 — Nom du projet
+
+Le projet prend le nom de Quantum Atlas. Le dépôt devient [quantum-atlas](https://github.com/noegng/quantum-atlas). Le titre du site reste « Vers des blockchains post-quantiques » en français et « The road to post-quantum blockchains » en anglais. Les noms techniques des crates Rust restent inchangés.

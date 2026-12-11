@@ -1,11 +1,11 @@
-# CLAUDE.md — Règles de travail du projet `pqcost`
+# CLAUDE.md — Règles de travail du projet Quantum Atlas
 
 > À lire avec `PRD.md`. Ce fichier fixe **comment** on travaille ; le PRD fixe **ce qu'on construit** et le périmètre.
 > Garder ce fichier court (< 200 lignes). Tout détail de procédure va dans `docs/` ou dans un skill.
 
 ## 1. Le projet en 5 lignes
 
-- `pqcost` est un outil de recherche : un **modèle de coûts** de la signature post-quantique (PQ) pour les blockchains à haut débit, un **banc de mesures Rust** sur de vrais schémas, et un **dashboard interactif** qui affiche les deux.
+- Quantum Atlas est un outil de recherche : un **modèle de coûts** de la signature post-quantique (PQ) pour les blockchains à haut débit, un **banc de mesures Rust** sur de vrais schémas, et un **dashboard interactif** qui affiche les deux.
 - Deux sujets : (1) perte de l'agrégation BLS dans les certificats de quorum (QC) des blockchains PoS ; (2) impact de la taille des signatures PQ sur Solana (MTU, bande passante, stockage).
 - Un seul modèle, écrit en Rust, compilé en WASM pour le dashboard et utilisé tel quel par les tests.
 - Auteur : Noé, solo, avec des agents IA. Il décide ; les agents proposent, implémentent et vérifient.
@@ -24,7 +24,7 @@
 ## 3. Structure du dépôt
 
 ```
-pqcost/
+quantum-atlas/
 ├─ CLAUDE.md / PRD.md
 ├─ params/            # schemes.toml, solana.toml, consensus.toml (avec provenance)
 ├─ crates/

@@ -20,7 +20,7 @@ type Route = "home" | "explorer" | "validation";
 const route = (): Route =>
   location.hash.startsWith("#/explorateur") ? "explorer" : location.hash.startsWith("#/validation") ? "validation" : "home";
 
-const REPO = "https://github.com/noegng/pqcost/blob/main/";
+const REPO = "https://github.com/noegng/quantum-atlas/blob/main/";
 
 /** The header's three pages, the same from every route; the current one
  * carries `aria-current`. */
@@ -55,7 +55,7 @@ function shell(): void {
   const footer = document.getElementById("footer-text");
   if (footer !== null)
     footer.replaceChildren(
-      tr("Modèle de coûts pqcost et état des lieux de la signature post-quantique. ", "pqcost cost model and state of play of post-quantum signatures. "),
+      tr("Modèle de coûts et état des lieux de la signature post-quantique. ", "Cost model and state of play of post-quantum signatures. "),
       h("a", { href: `${REPO}docs/sources.md` }, tr("Sources", "Sources")),
       ", ",
       h("a", { href: `${REPO}docs/journal.md` }, tr("journal des décisions", "decision journal")),
@@ -66,8 +66,8 @@ function shell(): void {
   document.querySelector('meta[name="description"]')?.setAttribute(
     "content",
     tr(
-      "État des lieux de la signature post-quantique sur les blockchains à haut débit : mesures, chronologie et chiffres du modèle pqcost.",
-      "State of play of post-quantum signatures on high-throughput blockchains: measures, timeline and figures from the pqcost model.",
+      "État des lieux de la signature post-quantique sur les blockchains à haut débit : mesures, chronologie et chiffres du modèle.",
+      "State of play of post-quantum signatures on high-throughput blockchains: measures, timeline and figures from the model.",
     ),
   );
 }

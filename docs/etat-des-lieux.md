@@ -1,6 +1,6 @@
 # État des lieux — sécurité post-quantique des blockchains à haut débit
 
-> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0), **puis le 2026-12-08** (§0 bis, à partir d'un tableau de 21shares du 6 décembre, source secondaire, recoupé dans les sources primaires quand elles sont accessibles), **et le 2026-12-09** (§0 ter, chiffrage de la menace). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : `pqcost` chiffre les options, ce document dit où en est leur déploiement.
+> Relevé du 2026-11-14 ; relu en fin de palier 1 le 2026-11-15 (FR-73) ; **mis à jour le 2026-12-07** avec les annonces de fin novembre et début décembre, relues dans leurs sources primaires (§0), **puis le 2026-12-08** (§0 bis, à partir d'un tableau de 21shares du 6 décembre, source secondaire, recoupé dans les sources primaires quand elles sont accessibles), **et le 2026-12-09** (§0 ter, chiffrage de la menace). Ce document recense ce qui est **déjà en place**, ce qui est **implémenté mais non activé**, ce qui est **proposé** et ce qui reste **à l'état de recherche**. Il complète le modèle de coûts : Quantum Atlas chiffre les options, ce document dit où en est leur déploiement.
 >
 > **Version structurée** : `params/protocol_state.toml`, lue et validée par `pqcost-core`, alimente la page d'accueil du dashboard. Toute modification de ce document doit y être reportée (et inversement), avec le même statut.
 >
@@ -64,7 +64,7 @@ Constat principal (2026-12-07) : sur le mainnet de Solana, **aucune signature po
 
 Anza identifie quatre usages de la cryptographie à courbes elliptiques dans le protocole (lu, [Anza, 2026-04-27](https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary)) :
 
-| Surface | Primitive actuelle | Risque | Mesure en place | Lien avec `pqcost` |
+| Surface | Primitive actuelle | Risque | Mesure en place | Lien avec Quantum Atlas |
 |---|---|---|---|---|
 | Comptes | Ed25519 | vol de fonds par signature forgée | coffre Winternitz (optionnel) ; prototype de migration ; transactions Falcon-512 dans le cluster prototype | sujet B : taille de transaction |
 | Propagation des blocs (Turbine / Rotor) | signatures des shreds | inondation de shreds invalides, perte de disponibilité | aucune sur le mainnet ; Falcon-512 dans le cluster prototype (2026-12-01) | sujet B : un shred par paquet |
@@ -103,7 +103,7 @@ Le prototype de migration a une propriété notable : il reste utilisable **apr�
 - **Consensus.** Alpenglow repose sur l'agrégation BLS. Anza cite deux pistes, sans en retenir une : leanXMSS agrégé par SNARK à base de hachage, et Falcon agrégé par LaBRADOR, dont l'analyse de sécurité post-quantique « n'est pas entièrement résolue » (lu). Anza note que la contrainte de Solana diffère de celle d'Ethereum : moins de validateurs, mais des signatures bien plus fréquentes, donc la latence de preuve et de vérification compte plus que la bande passante (lu). C'est l'objet des paliers 5 et 6.
 - **Propagation.** Aucune mesure relevée pour l'authentification des shreds au 14 novembre ; le cluster prototype du 1er décembre signe shreds et gossip en Falcon-512 (lu, Anza 2026-12-03). Rien sur le mainnet.
 - **Migration des utilisateurs.** Tout compte non migré avant le jour J reste vulnérable ; le choix entre déprécier ces comptes et laisser la surface ouverte n'est pas tranché (lu).
-- **Calendrier de la menace** (hors périmètre de `pqcost`, cité pour contexte) : Anza estime à 3–5 % la probabilité d'un ordinateur capable de casser ECDLP-256 d'ici cinq ans (lu).
+- **Calendrier de la menace** (hors périmètre de Quantum Atlas, cité pour contexte) : Anza estime à 3–5 % la probabilité d'un ordinateur capable de casser ECDLP-256 d'ici cinq ans (lu).
 
 ## 3. Normes
 
@@ -134,7 +134,7 @@ Relu dans les sources primaires le 2026-12-07 sauf mention « à vérifier » (d
 
 Hedera écrivait en avril 2026 qu'aucun grand réseau n'avait achevé une migration complète vers des signatures post-quantiques (à vérifier).
 
-## 5. Ce que cela change pour `pqcost`
+## 5. Ce que cela change pour Quantum Atlas
 
 1. **L'hypothèse « 4096 o planifié » du PRD est dépassée** : la limite est active. La question RQ2 (part des transactions dépassant 1232 ou 4096 o) porte désormais sur un réseau où les deux formats coexistent.
 2. **Falcon-512 est le scénario de référence réaliste** pour les comptes ; ML-DSA sert de point de comparaison.

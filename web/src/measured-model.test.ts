@@ -32,9 +32,9 @@ test("the latest run is kept whole, older runs are dropped", () => {
 test("the mode lives in the address, papers by default", () => {
   expect(valuesMode("")).toBe("paper");
   expect(valuesMode("?valeurs=mesurees")).toBe("measured");
-  const u = withValues("measured", "https://x.test/pqcost/#/explorateur");
-  expect(u).toBe("https://x.test/pqcost/?valeurs=mesurees#/explorateur");
-  expect(withValues("paper", u)).toBe("https://x.test/pqcost/#/explorateur");
+  const u = withValues("measured", "https://x.test/quantum-atlas/#/explorateur");
+  expect(u).toBe("https://x.test/quantum-atlas/?valeurs=mesurees#/explorateur");
+  expect(withValues("paper", u)).toBe("https://x.test/quantum-atlas/#/explorateur");
   expect(measuredField("paper", real)).toEqual({});
   expect(measuredField("measured", [])).toEqual({});
 });

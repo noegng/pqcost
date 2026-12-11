@@ -969,7 +969,7 @@ label = "Vers ML-DSA-44, morceaux signés en ML-DSA-44"
 label_en = "To ML-DSA-44, chunks signed with ML-DSA-44"
 replace = { target_scheme = "ml-dsa-44", chunk_signature = [{ scheme = "ml-dsa-44", pk = "carried" }] }
 
-# ---- Prochaines expériences de pqcost --------------------------------------
+# ---- Nos prochaines expériences --------------------------------------
 #
 # Ce que l'auteur prévoit de mesurer ou de modéliser, distinct des échéances
 # des réseaux. `reviewed` : jour où Noé a confirmé le statut ; absent tant
@@ -983,8 +983,8 @@ question_en = "How large and how costly is an aggregated post-quantum quorum cer
 status = "available"
 date = "2026-12-07"
 refs = [
-  { label = "Plan de mesure de l'agrégation", label_en = "Aggregation measurement plan", url = "https://github.com/noegng/pqcost/blob/main/docs/plan-palier-5.md" },
-  { label = "Journal, palier 5", label_en = "Journal, milestone 5 (in French)", url = "https://github.com/noegng/pqcost/blob/main/docs/journal.md" },
+  { label = "Plan de mesure de l'agrégation", label_en = "Aggregation measurement plan", url = "https://github.com/noegng/quantum-atlas/blob/main/docs/plan-palier-5.md" },
+  { label = "Journal, palier 5", label_en = "Journal, milestone 5 (in French)", url = "https://github.com/noegng/quantum-atlas/blob/main/docs/journal.md" },
 ]
 
 [[step]]
@@ -992,11 +992,11 @@ id = "finality-latency"
 question = "Quel effet un certificat post-quantique a-t-il sur la latence de finalité, selon la famille de signature ?"
 question_en = "What does a post-quantum certificate do to finality latency, by signature family?"
 status = "planned"
-refs = [{ label = "PRD, palier 6 (pqsim)", label_en = "PRD, milestone 6 (pqsim, in French)", url = "https://github.com/noegng/pqcost/blob/main/PRD.md" }]
+refs = [{ label = "PRD, palier 6 (pqsim)", label_en = "PRD, milestone 6 (pqsim, in French)", url = "https://github.com/noegng/quantum-atlas/blob/main/PRD.md" }]
 
 [[step]]
 id = "second-machine"
 question = "Les mesures du banc se reproduisent-elles sur une seconde machine (Linux x86) ?"
 question_en = "Do the bench measurements reproduce on a second machine (Linux x86)?"
 status = "open"
-refs = [{ label = "Journal, palier 2 (run Linux x86 prévu)", label_en = "Journal, milestone 2 (Linux x86 run planned, in French)", url = "https://github.com/noegng/pqcost/blob/main/docs/journal.md" }]
+refs = [{ label = "Journal, palier 2 (run Linux x86 prévu)", label_en = "Journal, milestone 2 (Linux x86 run planned, in French)", url = "https://github.com/noegng/quantum-atlas/blob/main/docs/journal.md" }]

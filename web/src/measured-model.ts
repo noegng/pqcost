@@ -54,4 +54,4 @@ export function runAggregationValidation(core: Core, run: AggRecord[] = latestRu
 }
 
 /** Link to a file of the repository (sources of measured values). */
-export const repoFile = (path: string): string => `https://github.com/noegng/pqcost/blob/main/${path}`;
+export const repoFile = (path: string): string => `https://github.com/noegng/quantum-atlas/blob/main/${path}`;
